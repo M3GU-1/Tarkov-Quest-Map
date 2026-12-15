@@ -1,0 +1,3201 @@
+[
+  {
+    "id": "story-tour",
+    "order": 1,
+    "nameEn": "Tour",
+    "nameKo": "투어 (Tour)",
+    "wikiTitle": "Tour",
+    "wikiLink": "https://escapefromtarkov.fandom.com/wiki/Tour",
+    "requirementsEn": "This chapter gets automatically added to the quest list upon starting the game.",
+    "descriptionEn": "",
+    "maps": [
+      "customs",
+      "factory",
+      "ground-zero",
+      "interchange",
+      "lighthouse",
+      "reserve",
+      "shoreline",
+      "streets-of-tarkov",
+      "terminal",
+      "the-lab",
+      "woods"
+    ],
+    "objectiveCount": 38,
+    "objectives": [
+      {
+        "textEn": "Escape Ground Zero",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": [
+          "ground-zero"
+        ]
+      },
+      {
+        "textEn": "Talk to Therapist",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Ensure access to the Streets of Tarkov",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": [
+          "streets-of-tarkov"
+        ]
+      },
+      {
+        "textEn": "Hand over the cash to Therapist",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Collect the required 250,000 Roubles",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Talk to Ragman",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Survive and extract from Interchange or visit Interchange 3 times",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": [
+          "interchange"
+        ]
+      },
+      {
+        "textEn": "Tell Ragman what you found during the recon",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Talk to Skier",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Survive and extract from Customs or visit Customs 3 times",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": [
+          "customs"
+        ]
+      },
+      {
+        "textEn": "Hand over any 5 found in raid building materials items to Skier",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Find any 5 items in raid from the building materials category",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Talk to Mechanic",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Survive and extract from Factory or visit Factory 3 times",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": [
+          "factory"
+        ]
+      },
+      {
+        "textEn": "Hand over any 2 found in raid weapons to Mechanic",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Find any 2 weapons in raid",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Talk to Skier",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Eliminate any 3 targets on Woods",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": [
+          "woods"
+        ]
+      },
+      {
+        "textEn": "Survive and extract from Woods or visit Woods 3 times",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": [
+          "woods"
+        ]
+      },
+      {
+        "textEn": "Locate the entrance to the port Terminal",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": [
+          "terminal"
+        ]
+      },
+      {
+        "textEn": "Find a way to contact the soldiers at the Terminal",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": [
+          "terminal"
+        ]
+      },
+      {
+        "textEn": "Use the intercom to contact the port garrison",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Learn how to escape Tarkov",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Ensure access to Reserve",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": [
+          "reserve"
+        ]
+      },
+      {
+        "textEn": "Survive and extract from Shoreline or visit Shoreline 3 times",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": [
+          "shoreline"
+        ]
+      },
+      {
+        "textEn": "Hand over 5 PMC dogtags to Prapor",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Find 5 PMC dogtags in raid",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Ensure access to Lighthouse",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": [
+          "lighthouse"
+        ]
+      },
+      {
+        "textEn": "Hand over 8,000 USD to Mechanic",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Collect the required 8,000 USD",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Ensure access to The Lab",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": [
+          "the-lab"
+        ]
+      },
+      {
+        "textEn": "Access the secret TerraGroup facility",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Obtain a keycard or access codes to enter the facility",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Locate the entrance to the facility on Factory",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": [
+          "factory"
+        ]
+      },
+      {
+        "textEn": "(Optional) Locate the entrance to the facility on Streets of Tarkov",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": [
+          "streets-of-tarkov"
+        ]
+      },
+      {
+        "textEn": "Search the top management offices in The Lab",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": [
+          "the-lab"
+        ]
+      },
+      {
+        "textEn": "Search the server room in The Lab",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": [
+          "the-lab"
+        ]
+      },
+      {
+        "textEn": "Locate the escape path through the drainage system in The Lab",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": [
+          "the-lab"
+        ]
+      }
+    ],
+    "coordinateStatus": "wiki_guide_only",
+    "note": "EFT 1.0+ Story Chapters are not exposed in BSG/tarkov.dev standard trader task zones yet; objectives and map links are sourced from the official EFT Wiki."
+  },
+  {
+    "id": "story-falling-skies",
+    "order": 2,
+    "nameEn": "Falling Skies",
+    "nameKo": "추락하는 하늘 (Falling Skies)",
+    "wikiTitle": "Falling Skies",
+    "wikiLink": "https://escapefromtarkov.fandom.com/wiki/Falling_Skies",
+    "requirementsEn": "Ask Mechanic about the downed plane while progressing through the story chapter Tour.",
+    "descriptionEn": "",
+    "maps": [
+      "reserve",
+      "shoreline",
+      "woods"
+    ],
+    "objectiveCount": 20,
+    "objectives": [
+      {
+        "textEn": "Locate the fallen plane",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Reach Loyalty Level 2 with Prapor",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Ask the traders about the fallen plane",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Hand over 2,000 USD to Therapist to learn details about the right G-Wagon SUV",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Retrieve the flash drive from one of the G-Wagon SUVs",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Hand over the flash drive to Prapor",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Wait for information from Prapor",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Retrieve the plane's flight recorder",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Leave the flight recorder in the specified spot",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Visit Prapor",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Hand over 3 found in raid Rechargeable batteries",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Hand over 5 found in raid Printed circuit boards",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Hand over 2 found in raid Toolsets",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Wait for information from Prapor",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Hand over the flight crew's transcript to Prapor",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Hand over Elektronik's secure flash drive to Prapor",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Wait for information from Prapor",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Retrieve the armored case",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Find any additional clues",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Keep the armored case for yourself or hand it over to Prapor",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      }
+    ],
+    "coordinateStatus": "wiki_guide_only",
+    "note": "EFT 1.0+ Story Chapters are not exposed in BSG/tarkov.dev standard trader task zones yet; objectives and map links are sourced from the official EFT Wiki."
+  },
+  {
+    "id": "story-they-are-already-here",
+    "order": 3,
+    "nameEn": "They Are Already Here",
+    "nameKo": "그들은 이미 여기 있다 (They Are Already Here)",
+    "wikiTitle": "They Are Already Here",
+    "wikiLink": "https://escapefromtarkov.fandom.com/wiki/They_Are_Already_Here",
+    "requirementsEn": "Pick up and read Note about the Eye of the World from one of the following locations: * In the \"marked room\" at the three-story dorms on Customs File:They Are Already Here Customs Activation Location.png|Note on a stack of books * In the \"marked rooms\" RB-BK, RB-VO and RB-PKPM on Reserve File:They Are Already Here Reserve Activation Location 1.png|In RB-BK on the table with the pig carcass File:They Are Already Here Reserve Activation Location 2.png|In RB-VO on the table with the pig carcass File:They Are Already Here Reserve Activation Location 3.png|In RB-PKPM on the desk * At the marked circle in the dilapidated village in the north of Woods File:They Are Already Here Woods Activation Location Map.png|Circle location marked on map File:The second ritual spot in the Woods.png|The marked circle File:They Are Already Here Woods Activation Location.png|Note next to the burning candles * In the house on the island on Shoreline File:WetJob2IslandMap.png|Island location marked on map File:EOTW Shoreline location.png|Note on the floor in the house, first location File:EOTW Shoreline location 2.png|Note on the floor in the house, second location",
+    "descriptionEn": "",
+    "maps": [
+      "customs",
+      "factory",
+      "interchange",
+      "lighthouse",
+      "reserve",
+      "shoreline",
+      "streets-of-tarkov",
+      "woods"
+    ],
+    "objectiveCount": 35,
+    "objectives": [
+      {
+        "textEn": "Learn more about the hooded men/Learn more about the people leaving strange symbols in Tarkov",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Locate a place connected to the Eye of the World",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Learn more about the cultist's victim from the torture room",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Locate the cult victim's apartment",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Obtain the key to the apartment",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Investigate the victim's apartment",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Obtain the victim's first audio tape",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Obtain and read the book that the cultists planted with Igor",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Ask Mechanic about the Eye of the World",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Gain access to Mechanic",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Locate and neutralize a Cultist priest",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Obtain more information about the Eye of the World",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Locate the place marked with the Eye of the World on Lighthouse",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": [
+          "lighthouse"
+        ]
+      },
+      {
+        "textEn": "Investigate the ransacked cultist room in the chalet",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Locate the victim's belongings",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Locate and obtain the key mentioned in the victim's note",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Locate the place marked with the Eye of the World on Woods",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": [
+          "woods"
+        ]
+      },
+      {
+        "textEn": "Investigate the cultists' house marked with the Eye of the World",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Locate the place marked with the Eye of the World on Shoreline",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": [
+          "shoreline"
+        ]
+      },
+      {
+        "textEn": "Investigate the area around the Sordi communications tower",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Repair the Sordi tower",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Restore Arshavin's keycard",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Gain access to NGO Cobalt's secret facility",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Restore power at the station",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Turn on the cooling system in the server room",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Install a flash drive to download the data",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Investigate ARRS Station 14-4 KORD thoroughly",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Survive and extract from Interchange",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": [
+          "interchange"
+        ]
+      },
+      {
+        "textEn": "Find a way to disconnect the station from external agents",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Restore the ARRS station to backup settings",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Check that the station power is turned on",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Collect the flash drive from the ARRS station",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Survive and extract from Interchange",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": [
+          "interchange"
+        ]
+      },
+      {
+        "textEn": "Hand over the flash drive with data to Mechanic",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Read the ARRS station specifications",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      }
+    ],
+    "coordinateStatus": "wiki_guide_only",
+    "note": "EFT 1.0+ Story Chapters are not exposed in BSG/tarkov.dev standard trader task zones yet; objectives and map links are sourced from the official EFT Wiki."
+  },
+  {
+    "id": "story-batya",
+    "order": 4,
+    "nameEn": "Batya",
+    "nameKo": "바탸 (Batya)",
+    "wikiTitle": "Batya",
+    "wikiLink": "https://escapefromtarkov.fandom.com/wiki/Batya",
+    "requirementsEn": "Visit one of the following locations: * Mattress below the \"жопа\" writing on the second floor of the Scav base on Customs File:EasyMoneyPart1CustomsMap1.png|Scav base location marked on map File:ZB-013 Building.png|The Scav base File:Batya Customs Activation Location.png|The wanted mattress * Radome on top of the white queen radar station building on Reserve File:RadarStationGuide.jpg|Radar station marked on map File:Reserve Showcase 4.png|The radar station * Bunker north of the health resort on Shoreline File:SpaTour5BunkerMap.jpg|Bunker location marked on map File:The bunker by rock passage.png|The wanted bunker * Mattresses on top of the big rock at the USEC camp on Woods File:Batya Woods Activation Map.png|Rock location marked on map File:Batya Woods Activation Location.png|The wanted mattresses",
+    "descriptionEn": "",
+    "maps": [
+      "customs",
+      "interchange",
+      "lighthouse",
+      "reserve",
+      "shoreline",
+      "woods"
+    ],
+    "objectiveCount": 47,
+    "objectives": [
+      {
+        "textEn": "Locate the traces of the BEAR special squad",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Locate and obtain the Bogatyr squad patch",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Learn more about the Bogatyr squad from the traders",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Locate the Ryabina outpost",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Find more information about the Bogatyr squad",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Locate and obtain a keepsake of one of the Bogatyrs",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Locate the Carousel outpost",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Find the Bogatyr squad's personal notes",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Learn more about Strelets",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Learn more about Taran",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Locate and obtain a personal item of one of the Bogatyrs",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Learn more about Voevoda",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Find Voevoda's personal belongings",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Locate and obtain the squad commander's recorder",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Locate the Gnezdo outpost",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Search the Gnezdo outpost",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Figure out what happened to the Bogatyr squad",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Figure out where the Bogatyr squad got ambushed",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Learn more about the Bogatyr squad's activities",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Learn more about the Bogatyr squad's members",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Locate the ambush spot",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Obtain more information about the Bogatyr squad",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Inspect Moreman's body",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Locate and obtain Moreman's phone",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Locate and obtain a dogtag of one of the Bogatyrs",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Retrieve more information about the ambush from Moreman's phone",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Obtain Intelligence Center level 3",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Contact the Bogatyr squad",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Gain access to Lightkeeper",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Stay on good terms with Lightkeeper",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Bring all the Bogatyr squad's items to Lightkeeper",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Wait for Voevoda to reach out",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Reach the Light Machine Guns skill level 5",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Reach the Assault Rifles skill level 10",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Reach the Stress Resistance skill level 10",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Reach the Strength skill level 15",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Eliminate any 15 targets without dying",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Eliminate 4 PMC operatives without dying",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Contact Voevoda",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Locate the traces of the traitors",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Investigate the command bunker on Reserve",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": [
+          "reserve"
+        ]
+      },
+      {
+        "textEn": "(Optional) Investigate the BEAR camp on Lighthouse",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": [
+          "lighthouse"
+        ]
+      },
+      {
+        "textEn": "(Optional) Investigate the BEAR camp east of the Ultra mall on Interchange",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": [
+          "interchange"
+        ]
+      },
+      {
+        "textEn": "Interrogate Prapor",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Figure out how the cultists are connected to the General",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Talk to Lightkeeper",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Wait for Lightkeeper to prepare the documents on The Unheard",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      }
+    ],
+    "coordinateStatus": "wiki_guide_only",
+    "note": "EFT 1.0+ Story Chapters are not exposed in BSG/tarkov.dev standard trader task zones yet; objectives and map links are sourced from the official EFT Wiki."
+  },
+  {
+    "id": "story-accidental-witness",
+    "order": 5,
+    "nameEn": "Accidental Witness",
+    "nameKo": "우연한 목격자 (Accidental Witness)",
+    "wikiTitle": "Accidental Witness",
+    "wikiLink": "https://escapefromtarkov.fandom.com/wiki/Accidental_Witness",
+    "requirementsEn": "Locate the white scribbled-on car in the courtyard of the dormitories on Customs. File:Accidental Witness Map.png|Car location marked on map File:Accidental Witness Car.png|The wanted car",
+    "descriptionEn": "",
+    "maps": [
+      "customs",
+      "shoreline",
+      "streets-of-tarkov"
+    ],
+    "objectiveCount": 29,
+    "objectives": [
+      {
+        "textEn": "Figure out where Kozlov lived",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Read the note on Kozlov's door",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Find out what Kozlov was involved in",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Access Kozlov's room",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Figure out where to get Kozlov's key",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Investigate Kozlov's room",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Ask the traders about Anastasia",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Access Skier's accomplice's apartment",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Find the key to the apartment",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Learn more about Skier's accomplice",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Investigate the apartment",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Read the documents in Skier's accomplice's apartment",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Survive and extract from Streets of Tarkov",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": [
+          "streets-of-tarkov"
+        ]
+      },
+      {
+        "textEn": "Report to Skier",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Talk to Ragman",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Locate Anastasia's apartment",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Learn more about Anastasia",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Investigate the entrance of Anastasia's building",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Locate courier Pasha",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Search the ambush spot",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Talk to Skier",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Locate Reshala's stash",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Locate and neutralize Reshala",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Obtain the key to Reshala's stash",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Investigate Reshala's bunkhouse",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Obtain Reshala's work notes",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Obtain courier Pasha's belongings",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Locate Kozlov's hideout",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Locate and obtain Kozlov's evidence",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      }
+    ],
+    "coordinateStatus": "wiki_guide_only",
+    "note": "EFT 1.0+ Story Chapters are not exposed in BSG/tarkov.dev standard trader task zones yet; objectives and map links are sourced from the official EFT Wiki."
+  },
+  {
+    "id": "story-blue-fire",
+    "order": 6,
+    "nameEn": "Blue Fire",
+    "nameKo": "푸른 불꽃 (Blue Fire)",
+    "wikiTitle": "Blue Fire",
+    "wikiLink": "https://escapefromtarkov.fandom.com/wiki/Blue_Fire",
+    "requirementsEn": "Pick up and read EMERCOM leaflet or Note by Item #1156 from one of the following locations: * Inside a green shipping container at the Scav base/EMERCOM camp on Woods File:Blue Fire Woods Activation Location Map.png|Container marked on map File:Blue Fire Woods Activation Location Container.png|The wanted container File:Blue Fire Woods Activation Location.png|Leaflet location on the right side of the cabinet * On a tent west of the highway in the area near the \"Path to River\" extraction on Interchange File:Blue Fire Interchange Activation Location Map 1.jpg|Tent location marked on map File:Blue Fire Interchange Activation Location 1.png|Leaflet location on the tent * On a tent at the highway on Interchange File:Blue Fire Interchange Activation Location Map 2.jpg|Tent location marked on map File:Blue Fire Interchange Activation Location 2.png|Leaflet location on the tent * At the EMERCOM medical unit on the first floor of the ULTRA shopping mall on Interchange File:Emercom Location.jpg|EMERCOM unit marked on map File:Blue Fire Interchange Activation Location 3.png|Leaflet location * On a table in the prototype weapon area inside The Labyrinth File:Labryrinth missile area map.png|Prototype weapon area marked on map File:Blue Fire The Labyrinth Activation Location.png|Note location",
+    "descriptionEn": "",
+    "maps": [
+      "ground-zero",
+      "interchange",
+      "lighthouse",
+      "streets-of-tarkov",
+      "the-lab",
+      "the-labyrinth",
+      "woods"
+    ],
+    "objectiveCount": 11,
+    "objectives": [
+      {
+        "textEn": "Talk to Mechanic about the EMP blast",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Gain access to Mechanic",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Locate and obtain the device fragment",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Hand over the device fragment to Mechanic",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Plant the hacking device in the server room in the Lab",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": [
+          "the-lab"
+        ]
+      },
+      {
+        "textEn": "Talk to Mechanic",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Keep the fragment of Item 1156 for yourself or hand it over to Mechanic",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Find a lead on Item 1156",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Investigate the Rus Post office",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Locate the Rus Post Car",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Obtain the blueprint for Item 1156",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      }
+    ],
+    "coordinateStatus": "wiki_guide_only",
+    "note": "EFT 1.0+ Story Chapters are not exposed in BSG/tarkov.dev standard trader task zones yet; objectives and map links are sourced from the official EFT Wiki."
+  },
+  {
+    "id": "story-the-unheard",
+    "order": 7,
+    "nameEn": "The Unheard",
+    "nameKo": "언허드 (The Unheard)",
+    "wikiTitle": "The Unheard",
+    "wikiLink": "https://escapefromtarkov.fandom.com/wiki/The_Unheard",
+    "requirementsEn": "Pick up and read Note with ramblings about the Purification from one of the following locations: * In the surveillance room inside the TerraGroup security post building on Streets of Tarkov File:BeyondMeat2.png|Building location marked on map File:TerraGroup security post Building.png|The building entrance File:TerraGroup security armory Way 1.png|Way to the surveillance room 1 File:TerraGroup security armory Way 2.png|Way to the surveillance room 2 File:The Unheard Activation Location 1.png|The note on the desk * In the TerraGroup office on Streets of Tarkov File:BeyondMeat2.png|Office location marked on map File:Beyond the Red Meat 2 31.png|Way to the office File:The Unheard Activation Location 2.png|The note on a cabinet next to the meeting room door * In office no. 4 on the second floor of the TerraGroup main building on Ground Zero (Level 21+). TerraGroup science office key required. File:Saving the Mole Map.png|TerraGroup building location marked on map File:Ground Zero TerraGroup Building.png|The TerraGroup building File:Scientist's Office.png|Door to the office File:The Unheard Activation Location 3.png|Note on the desk with turned on screens",
+    "descriptionEn": "",
+    "maps": [
+      "factory",
+      "ground-zero",
+      "shoreline",
+      "streets-of-tarkov",
+      "the-lab"
+    ],
+    "objectiveCount": 29,
+    "objectives": [
+      {
+        "textEn": "Learn more about The Unheard",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Learn more about TerraGroup's activities",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Learn more about the \"fuel\" mentioned in the note",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Find more information about the special catalyst shipment",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Locate Rzhevsky's service vehicle and obtain his personal belongings",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Retrieve the data from the hard drive in Rzhevsky's car",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Read the transcript of Rzhevsky's conversation",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Locate and obtain the documents on the Blue Ice fuel catalyst research",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Find as much information as possible about the plans of The Unheard",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Learn more about A.P.'s activities",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Learn more about A.P.'s role",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Search for any mention of A.P. in The Lab",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": [
+          "the-lab"
+        ]
+      },
+      {
+        "textEn": "Locate A.P.'s room in the Health Resort",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Find out which room A.P. was assigned to",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Obtain A.P.'s personal belongings",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Obtain A.P.'s data storage device",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Decrypt the flash drive from A.P.'s room",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Ask Mechanic for help",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Hand over 5,000,000 Roubles to Mechanic",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Hand over the A.P. flash drive to Mechanic",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Wait for the news from Elektronik",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Integrate the tech files from A.P.'s flash drive into a TerraGroup keycard",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Access A.P.'s corporate apartment",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Investigate A.P.'s apartment",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Access the hidden room in A.P.'s apartment",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Study the TerraGroup documentation in A.P.'s office",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Study the role of the Blue Ice catalyst in The Unheard's protocol",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Learn more about The Unheard's protocol",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Figure out how The Unheard are connected to Tarkov",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      }
+    ],
+    "coordinateStatus": "wiki_guide_only",
+    "note": "EFT 1.0+ Story Chapters are not exposed in BSG/tarkov.dev standard trader task zones yet; objectives and map links are sourced from the official EFT Wiki."
+  },
+  {
+    "id": "story-the-labyrinth",
+    "order": 8,
+    "nameEn": "The Labyrinth",
+    "nameKo": "미궁 (The Labyrinth)",
+    "wikiTitle": "The Labyrinth (story chapter)",
+    "wikiLink": "https://escapefromtarkov.fandom.com/wiki/The_Labyrinth_%28story_chapter%29",
+    "requirementsEn": "* Locate the The Labyrinth transit on Shoreline. The transit is located in the basement of the health resort west wing and requires the Knossos LLC facility key. File:Vitamins1 Shoreline outdoor map.png|Health resort west wing location marked on map File:The Labyrinth Transit Map.png|Transit location marked on west wing basement map File:The Labyrinth Transit Door.png|Door to the transit File:The Labyrinth Transit.png|The transit",
+    "descriptionEn": "",
+    "maps": [
+      "shoreline",
+      "the-labyrinth"
+    ],
+    "objectiveCount": 16,
+    "objectives": [
+      {
+        "textEn": "Ask the traders about the underground facility",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Ask Therapist how to access the underground facility",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Wait for Jaeger to gather the keycards",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Figure out what happened to the BEAR squad",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Locate the entrance to the underground facility beneath the Health Resort",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Access the facility",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Locate the traces of the BEAR squad in The Labyrinth",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": [
+          "the-labyrinth"
+        ]
+      },
+      {
+        "textEn": "(Optional) Investigate the BEAR squad regroup spot at Item 1156",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Locate the squad leader",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Gather more information about the squad",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Investigate the 5 lab staff bodies",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Access the locked office",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Listen to the audio tape from the office",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Hand over the audio tape to Jaeger",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Read the Labyrinth facility research report",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": [
+          "the-labyrinth"
+        ]
+      },
+      {
+        "textEn": "(Optional) Locate and obtain the Labyrinth facility research report",
+        "branch": null,
+        "optional": true,
+        "mentionedMaps": [
+          "the-labyrinth"
+        ]
+      }
+    ],
+    "coordinateStatus": "wiki_guide_only",
+    "note": "EFT 1.0+ Story Chapters are not exposed in BSG/tarkov.dev standard trader task zones yet; objectives and map links are sourced from the official EFT Wiki."
+  },
+  {
+    "id": "story-the-ticket",
+    "order": 9,
+    "nameEn": "The Ticket",
+    "nameKo": "티켓 (The Ticket)",
+    "wikiTitle": "The Ticket",
+    "wikiLink": "https://escapefromtarkov.fandom.com/wiki/The_Ticket",
+    "requirementsEn": "",
+    "descriptionEn": "",
+    "maps": [
+      "customs",
+      "factory",
+      "ground-zero",
+      "interchange",
+      "lighthouse",
+      "reserve",
+      "shoreline",
+      "streets-of-tarkov",
+      "terminal",
+      "the-lab",
+      "woods"
+    ],
+    "objectiveCount": 146,
+    "objectives": [
+      {
+        "textEn": "Obtain Intelligence Center level 1",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Talk to Mr. Kerman",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Wait for Mr. Kerman to reach out",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Talk to Prapor",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Talk to Mr. Kerman",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Locate the camp of Prapor's people on Lighthouse",
+        "branch": "If the Armored case was given to Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": [
+          "lighthouse"
+        ]
+      },
+      {
+        "textEn": "Find any clues about Prapor's people's intentions",
+        "branch": "If the Armored case was given to Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Talk to Mr. Kerman",
+        "branch": "If the Armored case was given to Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Talk to Lightkeeper",
+        "branch": "If the Armored case was given to Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Gain access to Lightkeeper",
+        "branch": "If the Armored case was given to Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Stay on good terms with Lightkeeper",
+        "branch": "If the Armored case was given to Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Obtain 3 TerraGroup \"Blue Folders\" materials",
+        "branch": "If the Armored case was given to Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Bring the found items to Lightkeeper",
+        "branch": "If the Armored case was given to Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Launch a yellow signal flare in front of ULTRA's main entrance on Interchange",
+        "branch": "If the Armored case was given to Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": [
+          "interchange"
+        ]
+      },
+      {
+        "textEn": "Eliminate any 15 targets in one raid on Interchange",
+        "branch": "If the Armored case was given to Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": [
+          "interchange"
+        ]
+      },
+      {
+        "textEn": "Talk to Lightkeeper",
+        "branch": "If the Armored case was given to Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Unlock the armored case",
+        "branch": "Once you have the case",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Obtain the \"Ticket\"",
+        "branch": "Once you have the case",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Reach Loyalty Level 2 with Mechanic",
+        "branch": "Once you have the case",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Ask Mechanic for help",
+        "branch": "Once you have the case",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Obtain the Experimental signal jammer",
+        "branch": "Once you have the case",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Gain access to The Lab",
+        "branch": "Once you have the case",
+        "optional": true,
+        "mentionedMaps": [
+          "the-lab"
+        ]
+      },
+      {
+        "textEn": "(Optional) Obtain the TerraGroup Labs access keycard",
+        "branch": "Once you have the case",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Use the Experimental signal jammer to unlock the case",
+        "branch": "Once you have the case",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Read the instructions from the armored case",
+        "branch": "Once you have the case",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Contact Mr. Kerman",
+        "branch": "Once you have the case",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Accept Mr. Kerman's offer",
+        "branch": "Once you have the case",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Activate the RFID card from the case",
+        "branch": "Once you have the case",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Obtain Solar Power level 1",
+        "branch": "Once you have the case",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Obtain a Blank RFID keycard",
+        "branch": "Once you have the case",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Obtain the Laboratory master pass",
+        "branch": "Once you have the case",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Use the Laboratory master pass to activate Kruglov's keycard",
+        "branch": "Once you have the case",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Gain access to The Lab",
+        "branch": "Once you have the case",
+        "optional": true,
+        "mentionedMaps": [
+          "the-lab"
+        ]
+      },
+      {
+        "textEn": "Obtain an RFID card encryption device",
+        "branch": "Once you have the case",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Talk to Mr. Kerman",
+        "branch": "Once you have the case",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Talk to Mechanic",
+        "branch": "Once you have the case",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Wait for a response from Mechanic",
+        "branch": "Once you have the case",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Hand over 40 Physical Bitcoins to Mechanic",
+        "branch": "Once you have the case",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Obtain Bitcoin Farm level 1",
+        "branch": "Once you have the case",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Obtain 40 Physical Bitcoins to pay for Elektronik's services",
+        "branch": "Once you have the case",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Collect the RFID card encryption device to activate Kruglov's keycard",
+        "branch": "Once you have the case",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Gain access to Streets of Tarkov",
+        "branch": "Once you have the case",
+        "optional": true,
+        "mentionedMaps": [
+          "streets-of-tarkov"
+        ]
+      },
+      {
+        "textEn": "(Optional) Access Kruglov's apartment on Streets of Tarkov",
+        "branch": "Once you have the case",
+        "optional": true,
+        "mentionedMaps": [
+          "streets-of-tarkov"
+        ]
+      },
+      {
+        "textEn": "Arrive at the entrance pathway to the port Terminal",
+        "branch": "Once you have the case",
+        "optional": false,
+        "mentionedMaps": [
+          "terminal"
+        ]
+      },
+      {
+        "textEn": "Swipe the keycard at the intercom reader",
+        "branch": "Once you have the case",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Arrive at the entrance pathway to the port Terminal",
+        "branch": "Once you have the case",
+        "optional": false,
+        "mentionedMaps": [
+          "terminal"
+        ]
+      },
+      {
+        "textEn": "Swipe the keycard at the intercom reader",
+        "branch": "Once you have the case",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Talk to Prapor",
+        "branch": "Once you have the case",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Hand over the cash to Prapor",
+        "branch": "If you gave the Armored case to Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Collect the required amount in RUB: 300,000,000",
+        "branch": "If you gave the Armored case to Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Hand over the cash to Prapor",
+        "branch": "If you kept the Armored case from Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Collect the required amount in RUB: 500,000,000",
+        "branch": "If you kept the Armored case from Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Complete all Prapor's tasks in time",
+        "branch": "If you kept the Armored case from Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Convert the evidence folders to digital format and save them to an SSD",
+        "branch": "If you kept the Armored case from Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Obtain the item: Folder with TerraGroup Labs evidence (Reports)",
+        "branch": "If you kept the Armored case from Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Obtain the item: Folder with TerraGroup evidence (Staff)",
+        "branch": "If you kept the Armored case from Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Obtain the item: Folder with TerraGroup Labs evidence (Developments)",
+        "branch": "If you kept the Armored case from Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Obtain the item: Folder with TerraGroup evidence (Finances)",
+        "branch": "If you kept the Armored case from Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Eliminate any 50 targets on Streets of Tarkov",
+        "branch": "If you kept the Armored case from Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": [
+          "streets-of-tarkov"
+        ]
+      },
+      {
+        "textEn": "Eliminate 4 PMC operatives in one raid",
+        "branch": "If you kept the Armored case from Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Report to Prapor",
+        "branch": "If you kept the Armored case from Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Hand over Secure container Kappa to Prapor",
+        "branch": "Only if you fail to complete Prapor's tasks in time",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Talk to Mr. Kerman",
+        "branch": "Only if you fail to complete Prapor's tasks in time",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Agree to find dirt on TerraGroup for Mr. Kerman",
+        "branch": "Only if you fail to complete Prapor's tasks in time",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Obtain Intelligence Center level 3",
+        "branch": "Only if you fail to complete Prapor's tasks in time",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Don't waste the second chance from Mr. Kerman",
+        "branch": "If player failed to obtain the major evidence from They Are Already Here",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Deliver the 8 major TerraGroup evidence to Mr. Kerman",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Deliver the 36 minor TerraGroup evidence to Mr. Kerman",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Negotiate with Mr. Kerman",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Confirm with Mr. Kerman that all the evidence has been delivered",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Wait for Mr. Kerman's trusted contact to get in touch",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Talk to Fence",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Reach 4.0 reputation with Fence",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Complete Fence's assignments",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Keep the standing with Fence above 4.0",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Extract through the Friendship Bridge (Co-Op) on Woods",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": false,
+        "mentionedMaps": [
+          "woods"
+        ]
+      },
+      {
+        "textEn": "Extract through the Scav Lands (Co-Op) on Reserve",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": false,
+        "mentionedMaps": [
+          "reserve"
+        ]
+      },
+      {
+        "textEn": "Reach 0.4 standing with BTR Driver",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Tell Fence that the assignment is complete",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Obtain Solar Power level 1",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Ask the traders how to leave Tarkov",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Hand over the military flash drive with compiled data to Lightkeeper",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Record the compiled data to a military flash drive",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Obtain the topographic intel documents on Lighthouse",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": true,
+        "mentionedMaps": [
+          "lighthouse"
+        ]
+      },
+      {
+        "textEn": "(Optional) Obtain the topographic intel documents on Woods",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": true,
+        "mentionedMaps": [
+          "woods"
+        ]
+      },
+      {
+        "textEn": "(Optional) Obtain the topographic intel documents on Customs",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": true,
+        "mentionedMaps": [
+          "customs"
+        ]
+      },
+      {
+        "textEn": "(Optional) Obtain the topographic intel documents on Ground Zero",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": true,
+        "mentionedMaps": [
+          "ground-zero"
+        ]
+      },
+      {
+        "textEn": "(Optional) Obtain the topographic intel documents on Factory",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": true,
+        "mentionedMaps": [
+          "factory"
+        ]
+      },
+      {
+        "textEn": "Eliminate 30 PMCs on Woods",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": false,
+        "mentionedMaps": [
+          "woods"
+        ]
+      },
+      {
+        "textEn": "Hand over 100 PMC dogtags to Lightkeeper",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Obtain 100 PMC dogtags",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Stash the first amulet in Lightkeeper's stash room on Lighthouse",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": false,
+        "mentionedMaps": [
+          "lighthouse"
+        ]
+      },
+      {
+        "textEn": "(Optional) Obtain the amulet from the marked room on Customs",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": true,
+        "mentionedMaps": [
+          "customs"
+        ]
+      },
+      {
+        "textEn": "Stash the second amulet in Lightkeeper's stash room on Lighthouse",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": false,
+        "mentionedMaps": [
+          "lighthouse"
+        ]
+      },
+      {
+        "textEn": "(Optional) Obtain the amulet from the first marked room on Streets of Tarkov",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": true,
+        "mentionedMaps": [
+          "streets-of-tarkov"
+        ]
+      },
+      {
+        "textEn": "Stash the third amulet in Lightkeeper's stash room on Lighthouse",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": false,
+        "mentionedMaps": [
+          "lighthouse"
+        ]
+      },
+      {
+        "textEn": "(Optional) Obtain the amulet from the second marked room on Streets of Tarkov",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": true,
+        "mentionedMaps": [
+          "streets-of-tarkov"
+        ]
+      },
+      {
+        "textEn": "Stash the fourth amulet in Lightkeeper's stash room on Lighthouse",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": false,
+        "mentionedMaps": [
+          "lighthouse"
+        ]
+      },
+      {
+        "textEn": "(Optional) Obtain the amulet from the first marked room on Reserve",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": true,
+        "mentionedMaps": [
+          "reserve"
+        ]
+      },
+      {
+        "textEn": "Stash the fifth amulet in Lightkeeper's stash room on Lighthouse",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": false,
+        "mentionedMaps": [
+          "lighthouse"
+        ]
+      },
+      {
+        "textEn": "(Optional) Obtain the amulet from the second marked room on Reserve",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": true,
+        "mentionedMaps": [
+          "reserve"
+        ]
+      },
+      {
+        "textEn": "Stash the sixth amulet in Lightkeeper's stash room on Lighthouse",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": false,
+        "mentionedMaps": [
+          "lighthouse"
+        ]
+      },
+      {
+        "textEn": "(Optional) Obtain the amulet from the third marked room on Reserve",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": true,
+        "mentionedMaps": [
+          "reserve"
+        ]
+      },
+      {
+        "textEn": "Report to Lightkeeper",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Talk to Mr. Kerman",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Ask the traders how to leave Tarkov",
+        "branch": "If player received the major evidence from They Are Already Here",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Complete Prapor's tasks",
+        "branch": "If you kept the Armored case from Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Hand over any military or advanced electronics to Prapor",
+        "branch": "If you kept the Armored case from Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Obtain any 50 military or advanced electronics",
+        "branch": "If you kept the Armored case from Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Hand over Secure container Theta, Epsilon or Kappa to Prapor",
+        "branch": "If you kept the Armored case from Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Obtain Secure container Kappa",
+        "branch": "If you kept the Armored case from Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Obtain Secure container Epsilon",
+        "branch": "If you kept the Armored case from Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Obtain Secure container Theta",
+        "branch": "If you kept the Armored case from Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Hand over 40 weapon and armor repair kits to Prapor",
+        "branch": "If you kept the Armored case from Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Obtain 40 weapon and armor repair kits with full durability",
+        "branch": "If you kept the Armored case from Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Hand over Case with dangerous cargo to Prapor",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Locate and obtain the Case with dangerous cargo",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Report to Prapor",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Hand over 1,000,000 Dollars to Prapor",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Collect the required amount in USD: 1,000,000",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Wait for the info from Prapor",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Collect the updated hash codes from Prapor",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Obtain Solar Power level 1",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Arrive at the entrance pathway to the port Terminal",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": [
+          "terminal"
+        ]
+      },
+      {
+        "textEn": "(Optional) Bring the Reprogrammed RFID keycard with Mr. Kerman's hash codes",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Bring the RFID keycard with unknown name",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Bring the Prapor's letter for the port checkpoint",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Bring the Reprogrammed RFID keycard with Prapor's hash codes",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Swipe the keycard at the intercom reader",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Access the port Terminal",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": [
+          "terminal"
+        ]
+      },
+      {
+        "textEn": "(Optional) Bring the Secure container Alpha-1 with TerraGroup evidence",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Pass the security check",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Escape from Tarkov",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Locate the armory with the confiscated equipment",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Retrieve the Secure container Alpha-1",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Obtain the keycard to unlock the service passage",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Locate the exit leading to the Terminal loading zone",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": [
+          "terminal"
+        ]
+      },
+      {
+        "textEn": "(Optional) Unlock the service passage inside the seaport building",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Access the Terminal loading zone",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": [
+          "terminal"
+        ]
+      },
+      {
+        "textEn": "(Optional) Locate the way into the fuel depot",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Figure out how to restore power to the pumping station",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Obtain the diagram of the electrical panels",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Drain the water in the pumping station",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Obtain the key to the gate blocking the road to the pier",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Locate the exit leading to the pier",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Reach the evacuation area at the pier",
+        "branch": "After the completion of Prapor's tasks OR if you gave the Armored case to Prapor in Falling Skies",
+        "optional": true,
+        "mentionedMaps": []
+      }
+    ],
+    "coordinateStatus": "wiki_guide_only",
+    "note": "EFT 1.0+ Story Chapters are not exposed in BSG/tarkov.dev standard trader task zones yet; objectives and map links are sourced from the official EFT Wiki."
+  },
+  {
+    "id": "story-boreas",
+    "order": 10,
+    "nameEn": "Boreas",
+    "nameKo": "보레아스 (Boreas)",
+    "wikiTitle": "Boreas",
+    "wikiLink": "https://escapefromtarkov.fandom.com/wiki/Boreas",
+    "requirementsEn": "Obtain a Paradigm Shipping poster or check the distress signal via the radio system at the Intelligence Center level 3 in the Hideout.",
+    "descriptionEn": "",
+    "maps": [
+      "customs",
+      "icebreaker",
+      "interchange",
+      "lighthouse",
+      "reserve",
+      "shoreline",
+      "streets-of-tarkov",
+      "the-lab",
+      "woods"
+    ],
+    "objectiveCount": 91,
+    "objectives": [
+      {
+        "textEn": "Find out from traders more about the connection between TerraGroup and Paradigm Shipping/Ask Mechanic where the distress signal came from",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Locate the equipment under the cellular tower on Woods",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": [
+          "woods"
+        ]
+      },
+      {
+        "textEn": "Repair the equipment under the cellular tower on Woods",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": [
+          "woods"
+        ]
+      },
+      {
+        "textEn": "Report back to Mechanic",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Locate and obtain the Paradigm Shipping documentation",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Tell Mechanic about \"Boreas\"",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Arrange a transport to the icebreaker",
+        "branch": null,
+        "optional": false,
+        "mentionedMaps": [
+          "icebreaker"
+        ]
+      },
+      {
+        "textEn": "Hand over the AMG-10 fluid to Prapor",
+        "branch": "If you gave the Armored case to Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Hand over 3 found in raid Military power filters to Prapor",
+        "branch": "If you kept the Armored case from Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Hand over the AMG-10 fluid to Prapor",
+        "branch": "If you kept the Armored case from Prapor in Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Eliminate any 30 targets on Reserve",
+        "branch": "If you have not completed Falling Skies",
+        "optional": false,
+        "mentionedMaps": [
+          "reserve"
+        ]
+      },
+      {
+        "textEn": "Launch a yellow signal flare at the Woods transit on Reserve",
+        "branch": "If you have not completed Falling Skies",
+        "optional": false,
+        "mentionedMaps": [
+          "woods",
+          "reserve"
+        ]
+      },
+      {
+        "textEn": "Hand over the AMG-10 fluid to Prapor",
+        "branch": "If you have not completed Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Find an alternative transport to the icebreaker",
+        "branch": "If you have not completed Falling Skies",
+        "optional": false,
+        "mentionedMaps": [
+          "icebreaker"
+        ]
+      },
+      {
+        "textEn": "Talk to the BTR Driver",
+        "branch": "If you have not completed Falling Skies",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Return to the Hideout",
+        "branch": "If you have completed The Price of Independence",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Return to the BTR Driver",
+        "branch": "If you have completed The Price of Independence",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Tell Mechanic that you found transport to the icebreaker",
+        "branch": "If you have completed The Price of Independence",
+        "optional": false,
+        "mentionedMaps": [
+          "icebreaker"
+        ]
+      },
+      {
+        "textEn": "Hand over 200 7.62x54mm R BT gzh",
+        "branch": "If you have completed Choose Your Friends Wisely",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Locate and obtain Skier's reports on Customs",
+        "branch": "If you have completed Choose Your Friends Wisely",
+        "optional": false,
+        "mentionedMaps": [
+          "customs"
+        ]
+      },
+      {
+        "textEn": "Burn Skier's reports on Customs",
+        "branch": "If you have completed Choose Your Friends Wisely",
+        "optional": false,
+        "mentionedMaps": [
+          "customs"
+        ]
+      },
+      {
+        "textEn": "Eliminate any 15 targets at the smugglers' territories",
+        "branch": "If you have completed Choose Your Friends Wisely",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Report back to the BTR Driver",
+        "branch": "If you have completed Choose Your Friends Wisely",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Tell Mechanic that you found transport to the icebreaker",
+        "branch": "If you have completed Choose Your Friends Wisely",
+        "optional": false,
+        "mentionedMaps": [
+          "icebreaker"
+        ]
+      },
+      {
+        "textEn": "Eliminate any 10 targets at the smugglers' territories",
+        "branch": "If you have not completed either The Price of Independence or Choose Your Friends Wisely",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Report back to the BTR Driver",
+        "branch": "If you have not completed either The Price of Independence or Choose Your Friends Wisely",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Tell Mechanic that you found transport to the icebreaker",
+        "branch": "If you have not completed either The Price of Independence or Choose Your Friends Wisely",
+        "optional": false,
+        "mentionedMaps": [
+          "icebreaker"
+        ]
+      },
+      {
+        "textEn": "Board the smuggler hovercraft on Shoreline or Lighthouse",
+        "branch": "If you have not completed either The Price of Independence or Choose Your Friends Wisely",
+        "optional": false,
+        "mentionedMaps": [
+          "shoreline",
+          "lighthouse"
+        ]
+      },
+      {
+        "textEn": "(Optional) Bring a marine repair kit",
+        "branch": "If you have not completed either The Price of Independence or Choose Your Friends Wisely",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Bring a green RSP signal flare",
+        "branch": "If you have not completed either The Price of Independence or Choose Your Friends Wisely",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Bring 2,400 Euros to pay for the evacuation from the icebreaker",
+        "branch": "If you have not completed either The Price of Independence or Choose Your Friends Wisely",
+        "optional": true,
+        "mentionedMaps": [
+          "icebreaker"
+        ]
+      },
+      {
+        "textEn": "Arrive at the Icebreaker",
+        "branch": "If you have not completed either The Price of Independence or Choose Your Friends Wisely",
+        "optional": false,
+        "mentionedMaps": [
+          "icebreaker"
+        ]
+      },
+      {
+        "textEn": "Check if any crew members survived on the ship",
+        "branch": "If you have not completed either The Price of Independence or Choose Your Friends Wisely",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Access the engine room",
+        "branch": "If you have not completed either The Price of Independence or Choose Your Friends Wisely",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Locate and obtain the engine room keycard",
+        "branch": "If you have not completed either The Price of Independence or Choose Your Friends Wisely",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Reach the engine room",
+        "branch": "If you have not completed either The Price of Independence or Choose Your Friends Wisely",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Find a way into the icebreaker superstructure",
+        "branch": "If you have not completed either The Price of Independence or Choose Your Friends Wisely",
+        "optional": false,
+        "mentionedMaps": [
+          "icebreaker"
+        ]
+      },
+      {
+        "textEn": "Ask Mechanic about explosives",
+        "branch": "If you have not completed either The Price of Independence or Choose Your Friends Wisely",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Ask Prapor about explosives",
+        "branch": "If you have not completed either The Price of Independence or Choose Your Friends Wisely",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Arrive at the Icebreaker",
+        "branch": "If you have not completed either The Price of Independence or Choose Your Friends Wisely",
+        "optional": false,
+        "mentionedMaps": [
+          "icebreaker"
+        ]
+      },
+      {
+        "textEn": "Reach the damaged door on the roof of the engine room",
+        "branch": "If you have not completed either The Price of Independence or Choose Your Friends Wisely",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Break the chain on the door on the roof of the engine room using the SZ-1 charge",
+        "branch": "If you have not completed either The Price of Independence or Choose Your Friends Wisely",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Enter the icebreaker superstructure from the roof of the engine room",
+        "branch": "If you have not completed either The Price of Independence or Choose Your Friends Wisely",
+        "optional": false,
+        "mentionedMaps": [
+          "icebreaker"
+        ]
+      },
+      {
+        "textEn": "(Optional) Inspect the crew living quarters in the icebreaker superstructure",
+        "branch": "If you have not completed either The Price of Independence or Choose Your Friends Wisely",
+        "optional": true,
+        "mentionedMaps": [
+          "icebreaker"
+        ]
+      },
+      {
+        "textEn": "Find a way to the upper decks of the icebreaker superstructure",
+        "branch": "If you have not completed either The Price of Independence or Choose Your Friends Wisely",
+        "optional": false,
+        "mentionedMaps": [
+          "icebreaker"
+        ]
+      },
+      {
+        "textEn": "Ask the surviving scientist how to open the code-locked door on level 6",
+        "branch": "If you have not completed either The Price of Independence or Choose Your Friends Wisely",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Ask Mechanic for help with finding the second part of the code for the locked door on level 6",
+        "branch": "If you have not completed either The Price of Independence or Choose Your Friends Wisely",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Plant the hacking device in the server room in The Lab",
+        "branch": "If you have not completed either The Price of Independence or Choose Your Friends Wisely",
+        "optional": false,
+        "mentionedMaps": [
+          "the-lab"
+        ]
+      },
+      {
+        "textEn": "Return to Mechanic",
+        "branch": "If you have not completed either The Price of Independence or Choose Your Friends Wisely",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Arrive at the Icebreaker",
+        "branch": "If you have not completed either The Price of Independence or Choose Your Friends Wisely",
+        "optional": false,
+        "mentionedMaps": [
+          "icebreaker"
+        ]
+      },
+      {
+        "textEn": "Reach the engine room",
+        "branch": "If you have not completed either The Price of Independence or Choose Your Friends Wisely",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Locate and obtain the engine room keycard",
+        "branch": "If you have not completed either The Price of Independence or Choose Your Friends Wisely",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Reach the damaged door on the roof of the engine room",
+        "branch": "If you have not completed either The Price of Independence or Choose Your Friends Wisely",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Return to the BTR driver",
+        "branch": "After completing Stick to It",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Return to the BTR driver",
+        "branch": "After completing A Bitter Victory",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Break the chain on the door on the roof of the engine room using the SZ-1 charge",
+        "branch": "After completing A Bitter Victory",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Reach the code-locked door",
+        "branch": "After completing A Bitter Victory",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Use the correct access code",
+        "branch": "After completing A Bitter Victory",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Locate compartment C-1",
+        "branch": "After completing A Bitter Victory",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Locate and obtain the keycard with access to compartment C-1",
+        "branch": "After completing A Bitter Victory",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Locate the entrance to the bridge",
+        "branch": "After completing A Bitter Victory",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Locate an alternative path to the bridge",
+        "branch": "After completing A Bitter Victory",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Reach the upper decks",
+        "branch": "After completing A Bitter Victory",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Thaw the hatch on the roof of the bridge",
+        "branch": "After completing A Bitter Victory",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Find something to thaw the hatch on the roof of the bridge",
+        "branch": "After completing A Bitter Victory",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Rescue the icebreaker captain",
+        "branch": "After completing A Bitter Victory",
+        "optional": false,
+        "mentionedMaps": [
+          "icebreaker"
+        ]
+      },
+      {
+        "textEn": "Access Compartment C-1",
+        "branch": "After completing A Bitter Victory",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Search the shelves in compartment C-1",
+        "branch": "After completing A Bitter Victory",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Search the area near the workstation in compartment C-1",
+        "branch": "After completing A Bitter Victory",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Search the servers in compartment C-1",
+        "branch": "After completing A Bitter Victory",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Ask Mechanic for help decoding the hard drives from the icebreaker",
+        "branch": "After completing A Bitter Victory",
+        "optional": false,
+        "mentionedMaps": [
+          "icebreaker"
+        ]
+      },
+      {
+        "textEn": "Hand over 3 found in raid Ultralink satellite modules to Mechanic",
+        "branch": "After completing A Bitter Victory",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Locate and obtain Ultralink satellite modules on the icebreaker",
+        "branch": "After completing A Bitter Victory",
+        "optional": true,
+        "mentionedMaps": [
+          "icebreaker"
+        ]
+      },
+      {
+        "textEn": "Hand over 4 found in raid server RAM modules to Mechanic",
+        "branch": "After completing A Bitter Victory",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Locate and obtain the server RAM modules on the icebreaker",
+        "branch": "After completing A Bitter Victory",
+        "optional": true,
+        "mentionedMaps": [
+          "icebreaker"
+        ]
+      },
+      {
+        "textEn": "Hand over 2 found in raid cryptographic processors to Mechanic",
+        "branch": "After completing A Bitter Victory",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Locate and obtain the cryptographic processors on the icebreaker",
+        "branch": "After completing A Bitter Victory",
+        "optional": true,
+        "mentionedMaps": [
+          "icebreaker"
+        ]
+      },
+      {
+        "textEn": "Analyse the data from the icebreaker",
+        "branch": "After completing A Bitter Victory",
+        "optional": false,
+        "mentionedMaps": [
+          "icebreaker"
+        ]
+      },
+      {
+        "textEn": "Inform the scientist about the captain's death",
+        "branch": "After completing A Bitter Victory",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Ask the BTR driver if he can help evacuate the scientist from the icebreaker",
+        "branch": "After completing A Bitter Victory",
+        "optional": false,
+        "mentionedMaps": [
+          "icebreaker"
+        ]
+      },
+      {
+        "textEn": "Assist the smugglers with their conflict against the Rogues",
+        "branch": "After completing A Bitter Victory",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Return to the BTR driver",
+        "branch": "After completing A Bitter Victory",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Eliminate 20 targets on the icebreaker",
+        "branch": "After completing A Bitter Victory",
+        "optional": false,
+        "mentionedMaps": [
+          "icebreaker"
+        ]
+      },
+      {
+        "textEn": "Hand over 5 respirators to the BTR driver",
+        "branch": "After completing A Bitter Victory",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Obtain respirators for the BTR driver",
+        "branch": "After completing A Bitter Victory",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Hand over 2 class 5 or higher ballistic plates to the BTR driver",
+        "branch": "After completing A Bitter Victory",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Obtain class 5+ ballistic plates for the BTR driver",
+        "branch": "After completing A Bitter Victory",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Hand over the Kirasa-N body armor to the BTR driver",
+        "branch": "After completing A Bitter Victory",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "(Optional) Obtain the Kirasa-N body armor for the BTR driver",
+        "branch": "After completing A Bitter Victory",
+        "optional": true,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Inform the scientist that everything is ready for his evacuation",
+        "branch": "After completing A Bitter Victory",
+        "optional": false,
+        "mentionedMaps": []
+      },
+      {
+        "textEn": "Ask the BTR driver how the scientist's rescue went",
+        "branch": "After completing A Bitter Victory",
+        "optional": false,
+        "mentionedMaps": []
+      }
+    ],
+    "coordinateStatus": "wiki_guide_only",
+    "note": "EFT 1.0+ Story Chapters are not exposed in BSG/tarkov.dev standard trader task zones yet; objectives and map links are sourced from the official EFT Wiki."
+  }
+]

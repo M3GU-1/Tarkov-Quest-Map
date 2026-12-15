@@ -1,0 +1,42 @@
+{
+  "collectedAtUtc": "2026-12-15T04:05:43.718658+00:00",
+  "season": {
+    "id": "69e232a764dfe95549003f0f",
+    "nameEn": "Kord Breach",
+    "nameKo": "Kord Breach",
+    "start": 1776431739000,
+    "end": 1796644839000
+  },
+  "sources": {
+    "tarkovDevJsonApi": "https://json.tarkov.dev/",
+    "tarkovDevCalibration": "https://raw.githubusercontent.com/the-hideout/tarkov-dev/main/src/data/maps.json",
+    "tarkovDevSvgMaps": "https://github.com/the-hideout/tarkov-dev-svg-maps (CC BY-NC-SA 4.0)",
+    "tarkovDevTiles": "https://assets.tarkov.dev/maps/",
+    "eftWiki": "https://escapefromtarkov.fandom.com/wiki/Story_chapters"
+  },
+  "licenses": {
+    "svgMaps": "CC BY-NC-SA 4.0 (Non-commercial, attribution required, anti-cheat restriction clause applies)",
+    "tarkovDevData": "Community open data (attribution to tarkov.dev / The Hideout)",
+    "eftWiki": "CC BY-NC-SA 3.0"
+  },
+  "summary": {
+    "totalMapEntries": 17,
+    "canonicalInteractiveMaps": 13,
+    "svgMapFiles": 11,
+    "stitchedRasterFiles": 40,
+    "traders": 16,
+    "traderTasks": 506,
+    "tasksWithExactCoordinates": 243,
+    "totalQuestCoordinateMarkers": 791,
+    "questGraphEdges": 223,
+    "kappaTasks": 11,
+    "lightkeeperTasks": 0,
+    "storyChapters": 10,
+    "storyChapterObjectives": 462,
+    "interiorReferenceMaps": 12,
+    "documentedBuildings": 26,
+    "totalFloorLayers": 55,
+    "totalInteriorLabels": 303,
+    "totalLockedRoomMarkers": 261
+  }
+}

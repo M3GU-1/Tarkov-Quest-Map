@@ -1,0 +1,130 @@
+[
+  {
+    "id": "54cb50c76803fa8b248b4571",
+    "normalizedName": "prapor",
+    "nameEn": "Prapor",
+    "nameKo": "프라퍼",
+    "imageLink": "https://assets.tarkov.dev/54cb50c76803fa8b248b4571.webp",
+    "image4xLink": null
+  },
+  {
+    "id": "54cb57776803fa99248b456e",
+    "normalizedName": "therapist",
+    "nameEn": "Therapist",
+    "nameKo": "테라피스트",
+    "imageLink": "https://assets.tarkov.dev/54cb57776803fa99248b456e.webp",
+    "image4xLink": null
+  },
+  {
+    "id": "579dc571d53a0658a154fbec",
+    "normalizedName": "fence",
+    "nameEn": "Fence",
+    "nameKo": "펜스",
+    "imageLink": "https://assets.tarkov.dev/579dc571d53a0658a154fbec.webp",
+    "image4xLink": null
+  },
+  {
+    "id": "58330581ace78e27b8b10cee",
+    "normalizedName": "skier",
+    "nameEn": "Skier",
+    "nameKo": "스키어",
+    "imageLink": "https://assets.tarkov.dev/58330581ace78e27b8b10cee.webp",
+    "image4xLink": null
+  },
+  {
+    "id": "5935c25fb3acc3127c3d8cd9",
+    "normalizedName": "peacekeeper",
+    "nameEn": "Peacekeeper",
+    "nameKo": "피스키퍼",
+    "imageLink": "https://assets.tarkov.dev/5935c25fb3acc3127c3d8cd9.webp",
+    "image4xLink": null
+  },
+  {
+    "id": "5a7c2eca46aef81a7ca2145d",
+    "normalizedName": "mechanic",
+    "nameEn": "Mechanic",
+    "nameKo": "메카닉",
+    "imageLink": "https://assets.tarkov.dev/5a7c2eca46aef81a7ca2145d.webp",
+    "image4xLink": null
+  },
+  {
+    "id": "5ac3b934156ae10c4430e83c",
+    "normalizedName": "ragman",
+    "nameEn": "Ragman",
+    "nameKo": "래그맨",
+    "imageLink": "https://assets.tarkov.dev/5ac3b934156ae10c4430e83c.webp",
+    "image4xLink": null
+  },
+  {
+    "id": "5c0647fdd443bc2504c2d371",
+    "normalizedName": "jaeger",
+    "nameEn": "Jaeger",
+    "nameKo": "예거",
+    "imageLink": "https://assets.tarkov.dev/5c0647fdd443bc2504c2d371.webp",
+    "image4xLink": null
+  },
+  {
+    "id": "638f541a29ffd1183d187f57",
+    "normalizedName": "lightkeeper",
+    "nameEn": "Lightkeeper",
+    "nameKo": "등대지기",
+    "imageLink": "https://assets.tarkov.dev/638f541a29ffd1183d187f57.webp",
+    "image4xLink": null
+  },
+  {
+    "id": "68fe15910f29ba3fdbba9d54",
+    "normalizedName": "taran",
+    "nameEn": "Taran",
+    "nameKo": "타란",
+    "imageLink": "https://assets.tarkov.dev/68fe15910f29ba3fdbba9d54.webp",
+    "image4xLink": null
+  },
+  {
+    "id": "656f0f98d80a697f855d34b1",
+    "normalizedName": "btr-driver",
+    "nameEn": "BTR Driver",
+    "nameKo": "BTR 조종수",
+    "imageLink": "https://assets.tarkov.dev/656f0f98d80a697f855d34b1.webp",
+    "image4xLink": null
+  },
+  {
+    "id": "68fe15990f29ba3fdbba9d55",
+    "normalizedName": "radio-station",
+    "nameEn": "Radio station",
+    "nameKo": "라디오 방송국",
+    "imageLink": "https://assets.tarkov.dev/68fe15990f29ba3fdbba9d55.webp",
+    "image4xLink": null
+  },
+  {
+    "id": "6617beeaa9cfa777ca915b7c",
+    "normalizedName": "ref",
+    "nameEn": "Ref",
+    "nameKo": "레프",
+    "imageLink": "https://assets.tarkov.dev/6617beeaa9cfa777ca915b7c.webp",
+    "image4xLink": null
+  },
+  {
+    "id": "688246518448b05efd61d461",
+    "normalizedName": "mr-kerman",
+    "nameEn": "Mr. Kerman",
+    "nameKo": "Mr. 케르만",
+    "imageLink": "https://assets.tarkov.dev/688246518448b05efd61d461.webp",
+    "image4xLink": null
+  },
+  {
+    "id": "688246958448b05efd61d462",
+    "normalizedName": "voevoda",
+    "nameEn": "Voevoda",
+    "nameKo": "보예보다",
+    "imageLink": "https://assets.tarkov.dev/688246958448b05efd61d462.webp",
+    "image4xLink": null
+  },
+  {
+    "id": "69e0d6cc77b63940375b9173",
+    "normalizedName": "survivor",
+    "nameEn": "Survivor",
+    "nameKo": "생존자",
+    "imageLink": "https://assets.tarkov.dev/69e0d6cc77b63940375b9173.webp",
+    "image4xLink": null
+  }
+]

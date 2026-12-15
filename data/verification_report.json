@@ -1,0 +1,523 @@
+{
+  "svgAspectRatioChecks": [
+    {
+      "map": "customs",
+      "svgViewBox": "1062.48 x 535.17",
+      "svgAspectRatio": 1.9853,
+      "boundsAspectRatio": 1.9669,
+      "diffPercent": 0.935,
+      "status": "OK"
+    },
+    {
+      "map": "factory",
+      "svgViewBox": "130.82 x 141.23",
+      "svgAspectRatio": 0.9263,
+      "boundsAspectRatio": 0.9256,
+      "diffPercent": 0.07,
+      "status": "OK"
+    },
+    {
+      "map": "ground-zero",
+      "svgViewBox": "348.93 x 488.45",
+      "svgAspectRatio": 0.7144,
+      "boundsAspectRatio": 0.7131,
+      "diffPercent": 0.174,
+      "status": "OK"
+    },
+    {
+      "map": "interchange",
+      "svgViewBox": "1127.69 x 947.03",
+      "svgAspectRatio": 1.1908,
+      "boundsAspectRatio": 1.1878,
+      "diffPercent": 0.251,
+      "status": "OK"
+    },
+    {
+      "map": "lighthouse",
+      "svgViewBox": "1059.38 x 1722.95",
+      "svgAspectRatio": 0.6149,
+      "boundsAspectRatio": 0.6152,
+      "diffPercent": 0.056,
+      "status": "OK"
+    },
+    {
+      "map": "reserve",
+      "svgViewBox": "827.29 x 761.16",
+      "svgAspectRatio": 1.0869,
+      "boundsAspectRatio": 1.0842,
+      "diffPercent": 0.242,
+      "status": "OK"
+    },
+    {
+      "map": "shoreline",
+      "svgViewBox": "1559.57 x 1032.49",
+      "svgAspectRatio": 1.5105,
+      "boundsAspectRatio": 1.5102,
+      "diffPercent": 0.022,
+      "status": "OK"
+    },
+    {
+      "map": "streets-of-tarkov",
+      "svgViewBox": "605.32 x 831.58",
+      "svgAspectRatio": 0.7279,
+      "boundsAspectRatio": 0.7291,
+      "diffPercent": 0.167,
+      "status": "OK"
+    },
+    {
+      "map": "terminal",
+      "svgViewBox": "887.70 x 1043.96",
+      "svgAspectRatio": 0.8503,
+      "boundsAspectRatio": 0.8493,
+      "diffPercent": 0.122,
+      "status": "OK"
+    },
+    {
+      "map": "woods",
+      "svgViewBox": "1472.79 x 1420.60",
+      "svgAspectRatio": 1.0367,
+      "boundsAspectRatio": 1.0376,
+      "diffPercent": 0.084,
+      "status": "OK"
+    }
+  ],
+  "coordinateBoundsCheck": {
+    "totalQuestCoordMarkers": 791,
+    "inBounds": 789,
+    "outOfBounds": 2,
+    "inBoundsRatePct": 99.75
+  },
+  "translationCoverage": {
+    "totalTasks": 506,
+    "untranslatedEnNames": 0,
+    "untranslatedKoNames": 0,
+    "tasksWithLocalizedKoName": 308
+  },
+  "objectiveTypeCoordinateCoverage": {
+    "giveItem": {
+      "total": 297,
+      "withCoords": 0,
+      "coordMarkers": 0
+    },
+    "findItem": {
+      "total": 144,
+      "withCoords": 0,
+      "coordMarkers": 0
+    },
+    "globalVariable": {
+      "total": 4,
+      "withCoords": 0,
+      "coordMarkers": 0
+    },
+    "extract": {
+      "total": 86,
+      "withCoords": 18,
+      "coordMarkers": 19
+    },
+    "mark": {
+      "total": 76,
+      "withCoords": 73,
+      "coordMarkers": 93
+    },
+    "sellItem": {
+      "total": 5,
+      "withCoords": 0,
+      "coordMarkers": 0
+    },
+    "plantItem": {
+      "total": 127,
+      "withCoords": 120,
+      "coordMarkers": 155
+    },
+    "dialogue": {
+      "total": 1,
+      "withCoords": 0,
+      "coordMarkers": 0
+    },
+    "shoot": {
+      "total": 196,
+      "withCoords": 20,
+      "coordMarkers": 30
+    },
+    "findQuestItem": {
+      "total": 108,
+      "withCoords": 108,
+      "coordMarkers": 262
+    },
+    "giveQuestItem": {
+      "total": 95,
+      "withCoords": 0,
+      "coordMarkers": 0
+    },
+    "visit": {
+      "total": 204,
+      "withCoords": 195,
+      "coordMarkers": 207
+    },
+    "taskStatus": {
+      "total": 9,
+      "withCoords": 0,
+      "coordMarkers": 0
+    },
+    "plantQuestItem": {
+      "total": 15,
+      "withCoords": 15,
+      "coordMarkers": 16
+    },
+    "useItem": {
+      "total": 9,
+      "withCoords": 9,
+      "coordMarkers": 9
+    },
+    "traderStanding": {
+      "total": 1,
+      "withCoords": 0,
+      "coordMarkers": 0
+    },
+    "experience": {
+      "total": 2,
+      "withCoords": 0,
+      "coordMarkers": 0
+    },
+    "skill": {
+      "total": 5,
+      "withCoords": 0,
+      "coordMarkers": 0
+    },
+    "buildWeapon": {
+      "total": 30,
+      "withCoords": 0,
+      "coordMarkers": 0
+    },
+    "traderLevel": {
+      "total": 10,
+      "withCoords": 0,
+      "coordMarkers": 0
+    }
+  },
+  "mapTaskCounts": {
+    "customs": {
+      "totalTasks": 81,
+      "tasksWithCoords": 46,
+      "coordPoints": 151
+    },
+    "streets-of-tarkov": {
+      "totalTasks": 79,
+      "tasksWithCoords": 48,
+      "coordPoints": 144
+    },
+    "shoreline": {
+      "totalTasks": 80,
+      "tasksWithCoords": 43,
+      "coordPoints": 101
+    },
+    "woods": {
+      "totalTasks": 79,
+      "tasksWithCoords": 38,
+      "coordPoints": 77
+    },
+    "reserve": {
+      "totalTasks": 64,
+      "tasksWithCoords": 27,
+      "coordPoints": 67
+    },
+    "factory": {
+      "totalTasks": 45,
+      "tasksWithCoords": 23,
+      "coordPoints": 62
+    },
+    "lighthouse": {
+      "totalTasks": 70,
+      "tasksWithCoords": 29,
+      "coordPoints": 59
+    },
+    "interchange": {
+      "totalTasks": 43,
+      "tasksWithCoords": 16,
+      "coordPoints": 48
+    },
+    "ground-zero": {
+      "totalTasks": 42,
+      "tasksWithCoords": 13,
+      "coordPoints": 43
+    },
+    "the-lab": {
+      "totalTasks": 23,
+      "tasksWithCoords": 5,
+      "coordPoints": 18
+    },
+    "the-labyrinth": {
+      "totalTasks": 9,
+      "tasksWithCoords": 6,
+      "coordPoints": 18
+    },
+    "icebreaker": {
+      "totalTasks": 20,
+      "tasksWithCoords": 1,
+      "coordPoints": 3
+    }
+  },
+  "floorDistributionByMap": {
+    "lighthouse": {
+      "Ground Level": 59
+    },
+    "woods": {
+      "Ground Level": 77
+    },
+    "reserve": {
+      "Ground Level": 27,
+      "3rd Floor": 9,
+      "Bunkers": 26,
+      "2nd Floor": 7,
+      "4th Floor": 4,
+      "5th Floor": 1
+    },
+    "customs": {
+      "Ground Level": 89,
+      "2nd Floor": 39,
+      "4th Floor": 14,
+      "Underground": 2,
+      "3rd Floor": 11
+    },
+    "shoreline": {
+      "Ground Level": 76,
+      "3rd Floor": 14,
+      "Underground": 8,
+      "2nd Floor": 7
+    },
+    "streets-of-tarkov": {
+      "Ground Level": 103,
+      "2nd Floor": 35,
+      "3rd Floor": 4,
+      "Underground": 8,
+      "4th Floor": 2,
+      "5th Floor": 1
+    },
+    "ground-zero": {
+      "Ground Level": 27,
+      "2nd Floor": 12,
+      "3rd Floor": 3,
+      "Garage": 3
+    },
+    "factory": {
+      "Ground Level": 15,
+      "Tunnels": 17,
+      "2nd Floor": 17,
+      "3rd Floor": 17
+    },
+    "the-labyrinth": {
+      "Ground Level": 18
+    },
+    "the-lab": {
+      "Ground Level": 5,
+      "Second Level": 13
+    },
+    "interchange": {
+      "Ground Level": 17,
+      "2nd Floor": 21,
+      "3rd Floor": 13
+    },
+    "icebreaker": {
+      "Storage/Security": 1,
+      "Fuel Pumps (lower)": 1,
+      "Engine Room (upper)": 1
+    }
+  },
+  "missingRaidZoneObjectives": [
+    {
+      "taskEn": "Wiring the Vessel",
+      "taskKo": "선내 배선 작업",
+      "type": "plantItem",
+      "maps": [
+        "icebreaker"
+      ],
+      "descriptionEn": "Repair the equipment in the automation room leading to the engine room on Icebreaker"
+    },
+    {
+      "taskEn": "Wiring the Vessel",
+      "taskKo": "선내 배선 작업",
+      "type": "plantItem",
+      "maps": [
+        "icebreaker"
+      ],
+      "descriptionEn": "Repair the equipment in the automation room under the engine room on Icebreaker"
+    },
+    {
+      "taskEn": "Wiring the Vessel",
+      "taskKo": "선내 배선 작업",
+      "type": "plantItem",
+      "maps": [
+        "icebreaker"
+      ],
+      "descriptionEn": "Repair the equipment in the automation room near the storage room on Icebreaker"
+    },
+    {
+      "taskEn": "Wiring the Vessel",
+      "taskKo": "선내 배선 작업",
+      "type": "plantItem",
+      "maps": [
+        "icebreaker"
+      ],
+      "descriptionEn": "Install the hacking device in the central control station room on Icebreaker"
+    },
+    {
+      "taskEn": "Ease the Move",
+      "taskKo": "이송 보조",
+      "type": "mark",
+      "maps": [
+        "lighthouse"
+      ],
+      "descriptionEn": "Locate and mark the first Rogue stash at the abandoned island village with an MS2000 Marker on Lighthouse"
+    },
+    {
+      "taskEn": "Ease the Move",
+      "taskKo": "이송 보조",
+      "type": "mark",
+      "maps": [
+        "lighthouse"
+      ],
+      "descriptionEn": "Locate and mark the second Rogue stash at the abandoned island village with an MS2000 Marker on Lighthouse"
+    },
+    {
+      "taskEn": "Ease the Move",
+      "taskKo": "이송 보조",
+      "type": "mark",
+      "maps": [
+        "lighthouse"
+      ],
+      "descriptionEn": "Locate and mark the Rogue stash at the grotto with an MS2000 Marker on Lighthouse"
+    },
+    {
+      "taskEn": "Sensory Analysis - Part 1",
+      "taskKo": "Sensory Analysis - Part 1",
+      "type": "visit",
+      "maps": [
+        "streets-of-tarkov",
+        "woods"
+      ],
+      "descriptionEn": "Go to Woods or Streets of Tarkov"
+    },
+    {
+      "taskEn": "Scope the Clearing",
+      "taskKo": "공터 정찰",
+      "type": "plantItem",
+      "maps": [
+        "lighthouse"
+      ],
+      "descriptionEn": "Plant the first Wi-Fi Camera at the smuggler train platform on Lighthouse"
+    },
+    {
+      "taskEn": "Scope the Clearing",
+      "taskKo": "공터 정찰",
+      "type": "plantItem",
+      "maps": [
+        "lighthouse"
+      ],
+      "descriptionEn": "Plant the second Wi-Fi Camera at the smuggler train platform on Lighthouse"
+    },
+    {
+      "taskEn": "Scope the Clearing",
+      "taskKo": "공터 정찰",
+      "type": "plantItem",
+      "maps": [
+        "lighthouse"
+      ],
+      "descriptionEn": "Plant the third Wi-Fi Camera at the Woods transit on Lighthouse"
+    }
+  ],
+  "outOfBoundsQuestCoords": [
+    {
+      "taskEn": "Belka and Strelka",
+      "map": "customs",
+      "kind": "extract",
+      "world": {
+        "x": 140.63,
+        "y": 3.75,
+        "z": -322.83
+      },
+      "projected": {
+        "tilePxZ0": [
+          135.0394,
+          59.1936
+        ],
+        "normX": 0.520907,
+        "normY": -0.029099,
+        "boundsNormX": 0.520907,
+        "boundsNormY": -0.029099,
+        "inBounds": false,
+        "svgX": 553.454,
+        "svgY": -15.573
+      }
+    },
+    {
+      "taskEn": "Exit Here",
+      "map": "factory",
+      "kind": "extract",
+      "world": {
+        "x": 23.76,
+        "y": 1.36,
+        "z": 68.94
+      },
+      "projected": {
+        "tilePxZ0": [
+          7.5967,
+          100.595
+        ],
+        "normX": -0.011676,
+        "normY": 0.373614,
+        "boundsNormX": -0.011676,
+        "boundsNormY": 0.373614,
+        "inBounds": false,
+        "svgX": -1.527,
+        "svgY": 52.766
+      }
+    }
+  ],
+  "questGraphChecks": {
+    "nodes": 506,
+    "edges": 223,
+    "brokenEdges": 0,
+    "maxChainDepth": 17,
+    "rootTasks": 301,
+    "kappaTasks": 11,
+    "lightkeeperTasks": 0
+  },
+  "storyChaptersSummary": {
+    "chapters": 10,
+    "totalObjectives": 462,
+    "chapterTitles": [
+      "Tour",
+      "Falling Skies",
+      "They Are Already Here",
+      "Batya",
+      "Accidental Witness",
+      "Blue Fire",
+      "The Unheard",
+      "The Labyrinth",
+      "The Ticket",
+      "Boreas"
+    ]
+  },
+  "provisionalCalibrationWarnings": [
+    {
+      "map": "icebreaker",
+      "transform": [
+        2.0,
+        125.0,
+        3.5,
+        91.0
+      ],
+      "bounds": [
+        [
+          77,
+          -64.5
+        ],
+        [
+          -65.5,
+          67.4
+        ]
+      ],
+      "reason": "Non-uniform X/Y scale in upstream tarkov.dev calibration (provisional map calibration — verify marker placement visually)."
+    }
+  ]
+}

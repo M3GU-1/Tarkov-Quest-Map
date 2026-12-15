@@ -1,0 +1,420 @@
+export interface WorldPos {
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface ProjectedPoint {
+  tilePxZ0: [number, number];
+  normX: number;
+  normY: number;
+  boundsNormX?: number;
+  boundsNormY?: number;
+  inBounds?: boolean;
+  svgX?: number;
+  svgY?: number;
+}
+
+export interface OutlineVertex {
+  world: WorldPos;
+  projected: ProjectedPoint | null;
+}
+
+export interface RasterLayerMeta {
+  file: string;
+  layerName: string;
+  tilePath: string;
+  zoom: number;
+  tileSize: number;
+  widthPx: number;
+  heightPx: number;
+  z0MinX: number;
+  z0MaxX: number;
+  z0MinY: number;
+  z0MaxY: number;
+  isOverlay?: boolean;
+}
+
+export interface MapLabel {
+  position: [number, number];
+  text: string;
+  top?: number | null;
+  bottom?: number | null;
+  rotation?: number;
+  size?: number;
+}
+
+export interface BoundsBoxZ0 {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+  width: number;
+  height: number;
+}
+
+export interface MapLayerExtent {
+  height: [number, number];
+  bounds?: [number, number][][];
+}
+
+export interface MapCalibration {
+  projection: string;
+  minZoom: number;
+  maxZoom: number;
+  tileSize: number;
+  transform: [number, number, number, number];
+  coordinateRotation: number;
+  bounds: [[number, number], [number, number]];
+  svgBounds?: [[number, number], [number, number]] | null;
+  boundsBoxZ0: BoundsBoxZ0;
+  svgBoundsBoxZ0?: BoundsBoxZ0 | null;
+  localSvgPath?: string;
+  svgLayer?: string | null;
+  svgViewBox?: { x: number; y: number; width: number; height: number } | null;
+  svgGroups?: string[];
+  svgGroupMeta?: { id: string; keepWithGroup: string | null; elementCount: number }[];
+  tilePath?: string | null;
+  rasterLayers: RasterLayerMeta[];
+  heightRange?: [number, number] | null;
+  layers: {
+    name: string;
+    svgLayer?: string | null;
+    tilePath?: string | null;
+    show?: boolean;
+    extents?: MapLayerExtent[];
+  }[];
+  labels: MapLabel[];
+}
+
+export interface MapConfigEntry {
+  id: string;
+  normalizedName: string;
+  canonicalMapKey: string;
+  isVariant: boolean;
+  nameEn: string;
+  nameKo: string;
+  descriptionEn: string;
+  descriptionKo: string;
+  wiki?: string;
+  raidDuration?: number;
+  players?: string;
+  calibration: MapCalibration | null;
+}
+
+export interface ExtractPoi {
+  id: string;
+  rawName: string;
+  nameEn: string;
+  nameKo: string;
+  faction: "pmc" | "scav" | "shared" | string;
+  world: WorldPos;
+  top?: number | null;
+  bottom?: number | null;
+  floor: string[];
+  projected: ProjectedPoint | null;
+  outline: OutlineVertex[];
+  switches?: string[];
+}
+
+export interface TransitPoi {
+  id?: string;
+  rawDescription?: string;
+  descriptionEn: string;
+  descriptionKo: string;
+  destinationMapId: string;
+  world: WorldPos;
+  top?: number | null;
+  bottom?: number | null;
+  floor: string[];
+  projected: ProjectedPoint | null;
+  outline: OutlineVertex[];
+}
+
+export interface LockPoi {
+  keyId: string;
+  keyNameEn: string;
+  keyNameKo: string;
+  keyShortNameEn: string;
+  keyShortNameKo: string;
+  keyIconLink?: string;
+  lockType?: string;
+  needsPower: boolean;
+  world: WorldPos;
+  top?: number | null;
+  bottom?: number | null;
+  floor: string[];
+  projected: ProjectedPoint | null;
+}
+
+export interface HazardPoi {
+  hazardType: string;
+  nameEn: string;
+  nameKo: string;
+  world: WorldPos;
+  top?: number | null;
+  bottom?: number | null;
+  projected: ProjectedPoint | null;
+  outline: OutlineVertex[];
+}
+
+export interface MapPoiEntry {
+  id: string;
+  normalizedName: string;
+  canonicalMapKey: string;
+  nameEn: string;
+  nameKo: string;
+  extracts: ExtractPoi[];
+  transits: TransitPoi[];
+  locks: LockPoi[];
+  hazards: HazardPoi[];
+}
+
+export interface FloorLayerSpec {
+  id: string;
+  nameEn: string;
+  nameKo: string;
+  isBase: boolean;
+  svgShowGroups: string[];
+  svgDimBase: boolean;
+  rasterFile: string | null;
+  rasterIsOverlay: boolean;
+  tilePath: string | null;
+  questMarkerCount: number;
+  labelCount: number;
+  lockedRoomCount: number;
+}
+
+export interface BuildingSpec {
+  id: string;
+  nameEn: string;
+  nameKo: string;
+  descriptionKo: string;
+  floors: string[];
+  worldBounds: [[number, number], [number, number]];
+  projectedBounds: {
+    normBox: [number, number, number, number];
+    tilePxZ0Box: [number, number, number, number];
+    svgBox?: [number, number, number, number];
+  } | null;
+  linkedReferenceMapIds: string[];
+  labelCount: number;
+  lockedRoomCount: number;
+}
+
+export interface InteriorReferenceMap {
+  id: string;
+  mapKey: string;
+  filename: string;
+  titleEn: string;
+  titleKo: string;
+  coversBuildings: string[];
+  author: string;
+  authorLink: string;
+  license: string;
+  highlightsKo: string;
+  file: string;
+  widthPx: number;
+  heightPx: number;
+}
+
+export interface MapInteriorSpec {
+  id: string;
+  nameEn: string;
+  nameKo: string;
+  hasSvgFloors: boolean;
+  hasRasterFloors: boolean;
+  floorCount: number;
+  floorLayers: FloorLayerSpec[];
+  buildingCount: number;
+  buildings: BuildingSpec[];
+  referenceMaps: InteriorReferenceMap[];
+  totalLabels: number;
+  totalLockedRooms: number;
+}
+
+export interface TaskCoordinate {
+  kind: "zone" | "questItemSpawn" | "extract" | "transit";
+  zoneId?: string;
+  spawnIndex?: number;
+  labelEn?: string;
+  labelKo?: string;
+  canonicalMapKey: string;
+  world: WorldPos;
+  top?: number | null;
+  bottom?: number | null;
+  floor: string[];
+  projected: ProjectedPoint | null;
+  outline: OutlineVertex[];
+}
+
+export interface ItemBrief {
+  id: string;
+  normalizedName?: string;
+  nameEn: string;
+  nameKo: string;
+  shortNameEn?: string;
+  shortNameKo?: string;
+  iconLink?: string;
+  baseImageLink?: string;
+  wikiLink?: string;
+}
+
+export interface TaskObjective {
+  id: string;
+  type: string;
+  descriptionEn: string;
+  descriptionKo: string;
+  optional: boolean;
+  maps: {
+    id: string;
+    canonicalMapKey: string;
+    nameEn: string;
+    nameKo: string;
+  }[];
+  questItem: ItemBrief | null;
+  markerItem: ItemBrief | null;
+  itemIds: string[];
+  requiredKeys: ItemBrief[][];
+  conditions: Record<string, unknown>;
+  coordinates: TaskCoordinate[];
+}
+
+export interface LockLocationRef {
+  lockType?: string;
+  needsPower: boolean;
+  world: WorldPos;
+  floor: string[];
+  projected: ProjectedPoint | null;
+}
+
+export interface NeededKeyEntry {
+  mapId: string;
+  mapNormalizedName: string | null;
+  canonicalMapKey: string | null;
+  keys: (ItemBrief & {
+    lockLocations: LockLocationRef[];
+  })[];
+}
+
+export interface TarkovTask {
+  id: string;
+  normalizedName: string;
+  nameEn: string;
+  nameKo: string;
+  traderId: string;
+  traderNameEn: string;
+  traderNameKo: string;
+  primaryMap: {
+    id: string;
+    canonicalMapKey: string;
+    nameEn: string | null;
+    nameKo: string | null;
+  } | null;
+  maps: string[];
+  mapsWithCoordinates: string[];
+  hasExactCoordinates: boolean;
+  coordinateCount: number;
+  minPlayerLevel: number;
+  kappaRequired: boolean;
+  lightkeeperRequired: boolean;
+  factionName: string;
+  wikiLink?: string;
+  taskImageLink?: string;
+  availability: {
+    regular: boolean;
+    pvpSeason: boolean;
+    pve: boolean;
+  };
+  prerequisites: {
+    taskId: string;
+    nameEn: string;
+    nameKo: string;
+    status: string[];
+  }[];
+  unlocks: {
+    taskId: string;
+    nameEn: string;
+    nameKo: string;
+    status: string[];
+  }[];
+  traderRequirements: {
+    traderId: string;
+    traderNameEn: string;
+    traderNameKo: string;
+    requirementType: string;
+    compareMethod: string;
+    value: number;
+  }[];
+  neededKeys: NeededKeyEntry[];
+  objectives: TaskObjective[];
+}
+
+export interface TraderInfo {
+  id: string;
+  normalizedName: string;
+  nameEn: string;
+  nameKo: string;
+  imageLink?: string;
+}
+
+export interface OverlaySettings {
+  quests: boolean;
+  pmcExtracts: boolean;
+  scavExtracts: boolean;
+  transits: boolean;
+  locks: boolean;
+  labels: boolean;
+  hazards: boolean;
+  pinLabels: boolean;
+}
+
+export interface LocationTrackerSettings {
+  enabled: boolean;
+  screenshotDir: string;
+  autoSwitchFloor: boolean;
+  autoCenter: boolean;
+  showTrail: boolean;
+}
+
+export interface PlayerLocation {
+  filename: string;
+  timestamp?: string | null;
+  x: number;
+  y: number;
+  z: number;
+  qx?: number | null;
+  qy?: number | null;
+  qz?: number | null;
+  qw?: number | null;
+  worldYawDeg?: number | null;
+  detectedAtMs: number;
+}
+
+export interface WatcherStatus {
+  watching: boolean;
+  path: string;
+  resolvedPath: string;
+  screenshotCount: number;
+  lastError?: string | null;
+  latestLocation?: PlayerLocation | null;
+}
+
+export interface UserState {
+  activeQuestIds: string[];
+  completedQuestIds: string[];
+  gameMode: string;
+  overlays: OverlaySettings;
+  locationTracker: LocationTrackerSettings;
+}
+
+export interface TarkovDataset {
+  mapsConfig: Record<string, MapConfigEntry>;
+  canonicalMaps: MapConfigEntry[];
+  mapsPoi: Record<string, MapPoiEntry>;
+  interiors: Record<string, MapInteriorSpec>;
+  tasks: TarkovTask[];
+  tasksById: Record<string, TarkovTask>;
+  traders: TraderInfo[];
+  tradersById: Record<string, TraderInfo>;
+}
