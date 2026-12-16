@@ -1,8 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, MapPin, Plus, Search, Sparkles, Trash2, X } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  MapPin,
+  Plus,
+  Search,
+  Sparkles,
+  Trash2,
+  X,
+} from "lucide-react";
 import type { MapConfigEntry, TarkovTask, TraderInfo } from "../types/tarkov";
 import { searchTasks } from "../lib/search";
 import { getTraderColor } from "../lib/colors";
+
+const COLLAPSED_PREVIEW_COUNT = 3;
 
 const SAMPLE_QUEST_NAMES_EN = [
   "Background Check",
@@ -47,6 +59,7 @@ export function ActiveQuestBar({
   const [traderFilter, setTraderFilter] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [highlightIdx, setHighlightIdx] = useState(0);
+  const [chipsExpanded, setChipsExpanded] = useState<boolean>(compact);
 
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -58,6 +71,17 @@ export function ActiveQuestBar({
     () => activeQuestIds.map((id) => tasksById[id]).filter((t): t is TarkovTask => Boolean(t)),
     [activeQuestIds, tasksById],
   );
+
+  const canCollapse = activeTasks.length > COLLAPSED_PREVIEW_COUNT;
+  const isCompactCollapsed = canCollapse && !chipsExpanded;
+  const visibleActiveTasks = useMemo(
+    () =>
+      isCompactCollapsed
+        ? activeTasks.slice(0, COLLAPSED_PREVIEW_COUNT)
+        : activeTasks,
+    [activeTasks, isCompactCollapsed],
+  );
+  const hiddenCount = Math.max(0, activeTasks.length - visibleActiveTasks.length);
 
   const tradersWithTasks = useMemo(() => {
     const ids = new Set(tasks.map((t) => t.traderId));
@@ -156,15 +180,37 @@ export function ActiveQuestBar({
         </div>
 
         {activeTasks.length > 0 && (
-          <button
-            type="button"
-            className="text-btn danger"
-            onClick={onClearQuests}
-            style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
-          >
-            <Trash2 size={13} />
-            <span>전체 초기화</span>
-          </button>
+          <div className="quest-bar-actions">
+            {canCollapse && (
+              <button
+                type="button"
+                className="text-btn"
+                aria-expanded={chipsExpanded}
+                onClick={() => setChipsExpanded((v) => !v)}
+              >
+                {chipsExpanded ? (
+                  <>
+                    <ChevronUp size={13} />
+                    <span>접기</span>
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown size={13} />
+                    <span>전체 보기 (+{hiddenCount})</span>
+                  </>
+                )}
+              </button>
+            )}
+            <button
+              type="button"
+              className="text-btn danger"
+              onClick={onClearQuests}
+              style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
+            >
+              <Trash2 size={13} />
+              <span>전체 초기화</span>
+            </button>
+          </div>
         )}
       </div>
 
@@ -286,28 +332,37 @@ export function ActiveQuestBar({
       </div>
 
       {activeTasks.length > 0 ? (
-        <div className="active-chips-area">
-          {activeTasks.map((task) => {
+        <div
+          className={`active-chips-area ${isCompactCollapsed ? "collapsed" : ""} ${
+            chipsExpanded && compact ? "expanded-scroll" : ""
+          }`}
+        >
+          {visibleActiveTasks.map((task) => {
             const traderColor = getTraderColor(task.traderNameEn);
             return (
-              <div key={task.id} className="quest-chip">
+              <div
+                key={task.id}
+                className={`quest-chip ${isCompactCollapsed ? "compact-chip" : ""}`}
+              >
                 <span className="trader-dot" style={{ background: traderColor }} />
                 {onOpenQuestDetail ? (
                   <button
                     type="button"
                     className="quest-chip-name-btn"
                     onClick={() => onOpenQuestDetail(task.id)}
-                    title="클릭하여 퀘스트 세부 내용 보기"
+                    title={`${task.nameKo} · 클릭하여 퀘스트 세부 내용 보기`}
                   >
                     {task.nameKo}
                   </button>
                 ) : (
                   <span className="quest-chip-name">{task.nameKo}</span>
                 )}
-                {task.nameKo !== task.nameEn && (
+                {!isCompactCollapsed && task.nameKo !== task.nameEn && (
                   <span className="quest-chip-maps">({task.nameEn})</span>
                 )}
-                <span className="quest-chip-maps">· {getMapBadgeText(task)}</span>
+                {!isCompactCollapsed && (
+                  <span className="quest-chip-maps">· {getMapBadgeText(task)}</span>
+                )}
                 <button
                   type="button"
                   className="quest-chip-complete"
@@ -329,6 +384,32 @@ export function ActiveQuestBar({
               </div>
             );
           })}
+
+          {hiddenCount > 0 && (
+            <button
+              type="button"
+              className="quest-chip-more-btn"
+              aria-expanded={false}
+              onClick={() => setChipsExpanded(true)}
+              title={`숨겨진 활성 퀘스트 ${hiddenCount}개 모두 펼치기`}
+            >
+              <span>+{hiddenCount}</span>
+              <ChevronDown size={13} />
+            </button>
+          )}
+
+          {chipsExpanded && canCollapse && (
+            <button
+              type="button"
+              className="quest-chip-collapse-btn"
+              aria-expanded={true}
+              onClick={() => setChipsExpanded(false)}
+              title="활성 퀘스트 목록 접기"
+            >
+              <ChevronUp size={13} />
+              <span>접기</span>
+            </button>
+          )}
         </div>
       ) : (
         <div className="quick-samples">

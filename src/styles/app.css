@@ -4169,3 +4169,61 @@ a:hover {
   color: var(--text-2);
   flex-shrink: 0;
 }
+
+
+/* Collapsible Active Quest Bar */
+.quest-bar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.active-chips-area.collapsed {
+  gap: 6px;
+}
+
+.active-chips-area.expanded-scroll {
+  max-height: 280px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.quest-chip.compact-chip {
+  padding: 4px 8px;
+  max-width: 240px;
+}
+
+.quest-chip.compact-chip .quest-chip-name-btn,
+.quest-chip.compact-chip .quest-chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quest-chip-more-btn,
+.quest-chip-collapse-btn {
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(217, 164, 65, 0.55);
+  background: rgba(217, 164, 65, 0.14);
+  color: var(--accent-bright);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: background 0.14s, border-color 0.14s;
+}
+
+.quest-chip-more-btn:hover,
+.quest-chip-collapse-btn:hover {
+  background: rgba(217, 164, 65, 0.24);
+  border-color: var(--accent-bright);
+}
+
+.quest-chip-more-btn > *,
+.quest-chip-collapse-btn > * {
+  pointer-events: none;
+}
