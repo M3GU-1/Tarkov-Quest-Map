@@ -1,22 +1,42 @@
-import { ArrowLeft, Crosshair, ListChecks, Map as MapIcon, Settings } from "lucide-react";
+import {
+  ArrowLeft,
+  CheckSquare,
+  Crosshair,
+  ListChecks,
+  Map as MapIcon,
+  Package,
+  Settings,
+} from "lucide-react";
 import type { MapConfigEntry } from "../types/tarkov";
 import { isTauriRuntime } from "../lib/persistence";
 
+export type AppView = "maps" | "items" | "progress";
+
 interface TopNavProps {
+  activeView: AppView;
   selectedMap: MapConfigEntry | null;
   activeQuestCount: number;
+  remainingItemCount: number;
+  completedQuestCount: number;
+  totalQuestCount: number;
   locationTrackingActive: boolean;
   hasPlayerLocation: boolean;
+  onSelectView: (view: AppView) => void;
   onBackToSelector: () => void;
   onOpenQuestDrawer: () => void;
   onOpenSettings: () => void;
 }
 
 export function TopNav({
+  activeView,
   selectedMap,
   activeQuestCount,
+  remainingItemCount,
+  completedQuestCount,
+  totalQuestCount,
   locationTrackingActive,
   hasPlayerLocation,
+  onSelectView,
   onBackToSelector,
   onOpenQuestDrawer,
   onOpenSettings,
@@ -41,16 +61,44 @@ export function TopNav({
 
         <span className="nav-divider" />
 
-        <button
-          type="button"
-          className={`nav-pill-btn ${selectedMap === null ? "active" : ""}`}
-          onClick={onBackToSelector}
-        >
-          {selectedMap ? <ArrowLeft size={14} /> : <MapIcon size={14} />}
-          <span>맵 선택</span>
-        </button>
+        <nav className="primary-nav-tabs" aria-label="주요 화면">
+          <button
+            type="button"
+            className={`nav-pill-btn ${activeView === "maps" ? "active" : ""}`}
+            onClick={onBackToSelector}
+          >
+            {activeView === "maps" && selectedMap ? (
+              <ArrowLeft size={14} />
+            ) : (
+              <MapIcon size={14} />
+            )}
+            <span>맵 선택</span>
+          </button>
 
-        {selectedMap && (
+          <button
+            type="button"
+            className={`nav-pill-btn ${activeView === "items" ? "active" : ""}`}
+            onClick={() => onSelectView("items")}
+          >
+            <Package size={14} />
+            <span>필요 아이템</span>
+            <span className="nav-sub-pill">{remainingItemCount}</span>
+          </button>
+
+          <button
+            type="button"
+            className={`nav-pill-btn ${activeView === "progress" ? "active" : ""}`}
+            onClick={() => onSelectView("progress")}
+          >
+            <CheckSquare size={14} />
+            <span>진행도</span>
+            <span className="nav-sub-pill">
+              {completedQuestCount}/{totalQuestCount}
+            </span>
+          </button>
+        </nav>
+
+        {activeView === "maps" && selectedMap && (
           <div className="nav-breadcrumb">
             <span style={{ color: "var(--text-2)" }}>/</span>
             <span>{selectedMap.nameKo}</span>

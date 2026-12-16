@@ -40,6 +40,30 @@ export function extractChoseong(text: string): string {
   return out;
 }
 
+export function matchesKoreanQuery(
+  rawQuery: string,
+  fields: (string | undefined | null)[],
+): boolean {
+  const query = rawQuery.trim().toLowerCase();
+  if (!query) return true;
+  const compactQuery = query.replace(/\s+/g, "");
+  const isChoseongQuery = compactQuery.length > 0 && CHOSEONG_ONLY_RE.test(query);
+
+  for (const field of fields) {
+    if (!field) continue;
+    const low = field.toLowerCase();
+    if (low.includes(query)) return true;
+    if (compactQuery && low.replace(/\s+/g, "").includes(compactQuery)) return true;
+    if (isChoseongQuery) {
+      const cho = extractChoseong(field);
+      if (cho.includes(query) || cho.replace(/\s+/g, "").includes(compactQuery)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 export interface SearchTasksOptions {
   traderId?: string;
   mapKey?: string;

@@ -1,13 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   Camera,
+  Check,
   CheckCircle2,
   Compass,
   FolderOpen,
   Layers,
   LocateFixed,
   RefreshCw,
+  ScrollText,
   SlidersHorizontal,
   Trash2,
   Upload,
@@ -19,6 +21,12 @@ import type {
   MapInteriorSpec,
   OverlaySettings,
   PlayerLocation,
+  QuestLogEvent,
+  QuestLogModeFilter,
+  QuestLogScanResult,
+  QuestLogSyncSettings,
+  QuestLogWatcherStatus,
+  TarkovTask,
   WatcherStatus,
 } from "../types/tarkov";
 import {
@@ -27,6 +35,7 @@ import {
   resolveWorldFloor,
 } from "../lib/coords";
 import { isTauriRuntime } from "../lib/persistence";
+import { summarizeScanAgainstDataset } from "../lib/questLogParser";
 import {
   parseTarkovScreenshotFilename,
   SAMPLE_TARKOV_SCREENSHOTS,
@@ -34,11 +43,17 @@ import {
 
 interface SettingsModalProps {
   isOpen: boolean;
-  initialTab?: "location" | "overlays";
+  initialTab?: "location" | "questLogs" | "overlays";
   locationTracker: LocationTrackerSettings;
   overlays: OverlaySettings;
+  questLogSync: QuestLogSyncSettings;
   watcherStatus: WatcherStatus | null;
   watcherError: string | null;
+  questLogWatcherStatus: QuestLogWatcherStatus | null;
+  questLogWatcherError: string | null;
+  recentQuestLogEvents: QuestLogEvent[];
+  lastQuestScanSummary: QuestLogScanResult | null;
+  tasksById: Record<string, TarkovTask>;
   browserDirName: string | null;
   supportsBrowserDirPicker: boolean;
   playerLocation: PlayerLocation | null;
@@ -47,8 +62,22 @@ interface SettingsModalProps {
   onClose: () => void;
   onUpdateLocationTracker: (next: LocationTrackerSettings) => void;
   onUpdateOverlays: (next: OverlaySettings) => void;
+  onUpdateQuestLogSync: (next: QuestLogSyncSettings) => void;
   onScanLatest: (overridePath?: string) => void;
   onFillDefaultPath: () => Promise<string | null>;
+  onFillDefaultQuestLogsDir: () => Promise<string | null>;
+  onScanQuestLogs: (overridePath?: string) => Promise<QuestLogScanResult | null>;
+  onParseUploadedQuestLogs: (files: File[]) => Promise<QuestLogScanResult | null>;
+  onApplyQuestLogScan: (
+    scan: QuestLogScanResult,
+    mode: "merge" | "replace",
+  ) => {
+    addedActive: number;
+    addedCompleted: number;
+    totalCompleted: number;
+    totalActive: number;
+  };
+  onOpenQuestDetail: (taskId: string) => void;
   onConnectBrowserDir: () => void;
   onDisconnectBrowserDir: () => void;
   onApplyParsedLocation: (loc: PlayerLocation) => void;
@@ -74,8 +103,14 @@ export function SettingsModal({
   initialTab = "location",
   locationTracker,
   overlays,
+  questLogSync,
   watcherStatus,
   watcherError,
+  questLogWatcherStatus,
+  questLogWatcherError,
+  recentQuestLogEvents,
+  lastQuestScanSummary,
+  tasksById,
   browserDirName,
   supportsBrowserDirPicker,
   playerLocation,
@@ -84,15 +119,27 @@ export function SettingsModal({
   onClose,
   onUpdateLocationTracker,
   onUpdateOverlays,
+  onUpdateQuestLogSync,
   onScanLatest,
   onFillDefaultPath,
+  onFillDefaultQuestLogsDir,
+  onScanQuestLogs,
+  onParseUploadedQuestLogs,
+  onApplyQuestLogScan,
+  onOpenQuestDetail,
   onConnectBrowserDir,
   onDisconnectBrowserDir,
   onApplyParsedLocation,
   onClearPlayerLocation,
 }: SettingsModalProps) {
-  const [activeTab, setActiveTab] = useState<"location" | "overlays">(initialTab);
+  const [activeTab, setActiveTab] = useState<"location" | "questLogs" | "overlays">(initialTab);
   const [pathDraft, setPathDraft] = useState(locationTracker.screenshotDir);
+  const [logsPathDraft, setLogsPathDraft] = useState(questLogSync.logsDir);
+  const [questLogBusy, setQuestLogBusy] = useState(false);
+  const [questLogFeedback, setQuestLogFeedback] = useState<{
+    kind: "ok" | "err";
+    text: string;
+  } | null>(null);
   const [manualFilename, setManualFilename] = useState("");
   const [manualFeedback, setManualFeedback] = useState<{
     kind: "ok" | "err";
@@ -105,11 +152,106 @@ export function SettingsModal({
     if (isOpen) {
       setActiveTab(initialTab);
       setPathDraft(locationTracker.screenshotDir);
+      setLogsPathDraft(questLogSync.logsDir);
       setManualFeedback(null);
+      setQuestLogFeedback(null);
     }
-  }, [isOpen, initialTab, locationTracker.screenshotDir]);
+  }, [isOpen, initialTab, locationTracker.screenshotDir, questLogSync.logsDir]);
+
+  const scanDatasetSummary = useMemo(
+    () =>
+      lastQuestScanSummary
+        ? summarizeScanAgainstDataset(lastQuestScanSummary, tasksById)
+        : null,
+    [lastQuestScanSummary, tasksById],
+  );
 
   if (!isOpen) return null;
+
+  const handleToggleQuestLogEnabled = async (nextEnabled: boolean) => {
+    let nextDir = logsPathDraft.trim();
+    if (nextEnabled && !nextDir && isTauri) {
+      const def = await onFillDefaultQuestLogsDir();
+      if (def) {
+        nextDir = def;
+        setLogsPathDraft(def);
+      }
+    }
+    onUpdateQuestLogSync({
+      ...questLogSync,
+      enabled: nextEnabled,
+      logsDir: nextDir,
+    });
+  };
+
+  const handleApplyLogsPath = () => {
+    onUpdateQuestLogSync({
+      ...questLogSync,
+      logsDir: logsPathDraft.trim(),
+    });
+  };
+
+  const handleUseDefaultLogsPath = async () => {
+    if (isTauri) {
+      const def = await onFillDefaultQuestLogsDir();
+      if (def) {
+        setLogsPathDraft(def);
+        onUpdateQuestLogSync({
+          ...questLogSync,
+          logsDir: def,
+        });
+      }
+    } else {
+      const winSample = String.raw`C:\Battlestate Games\Escape from Tarkov\Logs`;
+      setLogsPathDraft(winSample);
+      onUpdateQuestLogSync({
+        ...questLogSync,
+        logsDir: winSample,
+      });
+    }
+  };
+
+  const handleRunScanLogs = async () => {
+    const target = logsPathDraft.trim();
+    if (!target) {
+      setQuestLogFeedback({
+        kind: "err",
+        text: "먼저 EFT Logs 폴더 경로를 입력해 주세요.",
+      });
+      return;
+    }
+    setQuestLogBusy(true);
+    setQuestLogFeedback(null);
+    onUpdateQuestLogSync({ ...questLogSync, logsDir: target });
+    const res = await onScanQuestLogs(target);
+    setQuestLogBusy(false);
+    if (!res) {
+      setQuestLogFeedback({
+        kind: "err",
+        text: "로그 폴더를 스캔하지 못했습니다. 위 경로와 오류 메시지를 확인하세요.",
+      });
+    }
+  };
+
+  const handleUploadLogFiles = async (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+    const files = Array.from(fileList);
+    setQuestLogBusy(true);
+    setQuestLogFeedback(null);
+    const res = await onParseUploadedQuestLogs(files);
+    setQuestLogBusy(false);
+    if (!res) {
+      setQuestLogFeedback({
+        kind: "err",
+        text: "선택한 파일에서 push-notifications 로그를 읽지 못했습니다.",
+      });
+    } else if (res.filesScanned === 0) {
+      setQuestLogFeedback({
+        kind: "err",
+        text: "선택한 항목 중 조건(모드 필터)에 맞는 *push-notifications_*.log 파일이 없습니다.",
+      });
+    }
+  };
 
   const handleToggleEnabled = async (nextEnabled: boolean) => {
     let nextDir = pathDraft.trim();
@@ -210,7 +352,7 @@ export function SettingsModal({
             <div>
               <h2 style={{ margin: 0, fontSize: 16 }}>설정</h2>
               <div style={{ fontSize: 11.5, color: "var(--text-1)" }}>
-                인게임 스크린샷 기반 내 위치 추적 &amp; 지도 표시 옵션
+                스크린샷 위치 추적 · EFT 퀘스트 로그 연동 · 지도 표시 옵션
               </div>
             </div>
           </div>
@@ -235,6 +377,16 @@ export function SettingsModal({
           >
             <Compass size={14} />
             <span>내 위치 찾기</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "questLogs"}
+            className={`settings-tab-btn ${activeTab === "questLogs" ? "active" : ""}`}
+            onClick={() => setActiveTab("questLogs")}
+          >
+            <ScrollText size={14} />
+            <span>퀘스트 로그 연동</span>
           </button>
           <button
             type="button"
@@ -571,6 +723,385 @@ export function SettingsModal({
                   </div>
                 )}
               </div>
+            </div>
+          ) : activeTab === "questLogs" ? (
+            <div className="settings-stack">
+              <div className="settings-info-callout">
+                <ScrollText size={16} style={{ flexShrink: 0, marginTop: 2, color: "var(--accent-bright)" }} />
+                <div>
+                  <strong style={{ color: "var(--text-0)" }}>
+                    로컬 EFT 로그 읽기 전용 퀘스트 동기화 (메모리 비접근)
+                  </strong>
+                  <div style={{ marginTop: 3 }}>
+                    타르코프가 PC의 <code>Logs/log_.../</code> 폴더에 저장하는{" "}
+                    <code>*push-notifications_*.log</code>(퀘스트 수락/완료 알림)과{" "}
+                    <code>*backend_*.log</code>(PvE/PvP 세션 판별)만 읽기 전용으로 분석합니다.
+                    이미 진행한 <strong>과거 로그 일괄 스캔</strong>과 게임 중{" "}
+                    <strong>실시간 자동 반영</strong>을 모두 지원합니다.
+                  </div>
+                </div>
+              </div>
+
+              {/* Live Watcher Toggle */}
+              <div className="settings-card">
+                <label className="settings-toggle-row">
+                  <div>
+                    <div className="settings-row-title">실시간 퀘스트 로그 감시</div>
+                    <div className="settings-row-sub">
+                      Windows PC에서 게임 중 퀘스트를 수락·완료하면 활성/완료 목록에 즉시 반영합니다
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    className="toggle-checkbox"
+                    aria-label="실시간 퀘스트 로그 감시 활성화"
+                    checked={questLogSync.enabled}
+                    onChange={(e) => void handleToggleQuestLogEnabled(e.target.checked)}
+                  />
+                </label>
+              </div>
+
+              {/* Logs Folder Path Configuration */}
+              <div className="settings-card">
+                <div className="settings-section-label">EFT Logs 폴더 경로</div>
+                <div className="path-input-row">
+                  <input
+                    type="text"
+                    className="text-input"
+                    aria-label="EFT Logs 폴더 경로"
+                    placeholder="예: C:\Battlestate Games\Escape from Tarkov\Logs"
+                    value={logsPathDraft}
+                    onChange={(e) => setLogsPathDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") handleApplyLogsPath();
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="hud-pill-btn"
+                    onClick={() => void handleUseDefaultLogsPath()}
+                    title="기본 Escape from Tarkov Logs 경로 채우기"
+                  >
+                    <FolderOpen size={13} />
+                    <span>기본 경로</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="hud-pill-btn accent"
+                    onClick={handleApplyLogsPath}
+                  >
+                    <span>경로 적용</span>
+                  </button>
+                  {isTauri && (
+                    <button
+                      type="button"
+                      className="hud-pill-btn"
+                      disabled={questLogBusy}
+                      onClick={() => void handleRunScanLogs()}
+                    >
+                      <RefreshCw size={13} />
+                      <span>{questLogBusy ? "스캔 중..." : "기존 로그 일괄 스캔"}</span>
+                    </button>
+                  )}
+                </div>
+
+                <div
+                  className={`tracker-status-banner ${
+                    questLogSync.enabled && isTauri && questLogWatcherStatus?.watching
+                      ? "watching"
+                      : questLogWatcherError
+                        ? "error"
+                        : "idle"
+                  }`}
+                >
+                  <div className="tracker-status-left">
+                    {questLogSync.enabled && isTauri && questLogWatcherStatus?.watching ? (
+                      <CheckCircle2 size={14} color="var(--pmc)" />
+                    ) : questLogWatcherError ? (
+                      <AlertCircle size={14} color="var(--danger)" />
+                    ) : (
+                      <ScrollText size={14} color="var(--text-1)" />
+                    )}
+                    <span>
+                      {isTauri ? (
+                        questLogSync.enabled && questLogWatcherStatus?.watching ? (
+                          <>
+                            실시간 감시 중 ·{" "}
+                            <strong>{questLogWatcherStatus.resolvedPath}</strong> (로그 파일{" "}
+                            {questLogWatcherStatus.filesTracked}개 추적)
+                          </>
+                        ) : questLogWatcherError ? (
+                          questLogWatcherError
+                        ) : questLogSync.enabled ? (
+                          "Logs 폴더 경로를 입력하고 '경로 적용'을 누르면 감시를 시작합니다."
+                        ) : (
+                          "비활성 상태 — '실시간 퀘스트 로그 감시'를 켜거나 '기존 로그 일괄 스캔'을 실행하세요."
+                        )
+                      ) : questLogWatcherError ? (
+                        questLogWatcherError
+                      ) : (
+                        "웹 프리뷰 및 macOS에서는 아래 버튼으로 복사해 온 Logs 폴더 또는 .log 파일을 직접 불러올 수 있습니다."
+                      )}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Direct Folder / File Import (Works on macOS, Windows, and Web Preview) */}
+              <div className="settings-card">
+                <div className="settings-section-label">
+                  직접 로그 폴더 / 파일 불러오기 (Windows · macOS · Web 공용)
+                </div>
+                <div className="path-input-row">
+                  <label className="hud-pill-btn accent" style={{ cursor: "pointer" }}>
+                    <FolderOpen size={13} />
+                    <span>로그 폴더 선택</span>
+                    <input
+                      type="file"
+                      style={{ display: "none" }}
+                      aria-label="EFT 로그 폴더 선택"
+                      {...({ webkitdirectory: "", directory: "" } as Record<string, string>)}
+                      multiple
+                      onChange={(e) => {
+                        void handleUploadLogFiles(e.target.files);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+
+                  <label className="hud-pill-btn" style={{ cursor: "pointer" }}>
+                    <Upload size={13} />
+                    <span>로그 파일 선택 (.log)</span>
+                    <input
+                      type="file"
+                      accept=".log,.txt"
+                      multiple
+                      aria-label="EFT 로그 파일 선택"
+                      style={{ display: "none" }}
+                      onChange={(e) => {
+                        void handleUploadLogFiles(e.target.files);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
+                <div style={{ fontSize: 11.5, color: "var(--text-1)" }}>
+                  Windows PC에서 복사한 <code>Logs</code> 폴더 전체 또는{" "}
+                  <code>*push-notifications_*.log</code>(및 <code>*backend_*.log</code>)를 선택하면
+                  즉시 퀘스트 수락·완료 내역을 분석합니다.
+                </div>
+              </div>
+
+              {/* Scan Preview & Apply */}
+              {lastQuestScanSummary && scanDatasetSummary && (
+                <div className="settings-card quest-log-scan-card">
+                  <div className="settings-section-label">
+                    로그 분석 결과 미리보기 ({lastQuestScanSummary.resolvedPath})
+                  </div>
+
+                  <div className="quest-log-stats-row">
+                    <span className="quest-log-stat-pill">
+                      세션 {lastQuestScanSummary.sessionsScanned}개 · 파일{" "}
+                      {lastQuestScanSummary.filesScanned}개
+                    </span>
+                    <span className="quest-log-stat-pill completed">
+                      완료 {scanDatasetSummary.knownCompletedIds.length}개
+                    </span>
+                    <span className="quest-log-stat-pill active">
+                      진행 중 {scanDatasetSummary.knownActiveIds.length}개
+                    </span>
+                    {scanDatasetSummary.knownFailedIds.length > 0 && (
+                      <span className="quest-log-stat-pill failed">
+                        실패 {scanDatasetSummary.knownFailedIds.length}개
+                      </span>
+                    )}
+                    {scanDatasetSummary.ignoredUnknownCount > 0 && (
+                      <span className="quest-log-stat-pill">
+                        일일/이벤트 제외 {scanDatasetSummary.ignoredUnknownCount}개
+                      </span>
+                    )}
+                  </div>
+
+                  <div style={{ fontSize: 11.5, color: "var(--text-1)" }}>
+                    감지 모드:{" "}
+                    <strong>
+                      {lastQuestScanSummary.detectedModes.length > 0
+                        ? lastQuestScanSummary.detectedModes
+                            .map((m) => (m === "pve" ? "PvE" : m === "pvp" ? "PvP" : "미분류"))
+                            .join(", ")
+                        : "없음"}
+                    </strong>
+                    {lastQuestScanSummary.latestEventAt && (
+                      <> · 최신 기록: <code>{lastQuestScanSummary.latestEventAt}</code></>
+                    )}
+                  </div>
+
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      className="hud-pill-btn accent"
+                      onClick={() => {
+                        const res = onApplyQuestLogScan(lastQuestScanSummary, "merge");
+                        setQuestLogFeedback({
+                          kind: "ok",
+                          text: `현재 기록에 병합 완료 — 신규 완료 +${res.addedCompleted}건, 신규 활성 +${res.addedActive}건 (총 완료 ${res.totalCompleted}건 · 활성 ${res.totalActive}건)`,
+                        });
+                      }}
+                    >
+                      <Check size={13} />
+                      <span>현재 기록에 병합 (추천)</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="hud-pill-btn"
+                      onClick={() => {
+                        const res = onApplyQuestLogScan(lastQuestScanSummary, "replace");
+                        setQuestLogFeedback({
+                          kind: "ok",
+                          text: `로그 기준으로 덮어쓰기 완료 — 완료 ${res.totalCompleted}건, 활성 ${res.totalActive}건 반영`,
+                        });
+                      }}
+                    >
+                      <span>로그 기준으로 덮어쓰기</span>
+                    </button>
+                  </div>
+
+                  {questLogFeedback && (
+                    <div className={`manual-feedback ${questLogFeedback.kind}`}>
+                      {questLogFeedback.text}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {!lastQuestScanSummary && questLogFeedback && (
+                <div className={`manual-feedback ${questLogFeedback.kind}`}>
+                  {questLogFeedback.text}
+                </div>
+              )}
+
+              {/* Sync Options */}
+              <div className="settings-card">
+                <div className="settings-section-label">동기화 옵션</div>
+
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+                  <span style={{ fontSize: 12.5, color: "var(--text-1)", fontWeight: 600 }}>
+                    게임 모드 필터
+                  </span>
+                  <div className="filter-pill-group">
+                    {(
+                      [
+                        ["all", "전체"],
+                        ["pve", "PvE만"],
+                        ["pvp", "PvP만"],
+                      ] as [QuestLogModeFilter, string][]
+                    ).map(([mode, label]) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        className={`toggle-pill ${questLogSync.gameModeFilter === mode ? "active" : ""}`}
+                        onClick={() =>
+                          onUpdateQuestLogSync({ ...questLogSync, gameModeFilter: mode })
+                        }
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="settings-checks-grid">
+                  <label className="overlay-check">
+                    <span>수락 감지 시 활성 퀘스트 자동 추가</span>
+                    <input
+                      type="checkbox"
+                      checked={questLogSync.autoAddStarted}
+                      onChange={(e) =>
+                        onUpdateQuestLogSync({
+                          ...questLogSync,
+                          autoAddStarted: e.target.checked,
+                        })
+                      }
+                    />
+                  </label>
+                  <label className="overlay-check">
+                    <span>완료 감지 시 완료 기록 자동 반영 (필요 아이템 자동 차감)</span>
+                    <input
+                      type="checkbox"
+                      checked={questLogSync.autoCompleteFinished}
+                      onChange={(e) =>
+                        onUpdateQuestLogSync({
+                          ...questLogSync,
+                          autoCompleteFinished: e.target.checked,
+                        })
+                      }
+                    />
+                  </label>
+                  <label className="overlay-check">
+                    <span>완료 시 선행 퀘스트 함께 완료 (과거 로그가 잘렸을 때 유용)</span>
+                    <input
+                      type="checkbox"
+                      checked={questLogSync.autoCompletePrereqs}
+                      onChange={(e) =>
+                        onUpdateQuestLogSync({
+                          ...questLogSync,
+                          autoCompletePrereqs: e.target.checked,
+                        })
+                      }
+                    />
+                  </label>
+                </div>
+              </div>
+
+              {/* Recent Detected Events */}
+              {recentQuestLogEvents.length > 0 && (
+                <div className="settings-card">
+                  <div className="settings-section-label">
+                    최근 감지된 퀘스트 이벤트 ({recentQuestLogEvents.length}건)
+                  </div>
+                  <div className="quest-log-events-list">
+                    {recentQuestLogEvents.map((ev, idx) => {
+                      const task = tasksById[ev.taskId];
+                      if (!task) return null;
+                      return (
+                        <div
+                          key={`${ev.taskId}:${ev.dt}:${idx}`}
+                          className="quest-log-event-row"
+                        >
+                          <div className="quest-log-event-left">
+                            <span className={`event-kind-badge ${ev.kind}`}>
+                              {ev.kind === "completed"
+                                ? "완료"
+                                : ev.kind === "failed"
+                                  ? "실패"
+                                  : "수락"}
+                            </span>
+                            {ev.gameMode !== "unknown" && (
+                              <span className="quest-p-tag">
+                                {ev.gameMode.toUpperCase()}
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              className="quest-name-link"
+                              onClick={() => onOpenQuestDetail(ev.taskId)}
+                            >
+                              {task.nameKo}
+                            </button>
+                            <span style={{ fontSize: 11, color: "var(--text-2)" }}>
+                              {task.traderNameKo}
+                            </span>
+                          </div>
+                          <span className="quest-log-event-time">
+                            {ev.logTimestamp}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             <div className="settings-stack">

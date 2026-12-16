@@ -18,9 +18,12 @@ interface ActiveQuestBarProps {
   traders: TraderInfo[];
   mapsConfig: Record<string, MapConfigEntry>;
   activeQuestIds: string[];
+  completedQuestIds: string[];
   onToggleQuest: (taskId: string) => void;
+  onCompleteQuest: (taskId: string) => void;
   onAddQuestIds: (taskIds: string[]) => void;
   onClearQuests: () => void;
+  onOpenQuestDetail?: (taskId: string) => void;
   autoFocus?: boolean;
   compact?: boolean;
 }
@@ -31,9 +34,12 @@ export function ActiveQuestBar({
   traders,
   mapsConfig,
   activeQuestIds,
+  completedQuestIds,
   onToggleQuest,
+  onCompleteQuest,
   onAddQuestIds,
   onClearQuests,
+  onOpenQuestDetail,
   autoFocus = false,
   compact = false,
 }: ActiveQuestBarProps) {
@@ -46,11 +52,17 @@ export function ActiveQuestBar({
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const activeSet = useMemo(() => new Set(activeQuestIds), [activeQuestIds]);
+  const completedSet = useMemo(() => new Set(completedQuestIds), [completedQuestIds]);
 
   const activeTasks = useMemo(
     () => activeQuestIds.map((id) => tasksById[id]).filter((t): t is TarkovTask => Boolean(t)),
     [activeQuestIds, tasksById],
   );
+
+  const tradersWithTasks = useMemo(() => {
+    const ids = new Set(tasks.map((t) => t.traderId));
+    return traders.filter((tr) => ids.has(tr.id));
+  }, [tasks, traders]);
 
   const sampleTasks = useMemo(() => {
     const out: TarkovTask[] = [];
@@ -196,8 +208,8 @@ export function ActiveQuestBar({
           }}
           aria-label="상인 필터"
         >
-          <option value="">전체 상인 ({traders.length})</option>
-          {traders.map((tr) => (
+          <option value="">전체 상인 ({tradersWithTasks.length})</option>
+          {tradersWithTasks.map((tr) => (
             <option key={tr.id} value={tr.id}>
               {tr.nameKo} ({tr.nameEn})
             </option>
@@ -248,6 +260,9 @@ export function ActiveQuestBar({
                           </span>
                         )}
                         {task.kappaRequired && <span className="mini-tag kappa">Kappa</span>}
+                        {completedSet.has(task.id) && (
+                          <span className="mini-tag completed">완료됨</span>
+                        )}
                       </div>
                     </div>
 
@@ -277,11 +292,31 @@ export function ActiveQuestBar({
             return (
               <div key={task.id} className="quest-chip">
                 <span className="trader-dot" style={{ background: traderColor }} />
-                <span className="quest-chip-name">{task.nameKo}</span>
+                {onOpenQuestDetail ? (
+                  <button
+                    type="button"
+                    className="quest-chip-name-btn"
+                    onClick={() => onOpenQuestDetail(task.id)}
+                    title="클릭하여 퀘스트 세부 내용 보기"
+                  >
+                    {task.nameKo}
+                  </button>
+                ) : (
+                  <span className="quest-chip-name">{task.nameKo}</span>
+                )}
                 {task.nameKo !== task.nameEn && (
                   <span className="quest-chip-maps">({task.nameEn})</span>
                 )}
                 <span className="quest-chip-maps">· {getMapBadgeText(task)}</span>
+                <button
+                  type="button"
+                  className="quest-chip-complete"
+                  onClick={() => onCompleteQuest(task.id)}
+                  title="퀘스트 완료 기록 (활성에서 제거 & 필요 아이템에서 제외)"
+                  aria-label={`${task.nameKo} 완료`}
+                >
+                  <Check size={12} />
+                </button>
                 <button
                   type="button"
                   className="quest-chip-remove"

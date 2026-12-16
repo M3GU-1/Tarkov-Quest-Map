@@ -1,11 +1,17 @@
 import type {
+  HideoutStationSpec,
   MapConfigEntry,
   MapInteriorSpec,
   MapPoiEntry,
+  NeededItemMeta,
   TarkovDataset,
   TarkovTask,
   TraderInfo,
 } from "../types/tarkov";
+import {
+  getTraderDisplayIndex,
+  sortTasksByProgression,
+} from "./questOrganization";
 
 const MAP_DISPLAY_ORDER = [
   "ground-zero",
@@ -35,12 +41,22 @@ async function fetchJson<T>(url: string): Promise<T> {
 }
 
 export async function loadTarkovDataset(): Promise<TarkovDataset> {
-  const [mapsConfig, mapsPoi, interiorsFile, tasks, traders] = await Promise.all([
+  const [
+    mapsConfig,
+    mapsPoi,
+    interiorsFile,
+    tasks,
+    traders,
+    hideoutStations,
+    neededItemsById,
+  ] = await Promise.all([
     fetchJson<Record<string, MapConfigEntry>>("/data/maps/maps_config.json"),
     fetchJson<Record<string, MapPoiEntry>>("/data/maps/maps_poi.json"),
     fetchJson<{ maps: Record<string, MapInteriorSpec> }>("/data/maps/interiors.json"),
     fetchJson<TarkovTask[]>("/data/quests/tasks.json"),
     fetchJson<TraderInfo[]>("/data/quests/traders.json"),
+    fetchJson<HideoutStationSpec[]>("/data/hideout/hideout.json"),
+    fetchJson<Record<string, NeededItemMeta>>("/data/items/needed_items.json"),
   ]);
 
   const canonicalMaps = Object.values(mapsConfig)
@@ -64,15 +80,32 @@ export async function loadTarkovDataset(): Promise<TarkovDataset> {
     tradersById[tr.id] = tr;
   }
 
+  const sortedTraders = [...traders].sort((a, b) => {
+    const idxA = getTraderDisplayIndex(a.normalizedName);
+    const idxB = getTraderDisplayIndex(b.normalizedName);
+    if (idxA !== idxB) return idxA - idxB;
+    return a.nameEn.localeCompare(b.nameEn);
+  });
+
+  const sortedTasks = sortTasksByProgression(tasks, tasksById, tradersById);
+
+  const hideoutById: Record<string, HideoutStationSpec> = {};
+  for (const st of hideoutStations) {
+    hideoutById[st.id] = st;
+  }
+
   return {
     mapsConfig,
     canonicalMaps,
     mapsPoi,
     interiors: interiorsFile.maps,
-    tasks,
+    tasks: sortedTasks,
     tasksById,
-    traders,
+    traders: sortedTraders,
     tradersById,
+    hideoutStations,
+    hideoutById,
+    neededItemsById,
   };
 }
 

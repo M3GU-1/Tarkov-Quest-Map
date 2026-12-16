@@ -11,7 +11,7 @@
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
-    "data:refresh": "python3 scripts/collect_tarkov_data.py --reuse-raster && python3 scripts/collect_interiors.py --reuse && python3 scripts/verify_data.py"
+    "data:refresh": "python3 scripts/collect_tarkov_data.py --reuse-raster && python3 scripts/collect_interiors.py --reuse && python3 scripts/collect_hideout_and_items.py --reuse && python3 scripts/verify_data.py"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.9.0",

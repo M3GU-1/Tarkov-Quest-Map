@@ -1,0 +1,3236 @@
+[
+  {
+    "id": "5d484fc0654e76006657e0ab",
+    "normalizedName": "stash",
+    "areaType": 3,
+    "nameEn": "Stash",
+    "nameKo": "창고",
+    "maxLevel": 4,
+    "imageLink": "https://assets.tarkov.dev/station-stash.png",
+    "localIconPath": "data/hideout/icons/stash.png",
+    "levels": [
+      {
+        "id": "5d484fc0654e76006657e0ab-1",
+        "level": 1,
+        "constructionTime": 0,
+        "descriptionEn": "Small stash",
+        "descriptionKo": "Small stash",
+        "itemRequirements": [],
+        "stationLevelRequirements": [],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d484fc0654e76006657e0ab-2",
+        "level": 2,
+        "constructionTime": 3600,
+        "descriptionEn": "Medium stash",
+        "descriptionKo": "Medium stash",
+        "itemRequirements": [
+          {
+            "itemId": "5d1b317c86f7742523398392",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "59e35ef086f7741777737012",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590c5bbd86f774785762df04",
+            "count": 4,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5449016a4bdc2d6f028b456f",
+            "count": 2500000,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590c31c586f774245e3141b2",
+            "count": 5,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d473c1e081959000e530190",
+            "level": 1
+          },
+          {
+            "stationId": "5d484fc0654e76006657e0ab",
+            "level": 1
+          }
+        ],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d484fc0654e76006657e0ab-3",
+        "level": 3,
+        "constructionTime": 43200,
+        "descriptionEn": "Large stash",
+        "descriptionKo": "Large stash",
+        "itemRequirements": [
+          {
+            "itemId": "59e35de086f7741778269d84",
+            "count": 2,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "59e35ef086f7741777737012",
+            "count": 15,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5449016a4bdc2d6f028b456f",
+            "count": 8500000,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590c31c586f774245e3141b2",
+            "count": 7,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d473c1e081959000e530190",
+            "level": 2
+          },
+          {
+            "stationId": "5d388e97081959000a123acf",
+            "level": 2
+          },
+          {
+            "stationId": "5d484fc0654e76006657e0ab",
+            "level": 2
+          }
+        ],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d484fc0654e76006657e0ab-4",
+        "level": 4,
+        "constructionTime": 345600,
+        "descriptionEn": "Maximum size stash",
+        "descriptionKo": "Maximum size stash",
+        "itemRequirements": [
+          {
+            "itemId": "569668774bdc2da2298b4568",
+            "count": 200000,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "57347c5b245977448d35f6e1",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "57347c77245977448d35f6e2",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590c35a486f774273531c822",
+            "count": 8,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "60391afc25aff57af81f7085",
+            "count": 2,
+            "foundInRaid": true
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d3b396e33c48f02b81cd9f3",
+            "level": 3
+          },
+          {
+            "stationId": "5d484fda654e7600681d9315",
+            "level": 3
+          },
+          {
+            "stationId": "5d388e97081959000a123acf",
+            "level": 3
+          },
+          {
+            "stationId": "5d484fc0654e76006657e0ab",
+            "level": 3
+          },
+          {
+            "stationId": "5d484fdf654e7600691aadf8",
+            "level": 2
+          }
+        ],
+        "traderRequirements": []
+      }
+    ]
+  },
+  {
+    "id": "5d3b396e33c48f02b81cd9f3",
+    "normalizedName": "generator",
+    "areaType": 4,
+    "nameEn": "Generator",
+    "nameKo": "발전기",
+    "maxLevel": 3,
+    "imageLink": "https://assets.tarkov.dev/station-generator.png",
+    "localIconPath": "data/hideout/icons/generator.png",
+    "levels": [
+      {
+        "id": "5d3b396e33c48f02b81cd9f3-1",
+        "level": 1,
+        "constructionTime": 0,
+        "descriptionEn": "A simple fuel generator that can provide basic Hideout equipment with electricity. The heart of your shelter. Fuel is needed to maintain the working power grid.",
+        "descriptionKo": "간단한 연료 발전기는 은신처에 기본적인 전기를 제공합니다. 이는 곧 은신처의 심장이며, 전력망을 유지하기 위해선 연료가 필요합니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5449016a4bdc2d6f028b456f",
+            "count": 100000,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590a3c0a86f774385a33c450",
+            "count": 1,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d484fb3654e7600681d9314",
+            "level": 1
+          }
+        ],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d3b396e33c48f02b81cd9f3-2",
+        "level": 2,
+        "constructionTime": 3600,
+        "descriptionEn": "A superior high power generator. It allows you to use a wider range of electrical appliances. Provides additional slots for installing fuel cans.",
+        "descriptionKo": "더 강력한 고출력 발전기입니다. 연료통을 추가로 설치할 수 있으며, 더욱더 다양한 전자 제품을 사용할 수 있게 해줍니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5d1b313086f77425227d1678",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5d1b2fa286f77425227d1674",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5c06779c86f77426e00dd782",
+            "count": 15,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "619cbfeb6b8a1b37a54eebfa",
+            "count": 1,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d484fb3654e7600681d9314",
+            "level": 1
+          },
+          {
+            "stationId": "5d473c1e081959000e530190",
+            "level": 1
+          },
+          {
+            "stationId": "5d3b396e33c48f02b81cd9f3",
+            "level": 1
+          }
+        ],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d3b396e33c48f02b81cd9f3-3",
+        "level": 3,
+        "constructionTime": 57600,
+        "descriptionEn": "Industrial generator to ensure the autonomous operation of production facilities. Also provides additional slots for installing fuel cans.",
+        "descriptionKo": "자동화 생산시설도 보장하는 산업용 발전기입니다. 연료통을 추가로 설치할 수 있습니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5d1b313086f77425227d1678",
+            "count": 12,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5d1b2fa286f77425227d1674",
+            "count": 3,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "590a3c0a86f774385a33c450",
+            "count": 16,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "57347c2e24597744902c94a1",
+            "count": 5,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "61bf7b6302b3924be92fa8c3",
+            "count": 10,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d484fb3654e7600681d9314",
+            "level": 3
+          },
+          {
+            "stationId": "5d473c1e081959000e530190",
+            "level": 3
+          },
+          {
+            "stationId": "5d3b396e33c48f02b81cd9f3",
+            "level": 2
+          }
+        ],
+        "traderRequirements": []
+      }
+    ]
+  },
+  {
+    "id": "5d388e97081959000a123acf",
+    "normalizedName": "heating",
+    "areaType": 5,
+    "nameEn": "Heating",
+    "nameKo": "난방 시설",
+    "maxLevel": 3,
+    "imageLink": "https://assets.tarkov.dev/station-heating.png",
+    "localIconPath": "data/hideout/icons/heating.png",
+    "levels": [
+      {
+        "id": "5d388e97081959000a123acf-1",
+        "level": 1,
+        "constructionTime": 0,
+        "descriptionEn": "A simple barrel with firewood to maintain heat. A very basic option for heating. Dangerous because of toxic carbon monoxide.",
+        "descriptionKo": "온도 유지를 위해 장작을 넣은 드럼통입니다. 가장 기본적인 난방을 제공해 주지만 일산화탄소 중독 위험이 있습니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5449016a4bdc2d6f028b456f",
+            "count": 25000,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "57347b8b24597737dd42e192",
+            "count": 2,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d388e97081959000a123acf-2",
+        "level": 2,
+        "constructionTime": 3600,
+        "descriptionEn": "A potbelly stove is a metal stove for interior heating, popular in the first half of the 20th century. An irreplaceable thing in the Hideout, especially when connected to the ventilation system for the output of combustion products.",
+        "descriptionKo": "20세기에 인기 있던 난방용 금속 난로입니다. 대체 불가능한, 은신처의 귀중한 시설이며 연기를 배출하기 위해 환기 시스템과 연결되어 있습니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5449016a4bdc2d6f028b456f",
+            "count": 50000,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5e2af2bc86f7746d3f3c33fc",
+            "count": 2,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590a373286f774287540368b",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "56742c284bdc2d98058b456d",
+            "count": 5,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d473c1e081959000e530190",
+            "level": 1
+          },
+          {
+            "stationId": "5d388e97081959000a123acf",
+            "level": 1
+          }
+        ],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d388e97081959000a123acf-3",
+        "level": 3,
+        "constructionTime": 28800,
+        "descriptionEn": "Equips the entire Hideout with additional electric heaters. Now, together with the potbelly stove, you won't be afraid of any cold.",
+        "descriptionKo": "다수의 전기난로를 은신처 곳곳에 설치합니다. 무쇠 난로와 함께라면, 추위는 더 이상 두렵지 않습니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5d1c774f86f7746d6620f8db",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5c06779c86f77426e00dd782",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5d1b313086f77425227d1678",
+            "count": 4,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "619cbf476b8a1b37a54eebf8",
+            "count": 2,
+            "foundInRaid": true
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d3b396e33c48f02b81cd9f3",
+            "level": 2
+          },
+          {
+            "stationId": "5d484fda654e7600681d9315",
+            "level": 2
+          },
+          {
+            "stationId": "5d388e97081959000a123acf",
+            "level": 2
+          }
+        ],
+        "traderRequirements": [
+          {
+            "traderId": "5ac3b934156ae10c4430e83c",
+            "traderNameKo": "래그맨",
+            "level": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "5d473c1e081959000e530190",
+    "normalizedName": "vents",
+    "areaType": 0,
+    "nameEn": "Vents",
+    "nameKo": "환기 시설",
+    "maxLevel": 3,
+    "imageLink": "https://assets.tarkov.dev/station-vents.png",
+    "localIconPath": "data/hideout/icons/vents.png",
+    "levels": [
+      {
+        "id": "5d473c1e081959000e530190-1",
+        "level": 1,
+        "constructionTime": 0,
+        "descriptionEn": "Ventilation duct suspended from the ceiling. The air duct passes through part of the room, providing the natural movement of air flows. It is necessary for the installation of \"smoky\" zones where the output of combustion products is required.",
+        "descriptionKo": "천장에 매달린 환기구입니다. 환기구는 방 일부분을 통과하며 자연스러운 공기 순환을 제공합니다. 연소 반응으로 인한 \"연기나는\"장소엔 설치되어야 합니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5449016a4bdc2d6f028b456f",
+            "count": 25000,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d473c1e081959000e530190-2",
+        "level": 2,
+        "constructionTime": 3600,
+        "descriptionEn": "A basic ventilation duct with additional emergency bunker ventilation system of external airflow. Now, besides the removal of combustion products, there will be fresh air in the Hideout.",
+        "descriptionKo": "비상시 벙커에 외부 환기를 할 수 있는 시스템이 구비된 기본적인 환기구입니다. 이제 연소 생성물을 내보내는 것뿐만 아니라, 바깥의 신선한 공기를 은신처 내부로 끌어올 수도 있습니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5d1b2fa286f77425227d1674",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5733279d245977289b77ec24",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5734779624597737e04bf329",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "61bf7b6302b3924be92fa8c3",
+            "count": 5,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d473c1e081959000e530190",
+            "level": 1
+          }
+        ],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d473c1e081959000e530190-3",
+        "level": 3,
+        "constructionTime": 36000,
+        "descriptionEn": "A ventilation duct fitted with electric fans to increase the airflow rate. A complete air circulation system is needed for advanced production and chemical research.",
+        "descriptionKo": "환기 성능을 향상시켜 주는 전기 팬이 장착된 환기구입니다. 환기 시스템이 완벽하게 준비되어야 각종 화학 실험이나 고급 제조를 할 수 있습니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5d1b2fa286f77425227d1674",
+            "count": 4,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "5c06779c86f77426e00dd782",
+            "count": 14,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590a3b0486f7743954552bdb",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5733279d245977289b77ec24",
+            "count": 4,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "61bf7b6302b3924be92fa8c3",
+            "count": 10,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d3b396e33c48f02b81cd9f3",
+            "level": 1
+          },
+          {
+            "stationId": "5d473c1e081959000e530190",
+            "level": 2
+          }
+        ],
+        "traderRequirements": []
+      }
+    ]
+  },
+  {
+    "id": "5d484fb3654e7600681d9314",
+    "normalizedName": "security",
+    "areaType": 1,
+    "nameEn": "Security",
+    "nameKo": "보안 시설",
+    "maxLevel": 3,
+    "imageLink": "https://assets.tarkov.dev/station-security.png",
+    "localIconPath": "data/hideout/icons/security.png",
+    "levels": [
+      {
+        "id": "5d484fb3654e7600681d9314-1",
+        "level": 1,
+        "constructionTime": 0,
+        "descriptionEn": "A basic front door. So that all kinds of fools don't come to pay you a visit. It does not save from drafts and moisture, but it creates the feeling that the Hideout is slowly getting settled.",
+        "descriptionKo": "가장 기본적인 문입니다. 얼간이들이 함부로 은신처에 발을 들일 수 없도록 닫혀있지만 지나친 습기나 건조는 막을 수 없습니다. 그래도 무언가 지켜지고 있다는 느낌만으로도 충분하겠지요.",
+        "itemRequirements": [
+          {
+            "itemId": "5449016a4bdc2d6f028b456f",
+            "count": 20000,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590c2c9c86f774245b1f03f2",
+            "count": 1,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d484fb3654e7600681d9314-2",
+        "level": 2,
+        "constructionTime": 3600,
+        "descriptionEn": "An improved entrance hall with a reinforced door, a clothes hanger, and other household items. Can’t kick such a door down with just a single kick.",
+        "descriptionKo": "보강된 문, 옷장 그리고 다른 물건들이 놓여있는 현관입니다. 발차기 한방에 나가떨어지지 않을 정도로 튼튼합니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5449016a4bdc2d6f028b456f",
+            "count": 45000,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5af04b6486f774195a3ebb49",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590c5bbd86f774785762df04",
+            "count": 2,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "60391b0fb847c71012789415",
+            "count": 2,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d494a205b56502f18c98a06",
+            "level": 1
+          },
+          {
+            "stationId": "5d484fb3654e7600681d9314",
+            "level": 1
+          }
+        ],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d484fb3654e7600681d9314-3",
+        "level": 3,
+        "constructionTime": 61200,
+        "descriptionEn": "An advanced Hideout security system which includes, in addition to an armored bunker door, a video surveillance camera, an intercom system, fire extinguishers, as well as special ties to increase the structural strength of walls and ceiling.",
+        "descriptionKo": "보호된 벙커 문, 감시 카메라, 인터콤 시스템, 소화기 뿐만 아니라 구조 보강이 된 벽과 천장으로 이루어져 은신처의 안전을 확실히 보장하는 시설입니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5d1b304286f774253763a528",
+            "count": 2,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "5c06779c86f77426e00dd782",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5d1b2ffd86f77425243e8d17",
+            "count": 8,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590c392f86f77444754deb29",
+            "count": 1,
+            "foundInRaid": true
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d494a205b56502f18c98a06",
+            "level": 3
+          },
+          {
+            "stationId": "5d484fb3654e7600681d9314",
+            "level": 2
+          }
+        ],
+        "traderRequirements": []
+      }
+    ]
+  },
+  {
+    "id": "5d494a205b56502f18c98a06",
+    "normalizedName": "illumination",
+    "areaType": 15,
+    "nameEn": "Illumination",
+    "nameKo": "조명 시설",
+    "maxLevel": 3,
+    "imageLink": "https://assets.tarkov.dev/station-illumination.png",
+    "localIconPath": "data/hideout/icons/illumination.png",
+    "levels": [
+      {
+        "id": "5d494a205b56502f18c98a06-1",
+        "level": 1,
+        "constructionTime": 0,
+        "descriptionEn": "Basic lighting with paraffin candles, giving a dim and uneven light.",
+        "descriptionKo": "기본 조명인 파라핀 양초입니다. 흐리고 일렁이는 빛을 냅니다.\n파라핀 초로 이루어진 침침하고 고르지 않지만 어쨋든 기본적인 조명입니다",
+        "itemRequirements": [
+          {
+            "itemId": "5449016a4bdc2d6f028b456f",
+            "count": 10000,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "56742c284bdc2d98058b456d",
+            "count": 1,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d494a205b56502f18c98a06-2",
+        "level": 2,
+        "constructionTime": 0,
+        "descriptionEn": "Hideout lighting with incandescent bulbs. The illumination is more even and brighter than from the candles.",
+        "descriptionKo": "백열전구가 설치된 조명 시설입니다. 촛불 보다 훨씬 더 고르고 밝은 빛을 냅니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5d1b392c86f77425243e98fe",
+            "count": 14,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5c06779c86f77426e00dd782",
+            "count": 10,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d3b396e33c48f02b81cd9f3",
+            "level": 1
+          },
+          {
+            "stationId": "5d494a205b56502f18c98a06",
+            "level": 1
+          }
+        ],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d494a205b56502f18c98a06-3",
+        "level": 3,
+        "constructionTime": 21600,
+        "descriptionEn": "Hideout lighting with fluorescent lights provides optimal brightness and uniformity of illumination.",
+        "descriptionKo": "형광등이 설치된 조명시설입니다. 가장 고르고 밝은 빛을 냅니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5449016a4bdc2d6f028b456f",
+            "count": 50000,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5c06782b86f77426df5407d2",
+            "count": 7,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "5c06779c86f77426e00dd782",
+            "count": 12,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590a3cd386f77436f20848cb",
+            "count": 12,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d3b396e33c48f02b81cd9f3",
+            "level": 2
+          },
+          {
+            "stationId": "5d484fda654e7600681d9315",
+            "level": 1
+          },
+          {
+            "stationId": "5d494a205b56502f18c98a06",
+            "level": 2
+          }
+        ],
+        "traderRequirements": []
+      }
+    ]
+  },
+  {
+    "id": "5d484fba654e7600691aadf7",
+    "normalizedName": "lavatory",
+    "areaType": 2,
+    "nameEn": "Lavatory",
+    "nameKo": "화장실",
+    "maxLevel": 3,
+    "imageLink": "https://assets.tarkov.dev/station-lavatory.png",
+    "localIconPath": "data/hideout/icons/lavatory.png",
+    "levels": [
+      {
+        "id": "5d484fba654e7600691aadf7-1",
+        "level": 1,
+        "constructionTime": 0,
+        "descriptionEn": "A primitive toilet. Any amenities are out of the question. Just a bucket and a litter box to maintain basic sanitation in the Hideout.",
+        "descriptionKo": "원시적인 화장실입니다. 양철통과 거름상자뿐이지만 없는 것보다는 나은 최소한의 위생을 보장합니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5449016a4bdc2d6f028b456f",
+            "count": 2000,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5c13cef886f774072e618e82",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "57347c93245977448d35f6e3",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5c13cd2486f774072c757944",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "62a0a098de7ac8199358053b",
+            "count": 1,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d484fba654e7600691aadf7-2",
+        "level": 2,
+        "constructionTime": 3600,
+        "descriptionEn": "A basic bathroom with a wooden outhouse type toilet and a washstand, connected to the water supply system. All this raises the level of cleanliness and hygiene in the Hideout.",
+        "descriptionKo": "나무로 만들어진 변기와 물 공급 시스템과 연결된 세면대가 있는 기본 화장실입니다. 이 시설 덕분에 은신처의 전반적인 위생 상태가 향상되었습니다.",
+        "itemRequirements": [
+          {
+            "itemId": "59e35cbb86f7741778269d83",
+            "count": 6,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "59e35ef086f7741777737012",
+            "count": 6,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "59e35de086f7741778269d84",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5e2af29386f7746d4159f077",
+            "count": 3,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "61bf83814088ec1a363d7097",
+            "count": 2,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d484fc8654e760065037abf",
+            "level": 1
+          },
+          {
+            "stationId": "5d473c1e081959000e530190",
+            "level": 1
+          },
+          {
+            "stationId": "5d484fba654e7600691aadf7",
+            "level": 1
+          }
+        ],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d484fba654e7600691aadf7-3",
+        "level": 3,
+        "constructionTime": 25200,
+        "descriptionEn": "An advanced bathroom with a dry closet, a shower and a trash can. Everything you need is connected to the water supply system and provides the most affordable level of personal hygiene.",
+        "descriptionKo": "건식 변기, 샤워기, 휴지통이 갖춰진 고급 화장실입니다. 필수적인 설비는 모두 물 공급 시스템과 연결되어 있어 적당한 수준의 개인위생을 제공해 줍니다.",
+        "itemRequirements": [
+          {
+            "itemId": "59e35cbb86f7741778269d83",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5d1b327086f7742525194449",
+            "count": 2,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "590c2e1186f77425357b6124",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "590c346786f77423e50ed342",
+            "count": 6,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d473c1e081959000e530190",
+            "level": 2
+          },
+          {
+            "stationId": "5d484fc8654e760065037abf",
+            "level": 2
+          },
+          {
+            "stationId": "5d484fba654e7600691aadf7",
+            "level": 2
+          }
+        ],
+        "traderRequirements": []
+      }
+    ]
+  },
+  {
+    "id": "5d484fcd654e7668ec2ec322",
+    "normalizedName": "medstation",
+    "areaType": 7,
+    "nameEn": "Medstation",
+    "nameKo": "의료 시설",
+    "maxLevel": 3,
+    "imageLink": "https://assets.tarkov.dev/station-medstation.png",
+    "localIconPath": "data/hideout/icons/medstation.png",
+    "levels": [
+      {
+        "id": "5d484fcd654e7668ec2ec322-1",
+        "level": 1,
+        "constructionTime": 0,
+        "descriptionEn": "The continued availability of medication means greater chances of survival after raids. Several medical storage boxes for basic medical care.",
+        "descriptionKo": "의약품이 상시 구비되어 있다는 뜻은 레이드가 끝난 후 높은 확률로 살아남을 수 있다는 의미입니다. 이곳에 있는 여러 가지 구급상자를 통해 기본적인 치료를 할 수 있습니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5449016a4bdc2d6f028b456f",
+            "count": 50000,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5d1b3f2d86f774253763b735",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5d1b3a5d86f774252167ba22",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "544fb25a4bdc2dfb738b4567",
+            "count": 2,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "62a0a043cf4a99369e2624a5",
+            "count": 1,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d484fcd654e7668ec2ec322-2",
+        "level": 2,
+        "constructionTime": 3600,
+        "descriptionEn": "A medical unit consisting of a table for medicine, a chair and a dropper. The healing process will be faster while you are out of raids.",
+        "descriptionKo": "잘 정리된 의약품들이 놓여진 탁자와 의자 그리고 피펫이 준비된 의료 시설이며 레이드 이후의 필요한 치료 시간을 줄여줍니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5449016a4bdc2d6f028b456f",
+            "count": 150000,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5b4335ba86f7744d2837a264",
+            "count": 2,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "59e3606886f77417674759a5",
+            "count": 6,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5e831507ea0a7c419c2f9bd9",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "619cc01e0a7c3a1a2731940c",
+            "count": 3,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d3b396e33c48f02b81cd9f3",
+            "level": 1
+          },
+          {
+            "stationId": "5d484fcd654e7668ec2ec322",
+            "level": 1
+          }
+        ],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d484fcd654e7668ec2ec322-3",
+        "level": 3,
+        "constructionTime": 43200,
+        "descriptionEn": "A full-fledged Hideout medical laboratory. It has everything you need to treat wounds, create medicines and maintain your good health during these difficult times.",
+        "descriptionKo": "모든 게 구비된 실험실입니다. 힘든 시기이지만 상처를 치료하거나 의약품을 만들거나 건강을 유지할 수 있도록 해주는 모든 것이 구비되어 있습니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5449016a4bdc2d6f028b456f",
+            "count": 500000,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "59e3606886f77417674759a5",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5c0530ee86f774697952d952",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5af0534a86f7743b6f354284",
+            "count": 1,
+            "foundInRaid": true
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d3b396e33c48f02b81cd9f3",
+            "level": 2
+          },
+          {
+            "stationId": "5d484fba654e7600691aadf7",
+            "level": 2
+          },
+          {
+            "stationId": "5d484fcd654e7668ec2ec322",
+            "level": 2
+          }
+        ],
+        "traderRequirements": []
+      }
+    ]
+  },
+  {
+    "id": "5d484fd1654e76006732bf2e",
+    "normalizedName": "nutrition-unit",
+    "areaType": 8,
+    "nameEn": "Nutrition Unit",
+    "nameKo": "조리 시설",
+    "maxLevel": 3,
+    "imageLink": "https://assets.tarkov.dev/station-nutrition-unit.png",
+    "localIconPath": "data/hideout/icons/nutrition-unit.png",
+    "levels": [
+      {
+        "id": "5d484fd1654e76006732bf2e-1",
+        "level": 1,
+        "constructionTime": 0,
+        "descriptionEn": "Food in the Hideout provides you with energy for future raids. A basic nutrition unit with an old fridge and a place to eat allows you to recover your energy faster.",
+        "descriptionKo": "은신처에 준비된 음식들은 다음 있을 레이드를 위한 에너지를 충전 시켜줍니다. 구닥다리 냉장고와 음식을 먹을 공간은 에너지 회복 시간을 줄여 줍니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5449016a4bdc2d6f028b456f",
+            "count": 25000,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5d1b313086f77425227d1678",
+            "count": 2,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "59e36c6f86f774176c10a2a7",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "62a09ee4cf4a99369e262453",
+            "count": 1,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d3b396e33c48f02b81cd9f3",
+            "level": 1
+          }
+        ],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d484fd1654e76006732bf2e-2",
+        "level": 2,
+        "constructionTime": 0,
+        "descriptionEn": "A nutrition unit with a more modern refrigerator, dining accessories, stove and sink, providing better food. Energy is restored faster.",
+        "descriptionKo": "현대식 냉장고, 오븐, 식기 그리고 싱크대가 준비된 시설입니다. 더 나은 식사를 통해 에너지 회복 시간을 더 빨리 줄여 줍니다.",
+        "itemRequirements": [
+          {
+            "itemId": "590c311186f77424d1667482",
+            "count": 4,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "59e35cbb86f7741778269d83",
+            "count": 4,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "59faf98186f774067b6be103",
+            "count": 2,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5d1b313086f77425227d1678",
+            "count": 3,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d484fba654e7600691aadf7",
+            "level": 2
+          },
+          {
+            "stationId": "5d484fd1654e76006732bf2e",
+            "level": 1
+          }
+        ],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d484fd1654e76006732bf2e-3",
+        "level": 3,
+        "constructionTime": 50400,
+        "descriptionEn": "A full-fledged kitchen with a comfortable stove, an improved sink, an electric kettle, a microwave and everything necessary for fast and high-quality food cooking outside raids. Can’t violate the diet!",
+        "descriptionKo": "좋은 오븐, 나아진 싱크대, 전자 주전자, 전자레인지외에 모든것이 준비되어 있는 부엌은 레이드 사이마다 질좋은 음식을 빨리 요리할 수 있게 합니다. 이 고급 식단을 거부할 수는 없을겁니다!",
+        "itemRequirements": [
+          {
+            "itemId": "5449016a4bdc2d6f028b456f",
+            "count": 125000,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5af0484c86f7740f02001f7f",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "59e35abd86f7741778269d82",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5e2af00086f7746d3f3c33f7",
+            "count": 2,
+            "foundInRaid": true
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d3b396e33c48f02b81cd9f3",
+            "level": 2
+          },
+          {
+            "stationId": "5d484fba654e7600691aadf7",
+            "level": 2
+          },
+          {
+            "stationId": "5d484fc0654e76006657e0ab",
+            "level": 2
+          },
+          {
+            "stationId": "5d484fd1654e76006732bf2e",
+            "level": 2
+          }
+        ],
+        "traderRequirements": []
+      }
+    ]
+  },
+  {
+    "id": "5d484fd6654e76051d3cc791",
+    "normalizedName": "rest-space",
+    "areaType": 9,
+    "nameEn": "Rest Space",
+    "nameKo": "휴식 공간",
+    "maxLevel": 3,
+    "imageLink": "https://assets.tarkov.dev/station-rest-space.png",
+    "localIconPath": "data/hideout/icons/rest-space.png",
+    "levels": [
+      {
+        "id": "5d484fd6654e76051d3cc791-1",
+        "level": 1,
+        "constructionTime": 0,
+        "descriptionEn": "Rest is very important, especially in the besieged Tarkov environment. A mattress over pallets is the very basic thing which can help PMCs relax after hard battles.",
+        "descriptionKo": "타르코프의 격렬한 전장속에서 휴식은 매우 소중합니다. 나무 받침에 얹은 매트리스는 단순하지만 힘든 전투를 해쳐나간 PMC들에겐 충분히 도움이 됩니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5449016a4bdc2d6f028b456f",
+            "count": 10000,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "57347c1124597737fb1379e3",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "57347b8b24597737dd42e192",
+            "count": 1,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d473c1e081959000e530190",
+            "level": 1
+          }
+        ],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d484fd6654e76051d3cc791-2",
+        "level": 2,
+        "constructionTime": 3600,
+        "descriptionEn": "A place to relax, equipped with a normal bed, bedside table and even an old TV. It creates a feeling of comfort and gives nostalgic memories of a former life.",
+        "descriptionKo": "갖추어진 침대와 옆에 놓여진 탁자, 심지어 오래된 TV까지 구비된 휴식 공간입니다. 이 편안한 느낌은 이전 삶의 향수를 불러옵니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5449016a4bdc2d6f028b456f",
+            "count": 75000,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5734781f24597737e04bf32a",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590a391c86f774385a33c404",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590a3cd386f77436f20848cb",
+            "count": 5,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d3b396e33c48f02b81cd9f3",
+            "level": 1
+          },
+          {
+            "stationId": "5d484fd6654e76051d3cc791",
+            "level": 1
+          }
+        ],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d484fd6654e76051d3cc791-3",
+        "level": 3,
+        "constructionTime": 7200,
+        "descriptionEn": "A lounge area with a sofa, an LCD TV with a Ployka Station console and a stereo system. It is hard to imagine that such comfort can be organized in an underground bunker when the whole world flies into the abyss.",
+        "descriptionKo": "소파, Ployka 방송을 튼 LCD TV와 스테레오 시스템이 놓인 라운지입니다. 세계가 나락으로 떨어지는 한가운데 위치한 지하벙커가 이렇게 안락할 수 있다니 놀라울 따름입니다.",
+        "itemRequirements": [
+          {
+            "itemId": "59e36c6f86f774176c10a2a7",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5c06782b86f77426df5407d2",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5c06779c86f77426e00dd782",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5e2aedd986f7746d404f3aa4",
+            "count": 4,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d484fd6654e76051d3cc791",
+            "level": 2
+          }
+        ],
+        "traderRequirements": []
+      }
+    ]
+  },
+  {
+    "id": "5d484fc8654e760065037abf",
+    "normalizedName": "water-collector",
+    "areaType": 6,
+    "nameEn": "Water Collector",
+    "nameKo": "물 공급 시설",
+    "maxLevel": 3,
+    "imageLink": "https://assets.tarkov.dev/station-water-collector.png",
+    "localIconPath": "data/hideout/icons/water-collector.png",
+    "levels": [
+      {
+        "id": "5d484fc8654e760065037abf-1",
+        "level": 1,
+        "constructionTime": 0,
+        "descriptionEn": "Basic water system for collecting groundwater. Contains several water filters and containers for water purification. One of the most important systems for maintaining life support in the Hideout.",
+        "descriptionKo": "지하수를 수집하는 가장 기본적인 물 공급 시설입니다. 몇 가지의 필터와 정제된 물을 담는 병들로 이루어져 있으며 생존을 위한 은신처의 시설들 중 매우 중요한 역할을 가지고 있습니다.",
+        "itemRequirements": [
+          {
+            "itemId": "59e35cbb86f7741778269d83",
+            "count": 4,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "57347c5b245977448d35f6e1",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "57347c77245977448d35f6e2",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "57347c1124597737fb1379e3",
+            "count": 3,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d484fc8654e760065037abf-2",
+        "level": 2,
+        "constructionTime": 7200,
+        "descriptionEn": "A sophisticated water collection system with additional pipes, filters, and larger containers. Installation of pumps allows to improve the pressure in the pipes and, consequently, the pressure of water.",
+        "descriptionKo": "추가 설치된 필터들과 파이프 그리고 대용량 보관통이 구비된 정교한 물 공급 시설입니다. 설치된 펌프들은 파이프 압력을 조절해 더 나은 공급을 가능케 합니다.",
+        "itemRequirements": [
+          {
+            "itemId": "59e35cbb86f7741778269d83",
+            "count": 6,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5d1b2fa286f77425227d1674",
+            "count": 2,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590c2e1186f77425357b6124",
+            "count": 2,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5e2af29386f7746d4159f077",
+            "count": 5,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d484fda654e7600681d9315",
+            "level": 1
+          },
+          {
+            "stationId": "5d484fc8654e760065037abf",
+            "level": 1
+          }
+        ],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d484fc8654e760065037abf-3",
+        "level": 3,
+        "constructionTime": 57600,
+        "descriptionEn": "An advanced water collection system for both groundwater and rainwater. It contains various cleaning filters, an electric pump and an extensive water supply system throughout the Hideout. An additional filtration and enrichment system allows you to get very clean and high-quality water.",
+        "descriptionKo": "빗물과 지하수를 동시에 모으는 향상된 물 공급 시설입니다. 수질 정화 필터 뿐만 아니라 전력 펌프를 통해 은신처 곳곳에 물을 공급할 수 있습니다. 추가 설치된 여과기를 통해 매우 깨끗하고 여과된 물을 공급받습니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5449016a4bdc2d6f028b456f",
+            "count": 20000,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5af04b6486f774195a3ebb49",
+            "count": 2,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "590c35a486f774273531c822",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "60391afc25aff57af81f7085",
+            "count": 1,
+            "foundInRaid": true
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d3b396e33c48f02b81cd9f3",
+            "level": 3
+          },
+          {
+            "stationId": "5d484fc8654e760065037abf",
+            "level": 2
+          },
+          {
+            "stationId": "5d388e97081959000a123acf",
+            "level": 2
+          }
+        ],
+        "traderRequirements": []
+      }
+    ]
+  },
+  {
+    "id": "5d484fda654e7600681d9315",
+    "normalizedName": "workbench",
+    "areaType": 10,
+    "nameEn": "Workbench",
+    "nameKo": "작업대",
+    "maxLevel": 3,
+    "imageLink": "https://assets.tarkov.dev/station-workbench.png",
+    "localIconPath": "data/hideout/icons/workbench.png",
+    "levels": [
+      {
+        "id": "5d484fda654e7600681d9315-1",
+        "level": 1,
+        "constructionTime": 0,
+        "descriptionEn": "Everybody needs a place to work with their tools. A simple workbench allows you to do the basic modifications of your weapon and disassembling various technical parts.",
+        "descriptionKo": "누구나 골똘히 작업할 수 있는 공간이 필요하듯 이 곳은 기본적인 무기 작업을 할 수 있는 공간입니다.",
+        "itemRequirements": [
+          {
+            "itemId": "57347c77245977448d35f6e2",
+            "count": 2,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "57347c5b245977448d35f6e1",
+            "count": 2,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "544fb5454bdc2df8738b456a",
+            "count": 1,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d484fda654e7600681d9315-2",
+        "level": 2,
+        "constructionTime": 3600,
+        "descriptionEn": "A workplace equipped with everything necessary for the production of simple ammunition and more complex technical tasks required to improve your hideout.",
+        "descriptionKo": "간단한 탄약 제작뿐만 아니라 복잡한 기계 지식이 필요한 작업도 할 수 있도록 모든 게 준비된 작업 공간입니다.",
+        "itemRequirements": [
+          {
+            "itemId": "590c2e1186f77425357b6124",
+            "count": 3,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "59e35de086f7741778269d84",
+            "count": 2,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "57347c5b245977448d35f6e1",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5d1c819a86f774771b0acd6c",
+            "count": 3,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "62a0a0bb621468534a797ad5",
+            "count": 1,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d494a205b56502f18c98a06",
+            "level": 1
+          },
+          {
+            "stationId": "5d484fda654e7600681d9315",
+            "level": 1
+          }
+        ],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d484fda654e7600681d9315-3",
+        "level": 3,
+        "constructionTime": 39604,
+        "descriptionEn": "A full-fledged table of the gunsmithing master. It allows you to produce more advanced cartridges and engage in high-tech tasks, assembly and disassembly of complex electronic devices and mechanical systems.",
+        "descriptionKo": "이 총기 장인을 위한 작업대는 어느정도 지식이 필요한 탄창 제조 뿐만 아니라 전자 및 기계 제품 조립/분해 그리고 각종 첨단 공업 작업을 할 수 있도록 준비되어있습니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5449016a4bdc2d6f028b456f",
+            "count": 395000,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5af04b6486f774195a3ebb49",
+            "count": 2,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "5bc9b355d4351e6d1509862a",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "60391a8b3364dc22b04d0ce5",
+            "count": 5,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d3b396e33c48f02b81cd9f3",
+            "level": 2
+          },
+          {
+            "stationId": "5d484fc0654e76006657e0ab",
+            "level": 2
+          },
+          {
+            "stationId": "5d484fda654e7600681d9315",
+            "level": 2
+          }
+        ],
+        "traderRequirements": []
+      }
+    ]
+  },
+  {
+    "id": "5d484fdf654e7600691aadf8",
+    "normalizedName": "intelligence-center",
+    "areaType": 11,
+    "nameEn": "Intelligence Center",
+    "nameKo": "정보 수집 시설",
+    "maxLevel": 3,
+    "imageLink": "https://assets.tarkov.dev/station-intelligence-center.png",
+    "localIconPath": "data/hideout/icons/intelligence-center.png",
+    "levels": [
+      {
+        "id": "5d484fdf654e7600691aadf8-1",
+        "level": 1,
+        "constructionTime": 0,
+        "descriptionEn": "If the generator is the heart of the Hideout, then the intelligence center is its brain. For now, this is just an old table and chair for analyzing various information that can help you escape from Tarkov.",
+        "descriptionKo": "발전 시설이 은신처의 심장이라면 정보 수집 시설은 은신처의 뇌입니다. 아직은 낡은 탁자와 의자뿐이지만 타르코프를 탈출하기 위해 필요한 모든 정보를 분석하기엔 충분합니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5c12613b86f7743bbe2c3f76",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "62a0a124de7ac81993580542",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "574eb85c245977648157eec3",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5d1b304286f774253763a528",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "59e36c6f86f774176c10a2a7",
+            "count": 1,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d484fb3654e7600681d9314",
+            "level": 1
+          },
+          {
+            "stationId": "5d473c1e081959000e530190",
+            "level": 1
+          },
+          {
+            "stationId": "5d3b396e33c48f02b81cd9f3",
+            "level": 1
+          },
+          {
+            "stationId": "5d484fda654e7600681d9315",
+            "level": 1
+          }
+        ],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d484fdf654e7600691aadf8-2",
+        "level": 2,
+        "constructionTime": 3600,
+        "descriptionEn": "An advanced intelligence center equipped with a laptop, which has more working space due to an additional table. Thanks to Mechanic, it is connected to an isolated computer network, which remained intact after the EMP strike and isolation of Tarkov.",
+        "descriptionKo": "정보 처리 능력이 더욱더 뛰어난 노트북이 구비되어 있는 고급 정보 처리 시설입니다. 노트북의 공간 절약뿐만 아니라 메카닉 덕분에 고립된 타르코프 한가운데서 EMP 공격에도 끄떡없이 버틴 인트라넷도 연결되어 있습니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5c12613b86f7743bbe2c3f76",
+            "count": 3,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590c621186f774138d11ea29",
+            "count": 3,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "59e36c6f86f774176c10a2a7",
+            "count": 7,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590a386e86f77429692b27ab",
+            "count": 8,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d484fb3654e7600681d9314",
+            "level": 2
+          },
+          {
+            "stationId": "5d484fcd654e7668ec2ec322",
+            "level": 2
+          },
+          {
+            "stationId": "5d484fd1654e76006732bf2e",
+            "level": 2
+          },
+          {
+            "stationId": "5d484fdf654e7600691aadf8",
+            "level": 1
+          }
+        ],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d484fdf654e7600691aadf8-3",
+        "level": 3,
+        "constructionTime": 86400,
+        "descriptionEn": "A full-fledged intelligence center equipped with computer equipment, radio devices and analytical tools. The escape from Tarkov was never so close.",
+        "descriptionKo": "다양한 컴퓨터 장비, 라디오 장비 그리고 각종 분석기로 무장한 정보 처리 시설입니다. 타르코프에서의 탈출이 이제 멀지 않은거 같습니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5c052f6886f7746b1e3db148",
+            "count": 2,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "5c05300686f7746dce784e5d",
+            "count": 2,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "62a0a16d0b9d3c46de5b6e97",
+            "count": 8,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5d0375ff86f774186372f685",
+            "count": 8,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "61bf7c024770ee6f9c6b8b53",
+            "count": 2,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "6389c7f115805221fb410466",
+            "count": 1,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d484fda654e7600681d9315",
+            "level": 3
+          },
+          {
+            "stationId": "5d3b396e33c48f02b81cd9f3",
+            "level": 3
+          },
+          {
+            "stationId": "5d484fdf654e7600691aadf8",
+            "level": 2
+          }
+        ],
+        "traderRequirements": []
+      }
+    ]
+  },
+  {
+    "id": "5d484fe3654e76006657e0ac",
+    "normalizedName": "shooting-range",
+    "areaType": 12,
+    "nameEn": "Shooting Range",
+    "nameKo": "사격장",
+    "maxLevel": 3,
+    "imageLink": "https://assets.tarkov.dev/station-shooting-range.png",
+    "localIconPath": "data/hideout/icons/shooting-range.png",
+    "levels": [
+      {
+        "id": "5d484fe3654e76006657e0ac-1",
+        "level": 1,
+        "constructionTime": 3600,
+        "descriptionEn": "A specially equipped place for shooting firearms. For the convenience of evaluating the shooting results, the range is equipped with metal silhouette popper targets for the close range, and paper targets for the long range.",
+        "descriptionKo": "각종 총기 사용을 연습하기 위해 준비된 시설입니다. 평가를 간단하게 할 수 있도록 근거리에선 철로 된 목표 그리고 장거리에선 종이로 된 목표가 준비되어 있습니다.",
+        "itemRequirements": [
+          {
+            "itemId": "57347c77245977448d35f6e2",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "57347c5b245977448d35f6e1",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "61bf7b6302b3924be92fa8c3",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5449016a4bdc2d6f028b456f",
+            "count": 20000,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d494a205b56502f18c98a06",
+            "level": 1
+          }
+        ],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d484fe3654e76006657e0ac-2",
+        "level": 2,
+        "constructionTime": 86400,
+        "descriptionEn": "An improved range with installed ceiling-mounted target rails with three speed levels.",
+        "descriptionKo": "An improved range with installed ceiling-mounted target rails with three speed levels.",
+        "itemRequirements": [
+          {
+            "itemId": "590c2e1186f77425357b6124",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "61bf7b6302b3924be92fa8c3",
+            "count": 8,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590c2c9c86f774245b1f03f2",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "5c06779c86f77426e00dd782",
+            "count": 6,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "59e35ef086f7741777737012",
+            "count": 3,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5e2af22086f7746d3f3c33fa",
+            "count": 3,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5d1b2fa286f77425227d1674",
+            "count": 3,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "590a3cd386f77436f20848cb",
+            "count": 6,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5b4391a586f7745321235ab2",
+            "count": 3,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "59e35de086f7741778269d84",
+            "count": 1,
+            "foundInRaid": true
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d494a205b56502f18c98a06",
+            "level": 3
+          },
+          {
+            "stationId": "5d484fda654e7600681d9315",
+            "level": 2
+          },
+          {
+            "stationId": "5d484fe3654e76006657e0ac",
+            "level": 1
+          }
+        ],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d484fe3654e76006657e0ac-3",
+        "level": 3,
+        "constructionTime": 86400,
+        "descriptionEn": "An advanced shooting range with installed popper targets and a laptop for configuration. Also allows to start training with random rail targets and poppers, scores are displayed on the laptop monitor.",
+        "descriptionKo": "An advanced shooting range with installed popper targets and a laptop for configuration. Also allows to start training with random rail targets and poppers, scores are displayed on the laptop monitor.",
+        "itemRequirements": [
+          {
+            "itemId": "62a0a0bb621468534a797ad5",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "5c06779c86f77426e00dd782",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590a3b0486f7743954552bdb",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "61bf7b6302b3924be92fa8c3",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5c06782b86f77426df5407d2",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5d1b313086f77425227d1678",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "59e36c6f86f774176c10a2a7",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "544fb5454bdc2df8738b456a",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590c639286f774151567fa95",
+            "count": 1,
+            "foundInRaid": true
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d484fe3654e76006657e0ac",
+            "level": 2
+          }
+        ],
+        "traderRequirements": []
+      }
+    ]
+  },
+  {
+    "id": "5d494a0e5b56502f18c98a02",
+    "normalizedName": "library",
+    "areaType": 13,
+    "nameEn": "Library",
+    "nameKo": "서재",
+    "maxLevel": 1,
+    "imageLink": "https://assets.tarkov.dev/station-library.png",
+    "localIconPath": "data/hideout/icons/library.png",
+    "levels": [
+      {
+        "id": "5d494a0e5b56502f18c98a02-1",
+        "level": 1,
+        "constructionTime": 194400,
+        "descriptionEn": "Home library with various fiction and popular science books and magazines.",
+        "descriptionKo": "몇 가지 소설들과 과학 책 및 잡지를 모아둔 서재입니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5449016a4bdc2d6f028b456f",
+            "count": 400000,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "573478bc24597738002c6175",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "573474f924597738002c6174",
+            "count": 2,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "590c639286f774151567fa95",
+            "count": 8,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590c645c86f77412b01304d9",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590c651286f7741e566b6461",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "62a09e73af34e73a266d932a",
+            "count": 1,
+            "foundInRaid": true
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d484fd6654e76051d3cc791",
+            "level": 3
+          }
+        ],
+        "traderRequirements": []
+      }
+    ]
+  },
+  {
+    "id": "5d494a175b56502f18c98a04",
+    "normalizedName": "scav-case",
+    "areaType": 14,
+    "nameEn": "Scav Case",
+    "nameKo": "스캐브 케이스",
+    "maxLevel": 1,
+    "imageLink": "https://assets.tarkov.dev/station-scav-case.png",
+    "localIconPath": "data/hideout/icons/scav-case.png",
+    "levels": [
+      {
+        "id": "5d494a175b56502f18c98a04-1",
+        "level": 1,
+        "constructionTime": 288000,
+        "descriptionEn": "A special box where specially hired Scavs drop off various items that they've found.",
+        "descriptionKo": "특별히 고용된 스캐브들이 다양한 전리품을 배달해주는 특별한 상자입니다.",
+        "itemRequirements": [
+          {
+            "itemId": "59e3639286f7741777737013",
+            "count": 3,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "5d235a5986f77443f6329bc6",
+            "count": 6,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "5734758f24597738025ee253",
+            "count": 8,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "59faf7ca86f7740dbe19f6c2",
+            "count": 4,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "5d1b376e86f774252519444e",
+            "count": 3,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "5b7c710788a4506dec015957",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5bc9bc53d4351e00367fbcee",
+            "count": 1,
+            "foundInRaid": true
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d484fdf654e7600691aadf8",
+            "level": 2
+          }
+        ],
+        "traderRequirements": []
+      }
+    ]
+  },
+  {
+    "id": "5d494a3f5b56502f18c98a0e",
+    "normalizedName": "booze-generator",
+    "areaType": 19,
+    "nameEn": "Booze Generator",
+    "nameKo": "양조 시설",
+    "maxLevel": 1,
+    "imageLink": "https://assets.tarkov.dev/station-booze-generator.png",
+    "localIconPath": "data/hideout/icons/booze-generator.png",
+    "levels": [
+      {
+        "id": "5d494a3f5b56502f18c98a0e-1",
+        "level": 1,
+        "constructionTime": 172800,
+        "descriptionEn": "The moonshine still allows you to produce strong drinks directly in your Hideout.",
+        "descriptionKo": "이제 직접 술을 양조하여 은신처를 벗어나지 않고도 알코올에 몸을 듬뿍 적실 수 있습니다",
+        "itemRequirements": [
+          {
+            "itemId": "5d1b39a386f774252339976f",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5d1b32c186f774252167a530",
+            "count": 2,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "5d1b327086f7742525194449",
+            "count": 2,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "59e35cbb86f7741778269d83",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "619cbfccbedcde2f5b3f7bdd",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "5d1c774f86f7746d6620f8db",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "61bf7b6302b3924be92fa8c3",
+            "count": 5,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d484fc8654e760065037abf",
+            "level": 3
+          },
+          {
+            "stationId": "5d484fd1654e76006732bf2e",
+            "level": 3
+          }
+        ],
+        "traderRequirements": []
+      }
+    ]
+  },
+  {
+    "id": "5d494a445b56502f18c98a10",
+    "normalizedName": "bitcoin-farm",
+    "areaType": 20,
+    "nameEn": "Bitcoin Farm",
+    "nameKo": "비트코인 채굴 시설",
+    "maxLevel": 3,
+    "imageLink": "https://assets.tarkov.dev/station-bitcoin-farm.png",
+    "localIconPath": "data/hideout/icons/bitcoin-farm.png",
+    "levels": [
+      {
+        "id": "5d494a445b56502f18c98a10-1",
+        "level": 1,
+        "constructionTime": 122400,
+        "descriptionEn": "Basic bitcoin farm of 10 units. Using the computing power of graphics cards, you can use the system to produce physical bitcoins.",
+        "descriptionKo": "10way 채굴기입니다. 그래픽 카드들의 연산 능력을 사용하여 비트코인을 채굴할 수 있습니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5734779624597737e04bf329",
+            "count": 15,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "57347c2e24597744902c94a1",
+            "count": 10,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "59e36c6f86f774176c10a2a7",
+            "count": 15,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5c05300686f7746dce784e5d",
+            "count": 2,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "57347cd0245977445a2d6ff1",
+            "count": 10,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d484fdf654e7600691aadf8",
+            "level": 2
+          }
+        ],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d494a445b56502f18c98a10-2",
+        "level": 2,
+        "constructionTime": 180000,
+        "descriptionEn": "An improved bitcoin farm of 25 units. Using the computing power of graphics cards, you can use the system to produce physical bitcoins.",
+        "descriptionKo": "25way 채굴기입니다. 그래픽 카드들의 연산 능력을 사용하여 비트코인을 채굴할 수 있습니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5734779624597737e04bf329",
+            "count": 15,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "57347c2e24597744902c94a1",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590a3b0486f7743954552bdb",
+            "count": 15,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "5d1b313086f77425227d1678",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5d0378d486f77420421a5ff4",
+            "count": 5,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d494a445b56502f18c98a10",
+            "level": 1
+          },
+          {
+            "stationId": "5d3b396e33c48f02b81cd9f3",
+            "level": 3
+          }
+        ],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d494a445b56502f18c98a10-3",
+        "level": 3,
+        "constructionTime": 381600,
+        "descriptionEn": "Maximum size bitcoin farm for 50 units with water cooling. Using the computing power of graphics cards, you can use the system to produce physical bitcoins.",
+        "descriptionKo": "수랭 쿨러가 장착된 50way 채굴기입니다. 그래픽 카드들의 연산 능력을 사용하여 비트코인을 채굴할 수 있습니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5734779624597737e04bf329",
+            "count": 25,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "5d1b39a386f774252339976f",
+            "count": 15,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5d1b2fa286f77425227d1674",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5d1b327086f7742525194449",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5d03794386f77420415576f5",
+            "count": 2,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d494a445b56502f18c98a10",
+            "level": 2
+          },
+          {
+            "stationId": "5d494a385b56502f18c98a0c",
+            "level": 1
+          },
+          {
+            "stationId": "5d484fc8654e760065037abf",
+            "level": 3
+          }
+        ],
+        "traderRequirements": []
+      }
+    ]
+  },
+  {
+    "id": "5d494a315b56502f18c98a0a",
+    "normalizedName": "air-filtering-unit",
+    "areaType": 17,
+    "nameEn": "Air Filtering Unit",
+    "nameKo": "공기 정화 시설",
+    "maxLevel": 1,
+    "imageLink": "https://assets.tarkov.dev/station-air-filtering-unit.png",
+    "localIconPath": "data/hideout/icons/air-filtering-unit.png",
+    "levels": [
+      {
+        "id": "5d494a315b56502f18c98a0a-1",
+        "level": 1,
+        "constructionTime": 172800,
+        "descriptionEn": "Air filtration system, connected to the common ventilation system. It provides the air which is as cleanest from harmful impurities as possible.",
+        "descriptionKo": "환기 시설과 연결된 공기 정화 시설입니다. 공기 중의 해로운 물질을 걸러내어 깨끗한 공기를 제공해 줍니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5696686a4bdc2da3298b456a",
+            "count": 25000,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5d0378d486f77420421a5ff4",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590c595c86f7747884343ad7",
+            "count": 5,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "619cbf476b8a1b37a54eebf8",
+            "count": 10,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d3b396e33c48f02b81cd9f3",
+            "level": 3
+          },
+          {
+            "stationId": "5d473c1e081959000e530190",
+            "level": 3
+          }
+        ],
+        "traderRequirements": []
+      }
+    ]
+  },
+  {
+    "id": "5d494a385b56502f18c98a0c",
+    "normalizedName": "solar-power",
+    "areaType": 18,
+    "nameEn": "Solar Power",
+    "nameKo": "태양광 발전기",
+    "maxLevel": 1,
+    "imageLink": "https://assets.tarkov.dev/station-solar-power.png",
+    "localIconPath": "data/hideout/icons/solar-power.png",
+    "levels": [
+      {
+        "id": "5d494a385b56502f18c98a0c-1",
+        "level": 1,
+        "constructionTime": 259200,
+        "descriptionEn": "Surface-mounted solar-wind batteries improve the overall Hideout power generation.",
+        "descriptionKo": "[Solar Power] 지상에 설치된 태양광-풍력 배터리는 은신처 전체의 전력 생산량을 증가시켜줍니다.",
+        "itemRequirements": [
+          {
+            "itemId": "569668774bdc2da2298b4568",
+            "count": 25000,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5d0375ff86f774186372f685",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5d03775b86f774203e7e0c4b",
+            "count": 6,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5d0378d486f77420421a5ff4",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5d1b304286f774253763a528",
+            "count": 3,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "6389c85357baa773a825b356",
+            "count": 1,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d3b396e33c48f02b81cd9f3",
+            "level": 3
+          },
+          {
+            "stationId": "5d484fda654e7600681d9315",
+            "level": 3
+          }
+        ],
+        "traderRequirements": []
+      }
+    ]
+  },
+  {
+    "id": "6377a9b9a93bde8fa30eb79a",
+    "normalizedName": "gym",
+    "areaType": 23,
+    "nameEn": "Gym",
+    "nameKo": "헬스장",
+    "maxLevel": 1,
+    "imageLink": "https://assets.tarkov.dev/station-gym.png",
+    "localIconPath": "data/hideout/icons/gym.png",
+    "levels": [
+      {
+        "id": "6377a9b9a93bde8fa30eb79a-1",
+        "level": 1,
+        "constructionTime": 14400,
+        "descriptionEn": "A well-equipped gym to keep your body in good physical shape.",
+        "descriptionKo": "A well-equipped gym to keep your body in good physical shape.",
+        "itemRequirements": [
+          {
+            "itemId": "590c2e1186f77425357b6124",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "59e35de086f7741778269d84",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "5d40419286f774318526545f",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "57347c77245977448d35f6e2",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "57347c5b245977448d35f6e1",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590c5bbd86f774785762df04",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5734795124597738002c6176",
+            "count": 5,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "637b39f02e873739ec490215",
+            "level": 6
+          },
+          {
+            "stationId": "5d494a205b56502f18c98a06",
+            "level": 2
+          },
+          {
+            "stationId": "5d473c1e081959000e530190",
+            "level": 2
+          }
+        ],
+        "traderRequirements": []
+      }
+    ]
+  },
+  {
+    "id": "5d494a295b56502f18c98a08",
+    "normalizedName": "hall-of-fame",
+    "areaType": 16,
+    "nameEn": "Hall of Fame",
+    "nameKo": "진열장",
+    "maxLevel": 3,
+    "imageLink": "https://assets.tarkov.dev/station-hall-of-fame.png",
+    "localIconPath": "data/hideout/icons/hall-of-fame.png",
+    "levels": [
+      {
+        "id": "5d494a295b56502f18c98a08-1",
+        "level": 1,
+        "constructionTime": 43207,
+        "descriptionEn": "The Hall of Fame is a special rack where you can put your trophies and collectibles.",
+        "descriptionKo": "각종 트로피나 수집품들을 진열하는 특별한 진열장입니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5d1b31ce86f7742523398394",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "5e2af47786f7746d404f3aaa",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "59e3658a86f7741776641ac4",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "5d1b392c86f77425243e98fe",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590c31c586f774245e3141b2",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5734795124597738002c6176",
+            "count": 5,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "637b39f02e873739ec490215",
+            "level": 6
+          },
+          {
+            "stationId": "5d494a205b56502f18c98a06",
+            "level": 2
+          }
+        ],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d494a295b56502f18c98a08-2",
+        "level": 2,
+        "constructionTime": 64800,
+        "descriptionEn": "A great rack from IDEA that can very nicely hold all the figurines found in raids and several dogtags taken from PMCs.",
+        "descriptionKo": "A great rack from IDEA that can very nicely hold all the figurines found in raids and several dogtags taken from PMCs.",
+        "itemRequirements": [
+          {
+            "itemId": "590c639286f774151567fa95",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "5af04b6486f774195a3ebb49",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "590c2e1186f77425357b6124",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "5bc9bc53d4351e00367fbcee",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "590a3cd386f77436f20848cb",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "59e35ef086f7741777737012",
+            "count": 6,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "57347c1124597737fb1379e3",
+            "count": 3,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590c346786f77423e50ed342",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5e2af22086f7746d3f3c33fa",
+            "count": 2,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d494a295b56502f18c98a08",
+            "level": 1
+          }
+        ],
+        "traderRequirements": []
+      },
+      {
+        "id": "5d494a295b56502f18c98a08-3",
+        "level": 3,
+        "constructionTime": 86400,
+        "descriptionEn": "A full-fledged area in the Hideout dedicated to storing items of collectible value.",
+        "descriptionKo": "A full-fledged area in the Hideout dedicated to storing items of collectible value.",
+        "itemRequirements": [
+          {
+            "itemId": "62a0a0bb621468534a797ad5",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "59e35de086f7741778269d84",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "59e3639286f7741777737013",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "590a3cd386f77436f20848cb",
+            "count": 15,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5e2af29386f7746d4159f077",
+            "count": 3,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "57347cd0245977445a2d6ff1",
+            "count": 6,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "61bf7b6302b3924be92fa8c3",
+            "count": 15,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "59e36c6f86f774176c10a2a7",
+            "count": 5,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d494a295b56502f18c98a08",
+            "level": 2
+          }
+        ],
+        "traderRequirements": []
+      }
+    ]
+  },
+  {
+    "id": "63db64cbf9963741dc0d741f",
+    "normalizedName": "weapon-rack",
+    "areaType": 24,
+    "nameEn": "Weapon Rack",
+    "nameKo": "무기 거치대",
+    "maxLevel": 3,
+    "imageLink": "https://assets.tarkov.dev/station-weapon-rack.png",
+    "localIconPath": "data/hideout/icons/weapon-rack.png",
+    "levels": [
+      {
+        "id": "63db64cbf9963741dc0d741f-1",
+        "level": 1,
+        "constructionTime": 43200,
+        "descriptionEn": "A small weapon rack. Simplifies firearm storage and allows to display weapons in a fancy way.",
+        "descriptionKo": "A small weapon rack. Simplifies firearm storage and allows to display weapons in a fancy way.",
+        "itemRequirements": [
+          {
+            "itemId": "5d1b317c86f7742523398392",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "5d40419286f774318526545f",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "590a3cd386f77436f20848cb",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590c346786f77423e50ed342",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "57347c5b245977448d35f6e1",
+            "count": 15,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5734795124597738002c6176",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590c31c586f774245e3141b2",
+            "count": 5,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d494a205b56502f18c98a06",
+            "level": 3
+          },
+          {
+            "stationId": "5d484fc0654e76006657e0ab",
+            "level": 2
+          }
+        ],
+        "traderRequirements": [
+          {
+            "traderId": "5a7c2eca46aef81a7ca2145d",
+            "traderNameKo": "메카닉",
+            "level": 2
+          }
+        ]
+      },
+      {
+        "id": "63db64cbf9963741dc0d741f-2",
+        "level": 2,
+        "constructionTime": 64800,
+        "descriptionEn": "A medium-sized weapon rack. Simplifies firearm storage and allows to display weapons in a fancy way.",
+        "descriptionKo": "A medium-sized weapon rack. Simplifies firearm storage and allows to display weapons in a fancy way.",
+        "itemRequirements": [
+          {
+            "itemId": "59e35de086f7741778269d84",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "62a0a0bb621468534a797ad5",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "590a3cd386f77436f20848cb",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "59e35ef086f7741777737012",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "57347c1124597737fb1379e3",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5c06779c86f77426e00dd782",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "61bf7b6302b3924be92fa8c3",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5d1c819a86f774771b0acd6c",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5e2af22086f7746d3f3c33fa",
+            "count": 3,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d484fe3654e76006657e0ac",
+            "level": 2
+          },
+          {
+            "stationId": "5d484fda654e7600681d9315",
+            "level": 2
+          },
+          {
+            "stationId": "5d484fc0654e76006657e0ab",
+            "level": 3
+          },
+          {
+            "stationId": "63db64cbf9963741dc0d741f",
+            "level": 1
+          }
+        ],
+        "traderRequirements": []
+      },
+      {
+        "id": "63db64cbf9963741dc0d741f-3",
+        "level": 3,
+        "constructionTime": 86400,
+        "descriptionEn": "A large weapon rack. Simplifies firearm storage and allows to display weapons in a fancy way.",
+        "descriptionKo": "A large weapon rack. Simplifies firearm storage and allows to display weapons in a fancy way.",
+        "itemRequirements": [
+          {
+            "itemId": "59e35de086f7741778269d84",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "590a3cd386f77436f20848cb",
+            "count": 15,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "61bf7b6302b3924be92fa8c3",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5e2af29386f7746d4159f077",
+            "count": 5,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "5c06779c86f77426e00dd782",
+            "count": 15,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590c35a486f774273531c822",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590c639286f774151567fa95",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "5bc9b355d4351e6d1509862a",
+            "count": 1,
+            "foundInRaid": true
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d484fe3654e76006657e0ac",
+            "level": 3
+          },
+          {
+            "stationId": "5d484fda654e7600681d9315",
+            "level": 3
+          },
+          {
+            "stationId": "63db64cbf9963741dc0d741f",
+            "level": 2
+          }
+        ],
+        "traderRequirements": []
+      }
+    ]
+  },
+  {
+    "id": "65e5bb1713227bb7690cea0a",
+    "normalizedName": "gear-rack",
+    "areaType": 26,
+    "nameEn": "Gear Rack",
+    "nameKo": "장비 거치대",
+    "maxLevel": 3,
+    "imageLink": "https://assets.tarkov.dev/station-gear-rack.png",
+    "localIconPath": "data/hideout/icons/gear-rack.png",
+    "levels": [
+      {
+        "id": "65e5bb1713227bb7690cea0a-1",
+        "level": 1,
+        "constructionTime": 21600,
+        "descriptionEn": "A mannequin with a weapon rack. Allows you to prepare a set of equipment for the raid.",
+        "descriptionKo": "A mannequin with a weapon rack. Allows you to prepare a set of equipment for the raid.",
+        "itemRequirements": [
+          {
+            "itemId": "544fb5454bdc2df8738b456a",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5e2af47786f7746d404f3aaa",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "61bf83814088ec1a363d7097",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "590a3cd386f77436f20848cb",
+            "count": 8,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "57347c5b245977448d35f6e1",
+            "count": 15,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "62a0a098de7ac8199358053b",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "59e35de086f7741778269d84",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "5449016a4bdc2d6f028b456f",
+            "count": 300000,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "637b39f02e873739ec490215",
+            "level": 6
+          },
+          {
+            "stationId": "5d494a205b56502f18c98a06",
+            "level": 2
+          }
+        ],
+        "traderRequirements": [
+          {
+            "traderId": "5ac3b934156ae10c4430e83c",
+            "traderNameKo": "래그맨",
+            "level": 2
+          }
+        ]
+      },
+      {
+        "id": "65e5bb1713227bb7690cea0a-2",
+        "level": 2,
+        "constructionTime": 43200,
+        "descriptionEn": "With two mannequins, you can not only prepare gear for a raid, but also display something cool and rare. Would look great.",
+        "descriptionKo": "With two mannequins, you can not only prepare gear for a raid, but also display something cool and rare. Would look great.",
+        "itemRequirements": [
+          {
+            "itemId": "590c311186f77424d1667482",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "5e2af4d286f7746d4159f07a",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590a3cd386f77436f20848cb",
+            "count": 12,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590c31c586f774245e3141b2",
+            "count": 8,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590c35a486f774273531c822",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "57347c1124597737fb1379e3",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "59e35de086f7741778269d84",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "5449016a4bdc2d6f028b456f",
+            "count": 800000,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d494a295b56502f18c98a08",
+            "level": 1
+          },
+          {
+            "stationId": "65e5bb1713227bb7690cea0a",
+            "level": 1
+          }
+        ],
+        "traderRequirements": [
+          {
+            "traderId": "5ac3b934156ae10c4430e83c",
+            "traderNameKo": "래그맨",
+            "level": 3
+          }
+        ]
+      },
+      {
+        "id": "65e5bb1713227bb7690cea0a-3",
+        "level": 3,
+        "constructionTime": 86400,
+        "descriptionEn": "Several mannequins with a weapon rack. With a wardrobe like this, it will be easy to store quick access gear for any occasion.",
+        "descriptionKo": "Several mannequins with a weapon rack. With a wardrobe like this, it will be easy to store quick access gear for any occasion.",
+        "itemRequirements": [
+          {
+            "itemId": "60391afc25aff57af81f7085",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "62a0a0bb621468534a797ad5",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "590a3cd386f77436f20848cb",
+            "count": 15,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5e2af29386f7746d4159f077",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "61bf7b6302b3924be92fa8c3",
+            "count": 15,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5e2af41e86f774755a234b67",
+            "count": 10,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "591094e086f7747caa7bb2ef",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "5449016a4bdc2d6f028b456f",
+            "count": 1200000,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d494a295b56502f18c98a08",
+            "level": 2
+          },
+          {
+            "stationId": "65e5bb1713227bb7690cea0a",
+            "level": 2
+          }
+        ],
+        "traderRequirements": [
+          {
+            "traderId": "5ac3b934156ae10c4430e83c",
+            "traderNameKo": "래그맨",
+            "level": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "667298e75ea6b4493c08f266",
+    "normalizedName": "cultist-circle",
+    "areaType": 27,
+    "nameEn": "Cultist Circle",
+    "nameKo": "광신도 제단",
+    "maxLevel": 1,
+    "imageLink": "https://assets.tarkov.dev/station-cultist-circle.png",
+    "localIconPath": "data/hideout/icons/cultist-circle.png",
+    "levels": [
+      {
+        "id": "667298e75ea6b4493c08f266-1",
+        "level": 1,
+        "constructionTime": 3600,
+        "descriptionEn": "A circle drawn in chalk and cluttered with mysterious symbols. Such circles are used by the cultists for their rituals. One wonders what would happen if you put something in the middle of it...?",
+        "descriptionKo": "수수께끼 같은 기호들로 뒤덮인 원이 분필로 그려져 있다. 이런 원은 광신도들이 의식을 치를 때 사용한다. 만약 그 중앙에 무언가를 놓는다면 무슨 일이 벌어질까...?",
+        "itemRequirements": [
+          {
+            "itemId": "5b4391a586f7745321235ab2",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590c2c9c86f774245b1f03f2",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "5e2af37686f774755a234b65",
+            "count": 1,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "62a09ee4cf4a99369e262453",
+            "count": 3,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "5d1b392c86f77425243e98fe",
+            "count": 5,
+            "foundInRaid": true
+          },
+          {
+            "itemId": "59e3596386f774176c10a2a2",
+            "count": 1,
+            "foundInRaid": true
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d484fb3654e7600681d9314",
+            "level": 1
+          }
+        ],
+        "traderRequirements": []
+      }
+    ]
+  },
+  {
+    "id": "637b39f02e873739ec490215",
+    "normalizedName": "defective-wall",
+    "areaType": 22,
+    "nameEn": "Defective Wall",
+    "nameKo": "약해 보이는 벽",
+    "maxLevel": 6,
+    "imageLink": "https://assets.tarkov.dev/station-defective-wall.png",
+    "localIconPath": "data/hideout/icons/defective-wall.png",
+    "levels": [
+      {
+        "id": "637b39f02e873739ec490215-1",
+        "level": 1,
+        "constructionTime": 0,
+        "descriptionEn": "A piece of a wall with swollen paint. Nothing serious, but it might become a problem soon.",
+        "descriptionKo": "페인트가 부풀어 오른 벽 조각입니다. 심각한 건 아니지만 문제가 될 수도 있습니다.",
+        "itemRequirements": [],
+        "stationLevelRequirements": [
+          {
+            "stationId": "5d484fcd654e7668ec2ec322",
+            "level": 1
+          },
+          {
+            "stationId": "5d484fc8654e760065037abf",
+            "level": 1
+          }
+        ],
+        "traderRequirements": []
+      },
+      {
+        "id": "637b39f02e873739ec490215-2",
+        "level": 2,
+        "constructionTime": 43200,
+        "descriptionEn": "A piece of wall with heavily swollen paint. Water is seeping from the wall. You definitely need to do something about it. Wipe the floor, maybe.",
+        "descriptionKo": "페인트가 심하게 부풀어 오른 벽 조각입니다. 벽에서 물이 새고 있어서 반드시 무언가 조치를 취해야 합니다. 예를 들면 바닥까지 흐른 물을 닦아낸다거나 말이죠.",
+        "itemRequirements": [],
+        "stationLevelRequirements": [
+          {
+            "stationId": "637b39f02e873739ec490215",
+            "level": 1
+          }
+        ],
+        "traderRequirements": []
+      },
+      {
+        "id": "637b39f02e873739ec490215-3",
+        "level": 3,
+        "constructionTime": 86400,
+        "descriptionEn": "A piece of wall with heavily swollen paint. Part of the paint fell off. Water is seeping from the wall. There seems to be something behind this wall.",
+        "descriptionKo": "페인트가 심하게 부풀어 오른 벽 조각입니다. 페인트가 조금씩 떨어져 나오고 물도 새어 나오고 있습니다. 이 벽 뒤에 무언가가 있는 것 같습니다.",
+        "itemRequirements": [],
+        "stationLevelRequirements": [
+          {
+            "stationId": "637b39f02e873739ec490215",
+            "level": 2
+          }
+        ],
+        "traderRequirements": []
+      },
+      {
+        "id": "637b39f02e873739ec490215-4",
+        "level": 4,
+        "constructionTime": 10800,
+        "descriptionEn": "A wall with a hidden door. You don't know who made it and why, but to open it, you will need tools. Also, another wipe wouldn't hurt.",
+        "descriptionKo": "숨겨진 문이 있는 벽입니다. 누가 왜 만들었는지 모르겠지만 이 문을 열려면 도구가 필요합니다. 그리고 바닥은 다시 닦아야 할 것 같습니다.",
+        "itemRequirements": [
+          {
+            "itemId": "63a0b208f444d32d6f03ea1e",
+            "count": 1,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "637b39f02e873739ec490215",
+            "level": 3
+          }
+        ],
+        "traderRequirements": []
+      },
+      {
+        "id": "637b39f02e873739ec490215-5",
+        "level": 5,
+        "constructionTime": 10800,
+        "descriptionEn": "The damaged part of the wall turned out to be an entrance to the old hidden room. There is nothing inside but rubbish and a dead body. It will take a lot of effort to put this room in shape.",
+        "descriptionKo": "약해 보이는 벽을 뜯어내니 오래된 숨겨진 방으로 들어갈 수 있는 입구가 나왔습니다. 그 내부에는 한 구의 시체와 쓰레기만 있을 뿐이었습니다. 방을 쓸 만하게 만들려면 많은 노력이 필요할 것 같습니다.",
+        "itemRequirements": [
+          {
+            "itemId": "5d40419286f774318526545f",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590c2e1186f77425357b6124",
+            "count": 1,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "637b39f02e873739ec490215",
+            "level": 4
+          }
+        ],
+        "traderRequirements": []
+      },
+      {
+        "id": "637b39f02e873739ec490215-6",
+        "level": 6,
+        "constructionTime": 43200,
+        "descriptionEn": "A tidied up entrance to the new room.",
+        "descriptionKo": "새로운 방으로 향하는 문입니다. 깔끔하게 정돈되어 있습니다.",
+        "itemRequirements": [
+          {
+            "itemId": "59e35cbb86f7741778269d83",
+            "count": 2,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "57347c1124597737fb1379e3",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590c2e1186f77425357b6124",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5af04b6486f774195a3ebb49",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "61bf7b6302b3924be92fa8c3",
+            "count": 5,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "590c346786f77423e50ed342",
+            "count": 1,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5c06779c86f77426e00dd782",
+            "count": 2,
+            "foundInRaid": false
+          },
+          {
+            "itemId": "5d1b392c86f77425243e98fe",
+            "count": 2,
+            "foundInRaid": false
+          }
+        ],
+        "stationLevelRequirements": [
+          {
+            "stationId": "637b39f02e873739ec490215",
+            "level": 5
+          }
+        ],
+        "traderRequirements": []
+      }
+    ]
+  }
+]

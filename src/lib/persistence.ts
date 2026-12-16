@@ -1,5 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { LocationTrackerSettings, OverlaySettings, UserState } from "../types/tarkov";
+import type {
+  LocationTrackerSettings,
+  OverlaySettings,
+  QuestLogSyncSettings,
+  UserState,
+} from "../types/tarkov";
 
 const LOCAL_STORAGE_KEY = "tarkov_quest_map_state_v1";
 
@@ -22,16 +27,40 @@ export const DEFAULT_LOCATION_TRACKER: LocationTrackerSettings = {
   showTrail: true,
 };
 
+export const DEFAULT_QUEST_LOG_SYNC: QuestLogSyncSettings = {
+  enabled: false,
+  logsDir: "",
+  autoAddStarted: true,
+  autoCompleteFinished: true,
+  autoCompletePrereqs: false,
+  gameModeFilter: "all",
+};
+
 export const DEFAULT_USER_STATE: UserState = {
   activeQuestIds: [],
   completedQuestIds: [],
   gameMode: "regular",
   overlays: { ...DEFAULT_OVERLAYS },
   locationTracker: { ...DEFAULT_LOCATION_TRACKER },
+  hideoutLevels: {},
+  questLogSync: { ...DEFAULT_QUEST_LOG_SYNC },
 };
 
 export function isTauriRuntime(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+}
+
+function normalizeHideoutLevels(raw: unknown): Record<string, number> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return {};
+  }
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof v === "number" && Number.isFinite(v) && v > 0) {
+      out[k] = Math.floor(v);
+    }
+  }
+  return out;
 }
 
 function normalizeUserState(raw: Partial<UserState> | null | undefined): UserState {
@@ -40,6 +69,8 @@ function normalizeUserState(raw: Partial<UserState> | null | undefined): UserSta
       ...DEFAULT_USER_STATE,
       overlays: { ...DEFAULT_OVERLAYS },
       locationTracker: { ...DEFAULT_LOCATION_TRACKER },
+      hideoutLevels: {},
+      questLogSync: { ...DEFAULT_QUEST_LOG_SYNC },
     };
   }
   return {
@@ -55,6 +86,11 @@ function normalizeUserState(raw: Partial<UserState> | null | undefined): UserSta
       ...(raw.locationTracker && typeof raw.locationTracker === "object"
         ? raw.locationTracker
         : {}),
+    },
+    hideoutLevels: normalizeHideoutLevels(raw.hideoutLevels),
+    questLogSync: {
+      ...DEFAULT_QUEST_LOG_SYNC,
+      ...(raw.questLogSync && typeof raw.questLogSync === "object" ? raw.questLogSync : {}),
     },
   };
 }
@@ -80,7 +116,12 @@ export async function loadUserState(): Promise<UserState> {
     if (
       normalized.activeQuestIds.length === 0 &&
       normalized.completedQuestIds.length === 0 &&
-      local.activeQuestIds.length > 0
+      Object.keys(normalized.hideoutLevels).length === 0 &&
+      !normalized.questLogSync.logsDir &&
+      (local.activeQuestIds.length > 0 ||
+        local.completedQuestIds.length > 0 ||
+        Object.keys(local.hideoutLevels).length > 0 ||
+        Boolean(local.questLogSync.logsDir))
     ) {
       return local;
     }

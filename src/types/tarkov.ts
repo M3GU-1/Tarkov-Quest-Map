@@ -346,8 +346,33 @@ export interface TarkovTask {
     compareMethod: string;
     value: number;
   }[];
+  otherRequirements?: {
+    id?: string;
+    type: string;
+    traders?: {
+      traderId: string;
+      traderNameEn?: string;
+      traderNameKo?: string;
+    }[];
+    variableId?: string;
+    compareMethod?: string;
+    value?: number;
+  }[];
   neededKeys: NeededKeyEntry[];
   objectives: TaskObjective[];
+  rewards?: {
+    experience?: number;
+    traderStanding?: {
+      traderId: string;
+      traderNameEn?: string;
+      traderNameKo?: string;
+      standing: number;
+    }[];
+    items?: {
+      item: ItemBrief;
+      count: number;
+    }[];
+  };
 }
 
 export interface TraderInfo {
@@ -400,12 +425,108 @@ export interface WatcherStatus {
   latestLocation?: PlayerLocation | null;
 }
 
+export interface HideoutItemRequirement {
+  itemId: string;
+  count: number;
+  foundInRaid: boolean;
+}
+
+export interface HideoutLevelSpec {
+  id: string;
+  level: number;
+  constructionTime: number;
+  descriptionEn: string;
+  descriptionKo: string;
+  itemRequirements: HideoutItemRequirement[];
+  stationLevelRequirements: {
+    stationId: string;
+    level: number;
+  }[];
+  traderRequirements: {
+    traderId: string;
+    traderNameKo: string;
+    level: number;
+  }[];
+}
+
+export interface HideoutStationSpec {
+  id: string;
+  normalizedName: string;
+  areaType?: number | null;
+  nameEn: string;
+  nameKo: string;
+  maxLevel: number;
+  imageLink?: string;
+  localIconPath?: string;
+  levels: HideoutLevelSpec[];
+}
+
+export interface NeededItemMeta {
+  id: string;
+  normalizedName: string;
+  nameEn: string;
+  nameKo: string;
+  shortNameEn: string;
+  shortNameKo: string;
+  iconLink: string;
+  localIconPath: string;
+  wikiLink?: string | null;
+  isCurrency: boolean;
+}
+
+export type QuestLogModeFilter = "all" | "pve" | "pvp";
+
+export interface QuestLogSyncSettings {
+  enabled: boolean;
+  logsDir: string;
+  autoAddStarted: boolean;
+  autoCompleteFinished: boolean;
+  autoCompletePrereqs: boolean;
+  gameModeFilter: QuestLogModeFilter;
+}
+
+export type QuestLogEventKind = "started" | "completed" | "failed";
+
+export interface QuestLogEvent {
+  taskId: string;
+  kind: QuestLogEventKind;
+  dt: number;
+  logTimestamp: string;
+  gameMode: "pvp" | "pve" | "unknown" | string;
+  sourceFile: string;
+  templateId: string;
+}
+
+export interface QuestLogScanResult {
+  resolvedPath: string;
+  sessionsScanned: number;
+  filesScanned: number;
+  totalEvents: number;
+  startedTaskIds: string[];
+  completedTaskIds: string[];
+  failedTaskIds: string[];
+  events: QuestLogEvent[];
+  detectedModes: string[];
+  latestEventAt?: string | null;
+}
+
+export interface QuestLogWatcherStatus {
+  watching: boolean;
+  path: string;
+  resolvedPath: string;
+  filesTracked: number;
+  lastError?: string | null;
+  latestEvent?: QuestLogEvent | null;
+}
+
 export interface UserState {
   activeQuestIds: string[];
   completedQuestIds: string[];
   gameMode: string;
   overlays: OverlaySettings;
   locationTracker: LocationTrackerSettings;
+  hideoutLevels: Record<string, number>;
+  questLogSync: QuestLogSyncSettings;
 }
 
 export interface TarkovDataset {
@@ -417,4 +538,7 @@ export interface TarkovDataset {
   tasksById: Record<string, TarkovTask>;
   traders: TraderInfo[];
   tradersById: Record<string, TraderInfo>;
+  hideoutStations: HideoutStationSpec[];
+  hideoutById: Record<string, HideoutStationSpec>;
+  neededItemsById: Record<string, NeededItemMeta>;
 }

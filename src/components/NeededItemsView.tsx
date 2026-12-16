@@ -1,0 +1,763 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Coins,
+  ExternalLink,
+  Home,
+  Package,
+  Search,
+  Sparkles,
+  X,
+} from "lucide-react";
+import type { HideoutStationSpec, TarkovTask } from "../types/tarkov";
+import {
+  aggregateNeededItems,
+  formatCurrencyCount,
+  type AggregatedNeededItem,
+} from "../lib/neededItems";
+import { matchesKoreanQuery } from "../lib/search";
+
+interface NeededItemsViewProps {
+  tasks: TarkovTask[];
+  hideoutStations: HideoutStationSpec[];
+  neededItemsById: Record<string, import("../types/tarkov").NeededItemMeta>;
+  completedQuestIds: string[];
+  hideoutLevels: Record<string, number>;
+  onCompleteQuest: (taskId: string) => void;
+  onSetHideoutLevel: (stationId: string, level: number) => void;
+  onOpenProgressView: (tab: "quests" | "hideout") => void;
+  onOpenQuestDetail: (taskId: string) => void;
+}
+
+type SourceFilter = "all" | "questGive" | "questPlant" | "hideout";
+type SortMode = "totalDesc" | "firDesc" | "questDesc" | "hideoutDesc" | "nameAsc";
+
+function ItemImage({
+  localPath,
+  remoteUrl,
+  alt,
+  size = 52,
+}: {
+  localPath?: string;
+  remoteUrl?: string;
+  alt: string;
+  size?: number;
+}) {
+  const resolveInitial = () =>
+    localPath
+      ? localPath.startsWith("/")
+        ? localPath
+        : `/${localPath}`
+      : remoteUrl || "";
+  const [src, setSrc] = useState(resolveInitial);
+
+  useEffect(() => {
+    setSrc(resolveInitial());
+  }, [localPath, remoteUrl]);
+
+  if (!src) {
+    return <Package size={Math.round(size * 0.5)} color="var(--text-2)" />;
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      width={size}
+      height={size}
+      loading="lazy"
+      onError={() => {
+        if (remoteUrl && src !== remoteUrl) {
+          setSrc(remoteUrl);
+        }
+      }}
+    />
+  );
+}
+
+export function NeededItemsView({
+  tasks,
+  hideoutStations,
+  neededItemsById,
+  completedQuestIds,
+  hideoutLevels,
+  onCompleteQuest,
+  onSetHideoutLevel,
+  onOpenProgressView,
+  onOpenQuestDetail,
+}: NeededItemsViewProps) {
+  const [query, setQuery] = useState("");
+  const [sourceFilter, setSourceFilter] = useState<SourceFilter>("all");
+  const [firOnly, setFirOnly] = useState(false);
+  const [kappaOnly, setKappaOnly] = useState(false);
+  const [includePlantAndMark, setIncludePlantAndMark] = useState(true);
+  const [includeOptional, setIncludeOptional] = useState(false);
+  const [sortMode, setSortMode] = useState<SortMode>("totalDesc");
+  const [choicesOpen, setChoicesOpen] = useState(false);
+  const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
+
+  const completedSet = useMemo(() => new Set(completedQuestIds), [completedQuestIds]);
+
+  const aggregation = useMemo(
+    () =>
+      aggregateNeededItems({
+        tasks,
+        hideoutStations,
+        neededItemsById,
+        completedQuestIds: completedSet,
+        hideoutLevels,
+        options: {
+          kappaOnly,
+          includePlantAndMark,
+          includeOptional,
+        },
+      }),
+    [
+      tasks,
+      hideoutStations,
+      neededItemsById,
+      completedSet,
+      hideoutLevels,
+      kappaOnly,
+      includePlantAndMark,
+      includeOptional,
+    ],
+  );
+
+  const getFilteredCounts = (entry: AggregatedNeededItem) => {
+    if (sourceFilter === "questGive") {
+      return { total: entry.questGiveCount, fir: entry.questGiveFirCount };
+    }
+    if (sourceFilter === "questPlant") {
+      return { total: entry.questPlantCount, fir: entry.questPlantFirCount };
+    }
+    if (sourceFilter === "hideout") {
+      return { total: entry.hideoutCount, fir: entry.hideoutFirCount };
+    }
+    return { total: entry.totalCount, fir: entry.totalFirCount };
+  };
+
+  const filteredItems = useMemo(() => {
+    const out: AggregatedNeededItem[] = [];
+    for (const entry of aggregation.items) {
+      const counts = getFilteredCounts(entry);
+      if (counts.total <= 0) continue;
+      if (firOnly && counts.fir <= 0) continue;
+      if (
+        query.trim() &&
+        !matchesKoreanQuery(query, [
+          entry.item.nameKo,
+          entry.item.nameEn,
+          entry.item.shortNameKo,
+          entry.item.shortNameEn,
+        ])
+      ) {
+        continue;
+      }
+      out.push(entry);
+    }
+
+    out.sort((a, b) => {
+      const ca = getFilteredCounts(a);
+      const cb = getFilteredCounts(b);
+      if (sortMode === "firDesc") {
+        return cb.fir - ca.fir || cb.total - ca.total || a.item.nameKo.localeCompare(b.item.nameKo);
+      }
+      if (sortMode === "questDesc") {
+        const qa = a.questGiveCount + a.questPlantCount;
+        const qb = b.questGiveCount + b.questPlantCount;
+        return qb - qa || cb.total - ca.total || a.item.nameKo.localeCompare(b.item.nameKo);
+      }
+      if (sortMode === "hideoutDesc") {
+        return (
+          b.hideoutCount - a.hideoutCount ||
+          cb.total - ca.total ||
+          a.item.nameKo.localeCompare(b.item.nameKo)
+        );
+      }
+      if (sortMode === "nameAsc") {
+        return a.item.nameKo.localeCompare(b.item.nameKo);
+      }
+      return cb.total - ca.total || cb.fir - ca.fir || a.item.nameKo.localeCompare(b.item.nameKo);
+    });
+
+    return out;
+  }, [aggregation.items, sourceFilter, firOnly, query, sortMode]);
+
+  const filteredChoices = useMemo(() => {
+    if (sourceFilter === "hideout") return [];
+    return aggregation.choiceObjectives.filter((c) => {
+      if (sourceFilter === "questGive" && c.kind !== "give") return false;
+      if (sourceFilter === "questPlant" && c.kind !== "plant") return false;
+      if (firOnly && !c.foundInRaid) return false;
+      if (
+        query.trim() &&
+        !matchesKoreanQuery(query, [
+          c.taskNameKo,
+          c.taskNameEn,
+          c.descriptionKo,
+          ...c.sampleItems.map((i) => i.nameKo),
+          ...c.sampleItems.map((i) => i.nameEn),
+        ])
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [aggregation.choiceObjectives, sourceFilter, firOnly, query]);
+
+  const selectedEntry = useMemo(() => {
+    if (!selectedItemId) return null;
+    return (
+      aggregation.items.find((x) => x.item.id === selectedItemId) ??
+      aggregation.currencies.find((x) => x.item.id === selectedItemId) ??
+      null
+    );
+  }, [selectedItemId, aggregation.items, aggregation.currencies]);
+
+  const { stats } = aggregation;
+  const completedQuestsCount = stats.totalQuests - stats.remainingQuests;
+  const completedHideoutCount = stats.totalHideoutLevels - stats.remainingHideoutLevels;
+
+  return (
+    <main className="selector-page needed-page">
+      <div className="selector-inner">
+        {/* KPI Summary Strip */}
+        <section className="kpi-strip" aria-label="남은 목표 및 필요 아이템 요약">
+          <button
+            type="button"
+            className="kpi-card clickable"
+            onClick={() => onOpenProgressView("quests")}
+            title="클릭하여 퀘스트 완료 기록 관리"
+          >
+            <div className="kpi-label">남은 퀘스트</div>
+            <div className="kpi-value">
+              {stats.remainingQuests}
+              <small> / {stats.totalQuests}</small>
+            </div>
+            <div className="kpi-sub">완료 {completedQuestsCount}개 제외됨</div>
+          </button>
+
+          <button
+            type="button"
+            className="kpi-card clickable"
+            onClick={() => onOpenProgressView("hideout")}
+            title="클릭하여 하이드아웃 시설 레벨 관리"
+          >
+            <div className="kpi-label">남은 하이드아웃</div>
+            <div className="kpi-value">
+              {stats.remainingHideoutLevels}
+              <small> / {stats.totalHideoutLevels}</small>
+            </div>
+            <div className="kpi-sub">건설 완료 {completedHideoutCount}단계 제외됨</div>
+          </button>
+
+          <div className="kpi-card">
+            <div className="kpi-label">남은 필요 아이템</div>
+            <div className="kpi-value" style={{ color: "var(--accent-bright)" }}>
+              {stats.uniqueItemCount}
+              <small>종</small>
+            </div>
+            <div className="kpi-sub">
+              총 수량 {stats.totalItemUnits.toLocaleString("ko-KR")}개 (화폐 제외)
+            </div>
+          </div>
+
+          <div className="kpi-card">
+            <div className="kpi-label">인레이드(FIR) 필수</div>
+            <div className="kpi-value" style={{ color: "var(--pmc)" }}>
+              {stats.totalFirUnits.toLocaleString("ko-KR")}
+              <small>개</small>
+            </div>
+            <div className="kpi-sub">카드 클릭 시 사용처 확인 · 1클릭 완료</div>
+          </div>
+        </section>
+
+        {/* Currency Summary Strip */}
+        {aggregation.currencies.length > 0 && (
+          <section className="currency-strip" aria-label="필요 화폐 요약">
+            <span className="currency-strip-title">
+              <Coins size={14} color="var(--accent-bright)" />
+              <span>필요 화폐 합계</span>
+            </span>
+            <div className="currency-chips">
+              {aggregation.currencies.map((cur) => (
+                <button
+                  key={cur.item.id}
+                  type="button"
+                  className="currency-chip"
+                  onClick={() => setSelectedItemId(cur.item.id)}
+                  title={`${cur.item.nameKo} 상세 사용처 보기`}
+                >
+                  <ItemImage
+                    localPath={cur.item.localIconPath}
+                    remoteUrl={cur.item.iconLink}
+                    alt={cur.item.nameKo}
+                    size={22}
+                  />
+                  <strong>{formatCurrencyCount(cur.totalCount, cur.item.id)}</strong>
+                  <span className="currency-chip-sub">
+                    ({cur.item.shortNameKo})
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Filter / Search / Sort Toolbar */}
+        <section className="needed-toolbar">
+          <div className="needed-toolbar-top">
+            <div className="search-input-wrap" style={{ flex: 1, minWidth: 240 }}>
+              <Search size={16} color="var(--text-2)" />
+              <input
+                type="text"
+                className="search-input"
+                aria-label="필요 아이템 검색"
+                placeholder="아이템명 검색 (한글 / 영문 / 초성, 예: 살레와, GPU, ㄱㅂ)..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+              {query && (
+                <button
+                  type="button"
+                  className="icon-btn-sm"
+                  onClick={() => setQuery("")}
+                  aria-label="검색어 지우기"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+
+            <select
+              className="trader-select"
+              aria-label="아이템 정렬"
+              value={sortMode}
+              onChange={(e) => setSortMode(e.target.value as SortMode)}
+            >
+              <option value="totalDesc">총 수량순</option>
+              <option value="firDesc">인레이드(FIR) 수량순</option>
+              <option value="questDesc">퀘스트 수량순</option>
+              <option value="hideoutDesc">하이드아웃 수량순</option>
+              <option value="nameAsc">이름순</option>
+            </select>
+          </div>
+
+          <div className="needed-toolbar-bottom">
+            <div className="filter-pill-group" role="group" aria-label="출처 필터">
+              {(
+                [
+                  ["all", "전체"],
+                  ["questGive", "퀘스트 제출"],
+                  ["questPlant", "퀘스트 설치/마커"],
+                  ["hideout", "하이드아웃"],
+                ] as [SourceFilter, string][]
+              ).map(([val, label]) => (
+                <button
+                  key={val}
+                  type="button"
+                  className={`toggle-pill ${sourceFilter === val ? "active" : ""}`}
+                  onClick={() => setSourceFilter(val)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <div className="needed-toggles-row">
+              <label className="inline-check-pill">
+                <input
+                  type="checkbox"
+                  checked={firOnly}
+                  onChange={(e) => setFirOnly(e.target.checked)}
+                />
+                <span>인레이드(FIR)만</span>
+              </label>
+
+              <label className="inline-check-pill">
+                <input
+                  type="checkbox"
+                  checked={kappaOnly}
+                  onChange={(e) => setKappaOnly(e.target.checked)}
+                />
+                <span>카파 필수만</span>
+              </label>
+
+              <label className="inline-check-pill">
+                <input
+                  type="checkbox"
+                  checked={includePlantAndMark}
+                  onChange={(e) => setIncludePlantAndMark(e.target.checked)}
+                />
+                <span>설치·마커 포함</span>
+              </label>
+
+              <label className="inline-check-pill">
+                <input
+                  type="checkbox"
+                  checked={includeOptional}
+                  onChange={(e) => setIncludeOptional(e.target.checked)}
+                />
+                <span>선택 목표 포함</span>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        {/* Filtered Results Header */}
+        <div className="section-bar" style={{ marginTop: 14 }}>
+          <div className="section-bar-left">
+            <span>
+              표시 중 <strong>{filteredItems.length}종</strong> (총{" "}
+              {filteredItems
+                .reduce((acc, it) => acc + getFilteredCounts(it).total, 0)
+                .toLocaleString("ko-KR")}
+              개)
+            </span>
+          </div>
+          <div style={{ fontSize: 12, color: "var(--text-1)" }}>
+            완료한 퀘스트 · 건설 완료한 하이드아웃 재료는 자동 제외됩니다
+          </div>
+        </div>
+
+        {/* Item Cards Grid */}
+        {filteredItems.length === 0 ? (
+          <div className="empty-state-box">
+            <Sparkles size={24} color="var(--pmc)" />
+            <strong>조건에 맞는 남은 필요 아이템이 없습니다</strong>
+            <span style={{ fontSize: 12, color: "var(--text-1)" }}>
+              검색어나 필터를 완화하거나 진행도 탭에서 퀘스트/하이드아웃 상태를 조정하세요.
+            </span>
+          </div>
+        ) : (
+          <section className="needed-items-grid" aria-label="필요 아이템 목록">
+            {filteredItems.map((entry) => {
+              const counts = getFilteredCounts(entry);
+              return (
+                <button
+                  key={entry.item.id}
+                  type="button"
+                  className="item-card"
+                  onClick={() => setSelectedItemId(entry.item.id)}
+                  title={`${entry.item.nameKo} (${entry.item.nameEn}) — 클릭하여 필요 퀘스트·은신처 보기`}
+                >
+                  <div className="item-card-top">
+                    <div className="item-thumb-box">
+                      <ItemImage
+                        localPath={entry.item.localIconPath}
+                        remoteUrl={entry.item.iconLink}
+                        alt={entry.item.nameKo}
+                        size={54}
+                      />
+                      {counts.fir > 0 && (
+                        <span className="fir-corner-badge" title="Found in Raid 필수 수량">
+                          FIR {counts.fir}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="item-qty-block">
+                      <div className="item-total-qty">×{counts.total.toLocaleString("ko-KR")}</div>
+                      {counts.fir > 0 && (
+                        <div className="item-fir-sub">
+                          <Check size={10} /> FIR ×{counts.fir.toLocaleString("ko-KR")}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="item-card-names">
+                    <div className="item-name-ko">{entry.item.nameKo}</div>
+                    {entry.item.nameKo !== entry.item.nameEn && (
+                      <div className="item-name-en">{entry.item.nameEn}</div>
+                    )}
+                  </div>
+
+                  <div className="item-source-pills">
+                    {entry.questGiveCount > 0 && (
+                      <span className="source-pill quest-give">
+                        제출 ×{entry.questGiveCount}
+                      </span>
+                    )}
+                    {entry.questPlantCount > 0 && (
+                      <span className="source-pill quest-plant">
+                        설치 ×{entry.questPlantCount}
+                      </span>
+                    )}
+                    {entry.hideoutCount > 0 && (
+                      <span className="source-pill hideout">
+                        은신처 ×{entry.hideoutCount}
+                      </span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </section>
+        )}
+
+        {/* Multi-choice / Category Hand-in Objectives (kept separate so items aren't inflated) */}
+        {filteredChoices.length > 0 && (
+          <section className="choice-section">
+            <button
+              type="button"
+              className="choice-collapse-header"
+              onClick={() => setChoicesOpen((v) => !v)}
+            >
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                {choicesOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                <strong>범주 · 선택 제출 퀘스트 항목 ({filteredChoices.length}건)</strong>
+                <span style={{ fontSize: 11.5, color: "var(--text-1)", fontWeight: 500 }}>
+                  여러 후보 중 골라서 제출하는 목표 (위 개별 아이템 수량 중복 합산 제외)
+                </span>
+              </span>
+            </button>
+
+            {choicesOpen && (
+              <div className="choice-list">
+                {filteredChoices.map((ch) => (
+                  <div key={ch.id} className="choice-row">
+                    <div className="choice-thumbs">
+                      {ch.sampleItems.map((si) => (
+                        <span key={si.id} className="choice-mini-thumb" title={si.nameKo}>
+                          <ItemImage
+                            localPath={si.localIconPath}
+                            remoteUrl={si.iconLink}
+                            alt={si.nameKo}
+                            size={26}
+                          />
+                        </span>
+                      ))}
+                      {ch.optionCount > ch.sampleItems.length && (
+                        <span className="choice-more-cnt">
+                          +{ch.optionCount - ch.sampleItems.length}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="choice-info">
+                      <div className="choice-title">
+                        <button
+                          type="button"
+                          className="quest-name-link"
+                          onClick={() => onOpenQuestDetail(ch.taskId)}
+                          title="클릭하여 퀘스트 세부 내용 보기"
+                        >
+                          {ch.taskNameKo}
+                        </button>
+                        <span className="choice-trader">{ch.traderNameKo}</span>
+                        {ch.foundInRaid && <span className="fir-tag-sm">FIR</span>}
+                        <span className="qty-tag-sm">×{ch.count}</span>
+                      </div>
+                      <div className="choice-desc">{ch.descriptionKo}</div>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="text-btn complete-action"
+                      onClick={() => onCompleteQuest(ch.taskId)}
+                      title="이 퀘스트 완료 처리"
+                    >
+                      <CheckCircle2 size={13} />
+                      <span>완료</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+      </div>
+
+      {/* Item Breakdown Modal */}
+      {selectedEntry && (
+        <div
+          className="modal-backdrop"
+          onClick={() => setSelectedItemId(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={selectedEntry.item.nameKo}
+        >
+          <div
+            className="modal-panel item-breakdown-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="breakdown-header">
+              <div className="breakdown-title-wrap">
+                <div className="item-thumb-box" style={{ width: 62, height: 62 }}>
+                  <ItemImage
+                    localPath={selectedEntry.item.localIconPath}
+                    remoteUrl={selectedEntry.item.iconLink}
+                    alt={selectedEntry.item.nameKo}
+                    size={54}
+                  />
+                </div>
+                <div>
+                  <h2 style={{ margin: 0, fontSize: 17 }}>{selectedEntry.item.nameKo}</h2>
+                  {selectedEntry.item.nameKo !== selectedEntry.item.nameEn && (
+                    <div style={{ fontSize: 12, color: "var(--text-1)", marginTop: 2 }}>
+                      {selectedEntry.item.nameEn}
+                    </div>
+                  )}
+                  <div className="breakdown-badges">
+                    <span className="qty-tag-sm">
+                      전체{" "}
+                      {selectedEntry.item.isCurrency
+                        ? formatCurrencyCount(selectedEntry.totalCount, selectedEntry.item.id)
+                        : `×${selectedEntry.totalCount.toLocaleString("ko-KR")}`}
+                    </span>
+                    {selectedEntry.totalFirCount > 0 && (
+                      <span className="fir-tag-sm">FIR ×{selectedEntry.totalFirCount}</span>
+                    )}
+                    {selectedEntry.item.wikiLink && (
+                      <a
+                        href={selectedEntry.item.wikiLink}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{
+                          fontSize: 11.5,
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 4,
+                        }}
+                      >
+                        Wiki <ExternalLink size={11} />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="icon-btn-sm"
+                onClick={() => setSelectedItemId(null)}
+                aria-label="상세 닫기"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="breakdown-body">
+              {selectedEntry.questBreakdown.length > 0 && (
+                <div className="breakdown-section">
+                  <div className="breakdown-section-title">
+                    <Package size={14} color="var(--accent-bright)" />
+                    <span>퀘스트 필요 내역 ({selectedEntry.questBreakdown.length}건)</span>
+                  </div>
+                  <div className="breakdown-list">
+                    {selectedEntry.questBreakdown.map((qb) => (
+                      <div key={`${qb.taskId}:${qb.objectiveId}`} className="breakdown-row">
+                        <div className="breakdown-row-main">
+                          <div className="breakdown-row-head">
+                            <button
+                              type="button"
+                              className="quest-name-link"
+                              onClick={() => onOpenQuestDetail(qb.taskId)}
+                              title="클릭하여 퀘스트 세부 내용 보기"
+                            >
+                              {qb.taskNameKo}
+                            </button>
+                            <span className="breakdown-sub-chip">{qb.traderNameKo}</span>
+                            <span
+                              className={`source-pill ${
+                                qb.kind === "give" ? "quest-give" : "quest-plant"
+                              }`}
+                            >
+                              {qb.kind === "give"
+                                ? "제출"
+                                : qb.kind === "mark"
+                                  ? "마커"
+                                  : "설치"}
+                            </span>
+                            {qb.foundInRaid && <span className="fir-tag-sm">FIR</span>}
+                            {qb.optional && (
+                              <span className="breakdown-sub-chip">선택</span>
+                            )}
+                          </div>
+                          <div className="breakdown-row-desc">{qb.descriptionKo}</div>
+                        </div>
+
+                        <div className="breakdown-row-right">
+                          <strong style={{ fontSize: 13 }}>
+                            {selectedEntry.item.isCurrency
+                              ? formatCurrencyCount(qb.count, selectedEntry.item.id)
+                              : `×${qb.count}`}
+                          </strong>
+                          <button
+                            type="button"
+                            className="text-btn complete-action"
+                            onClick={() => onCompleteQuest(qb.taskId)}
+                            title="이 퀘스트를 완료 목록에 기록"
+                          >
+                            <CheckCircle2 size={12} />
+                            <span>완료</span>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {selectedEntry.hideoutBreakdown.length > 0 && (
+                <div className="breakdown-section">
+                  <div className="breakdown-section-title">
+                    <Home size={14} color="var(--shared)" />
+                    <span>하이드아웃 필요 내역 ({selectedEntry.hideoutBreakdown.length}건)</span>
+                  </div>
+                  <div className="breakdown-list">
+                    {selectedEntry.hideoutBreakdown.map((hb) => (
+                      <div key={`${hb.stationId}:${hb.level}`} className="breakdown-row">
+                        <div className="breakdown-row-main" style={{ display: "flex", alignItems: "center", gap: 9 }}>
+                          <ItemImage
+                            localPath={hb.stationLocalIconPath}
+                            remoteUrl={hb.stationImageLink}
+                            alt={hb.stationNameKo}
+                            size={28}
+                          />
+                          <div>
+                            <div className="breakdown-row-head">
+                              <strong>
+                                {hb.stationNameKo} Lv.{hb.level}
+                              </strong>
+                              {hb.foundInRaid && <span className="fir-tag-sm">FIR</span>}
+                            </div>
+                            {hb.stationNameKo !== hb.stationNameEn && (
+                              <div className="breakdown-row-desc">{hb.stationNameEn}</div>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="breakdown-row-right">
+                          <strong style={{ fontSize: 13 }}>
+                            {selectedEntry.item.isCurrency
+                              ? formatCurrencyCount(hb.count, selectedEntry.item.id)
+                              : `×${hb.count}`}
+                          </strong>
+                          <button
+                            type="button"
+                            className="text-btn complete-action"
+                            onClick={() => onSetHideoutLevel(hb.stationId, hb.level)}
+                            title={`${hb.stationNameKo} Lv.${hb.level} 건설 완료로 기록`}
+                          >
+                            <Check size={12} />
+                            <span>Lv.{hb.level} 완료</span>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}

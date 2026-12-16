@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import {
   Check,
   CheckCircle2,
+  Crosshair,
   ExternalLink,
   Eye,
   EyeOff,
@@ -35,8 +36,10 @@ interface MapSidebarProps {
   focusedTaskId: string | null;
   interiorSpec: MapInteriorSpec | undefined;
   onToggleQuest: (taskId: string) => void;
+  onCompleteQuest: (taskId: string) => void;
   onToggleTaskVisibility: (taskId: string) => void;
   onFocusLocation: (req: Omit<FocusRequest, "nonce">) => void;
+  onOpenQuestDetail?: (taskId: string) => void;
 }
 
 export function MapSidebar({
@@ -49,8 +52,10 @@ export function MapSidebar({
   focusedTaskId,
   interiorSpec,
   onToggleQuest,
+  onCompleteQuest,
   onToggleTaskVisibility,
   onFocusLocation,
+  onOpenQuestDetail,
 }: MapSidebarProps) {
   const [tab, setTab] = useState<"active" | "add">("active");
   const [addQuery, setAddQuery] = useState("");
@@ -133,7 +138,21 @@ export function MapSidebar({
               }
             }}
           >
-            <h4>{task.nameKo}</h4>
+            {onOpenQuestDetail ? (
+              <button
+                type="button"
+                className="quest-name-link sidebar-quest-title-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenQuestDetail(task.id);
+                }}
+                title="클릭하여 퀘스트 세부 내용 보기"
+              >
+                {task.nameKo}
+              </button>
+            ) : (
+              <h4>{task.nameKo}</h4>
+            )}
             <div className="en">
               {task.traderNameKo}
               {task.nameKo !== task.nameEn ? ` · ${task.nameEn}` : ""}
@@ -141,6 +160,23 @@ export function MapSidebar({
           </div>
 
           <div className="quest-card-actions">
+            {firstCoord && (
+              <button
+                type="button"
+                className="icon-btn-sm"
+                onClick={() =>
+                  onFocusLocation({
+                    taskId: task.id,
+                    floor: firstCoord.floor?.[0],
+                    projected: firstCoord.projected,
+                    label: task.nameKo,
+                  })
+                }
+                title="지도에서 첫 위치로 이동"
+              >
+                <Crosshair size={13} />
+              </button>
+            )}
             <button
               type="button"
               className="icon-btn-sm"
@@ -152,10 +188,18 @@ export function MapSidebar({
             <button
               type="button"
               className="icon-btn-sm done"
-              onClick={() => onToggleQuest(task.id)}
-              title="완료 / 활성 목록에서 제거"
+              onClick={() => onCompleteQuest(task.id)}
+              title="퀘스트 완료 기록 (필요 아이템에서 제외)"
             >
               <CheckCircle2 size={14} />
+            </button>
+            <button
+              type="button"
+              className="icon-btn-sm"
+              onClick={() => onToggleQuest(task.id)}
+              title="활성 목록에서만 제거"
+            >
+              <X size={13} />
             </button>
           </div>
         </div>

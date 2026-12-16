@@ -6,6 +6,10 @@ import type {
   LocationTrackerSettings,
   OverlaySettings,
   PlayerLocation,
+  QuestLogEvent,
+  QuestLogScanResult,
+  QuestLogSyncSettings,
+  QuestLogWatcherStatus,
   TarkovDataset,
   TarkovTask,
   UserState,
@@ -19,13 +23,22 @@ import {
   saveUserState,
 } from "./lib/persistence";
 import { parseTarkovScreenshotFilename } from "./lib/screenshotParser";
-import { TopNav } from "./components/TopNav";
+import {
+  parseUploadedLogFiles,
+  summarizeScanAgainstDataset,
+} from "./lib/questLogParser";
+import { aggregateNeededItems, collectPrerequisiteChainIds } from "./lib/neededItems";
+import { organizeQuests } from "./lib/questOrganization";
+import { TopNav, type AppView } from "./components/TopNav";
 import { ActiveQuestBar } from "./components/ActiveQuestBar";
 import { MapSelectorGrid } from "./components/MapSelectorGrid";
 import { MapSidebar, type FocusRequest } from "./components/MapSidebar";
 import { MapViewer } from "./components/MapViewer";
 import { InteriorCutawayModal } from "./components/InteriorCutawayModal";
 import { SettingsModal } from "./components/SettingsModal";
+import { NeededItemsView } from "./components/NeededItemsView";
+import { ProgressView } from "./components/ProgressView";
+import { QuestDetailModal } from "./components/QuestDetailModal";
 
 interface BrowserFileEntry {
   kind: string;
@@ -44,9 +57,12 @@ export default function App() {
   const [userState, setUserState] = useState<UserState>(DEFAULT_USER_STATE);
   const [stateLoaded, setStateLoaded] = useState(false);
 
+  const [activeView, setActiveView] = useState<AppView>("maps");
+  const [progressInitialTab, setProgressInitialTab] = useState<"quests" | "hideout">("quests");
   const [selectedMapKey, setSelectedMapKey] = useState<string | null>(null);
   const [questDrawerOpen, setQuestDrawerOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<"location" | "questLogs" | "overlays">("location");
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [hiddenTaskIds, setHiddenTaskIds] = useState<Set<string>>(() => new Set());
   const [focusedTaskId, setFocusedTaskId] = useState<string | null>(null);
@@ -55,6 +71,7 @@ export default function App() {
     open: boolean;
     refId?: string;
   }>({ open: false });
+  const [questDetailHistory, setQuestDetailHistory] = useState<string[]>([]);
 
   const [playerLocation, setPlayerLocation] = useState<PlayerLocation | null>(null);
   const [playerTrail, setPlayerTrail] = useState<PlayerLocation[]>([]);
@@ -62,6 +79,14 @@ export default function App() {
   const [watcherStatus, setWatcherStatus] = useState<WatcherStatus | null>(null);
   const [watcherError, setWatcherError] = useState<string | null>(null);
   const [browserDirName, setBrowserDirName] = useState<string | null>(null);
+
+  const [questLogWatcherStatus, setQuestLogWatcherStatus] =
+    useState<QuestLogWatcherStatus | null>(null);
+  const [questLogWatcherError, setQuestLogWatcherError] = useState<string | null>(null);
+  const [recentQuestLogEvents, setRecentQuestLogEvents] = useState<QuestLogEvent[]>([]);
+  const [lastQuestScanSummary, setLastQuestScanSummary] = useState<QuestLogScanResult | null>(
+    null,
+  );
 
   const focusNonceRef = useRef(0);
   const browserDirHandleRef = useRef<BrowserDirectoryHandle | null>(null);
@@ -118,6 +143,86 @@ export default function App() {
     setFocusedTaskId(null);
   }, []);
 
+  const handleCompleteQuest = useCallback((taskId: string) => {
+    setUserState((prev) => {
+      const completed = prev.completedQuestIds.includes(taskId)
+        ? prev.completedQuestIds
+        : [...prev.completedQuestIds, taskId];
+      const active = prev.activeQuestIds.filter((id) => id !== taskId);
+      return { ...prev, completedQuestIds: completed, activeQuestIds: active };
+    });
+    setFocusedTaskId((prev) => (prev === taskId ? null : prev));
+  }, []);
+
+  const handleToggleCompletedQuest = useCallback((taskId: string) => {
+    setUserState((prev) => {
+      const exists = prev.completedQuestIds.includes(taskId);
+      const nextCompleted = exists
+        ? prev.completedQuestIds.filter((id) => id !== taskId)
+        : [...prev.completedQuestIds, taskId];
+      const nextActive = exists
+        ? prev.activeQuestIds
+        : prev.activeQuestIds.filter((id) => id !== taskId);
+      return {
+        ...prev,
+        completedQuestIds: nextCompleted,
+        activeQuestIds: nextActive,
+      };
+    });
+  }, []);
+
+  const handleCompleteQuestWithPrereqs = useCallback(
+    (taskId: string) => {
+      if (!dataset) return;
+      const chain = collectPrerequisiteChainIds(taskId, dataset.tasksById);
+      const chainSet = new Set(chain);
+      setUserState((prev) => {
+        const compSet = new Set(prev.completedQuestIds);
+        for (const id of chain) compSet.add(id);
+        return {
+          ...prev,
+          completedQuestIds: Array.from(compSet),
+          activeQuestIds: prev.activeQuestIds.filter((id) => !chainSet.has(id)),
+        };
+      });
+    },
+    [dataset],
+  );
+
+  const handleCompleteQuestIds = useCallback((taskIds: string[]) => {
+    if (taskIds.length === 0) return;
+    const idSet = new Set(taskIds);
+    setUserState((prev) => {
+      const compSet = new Set(prev.completedQuestIds);
+      for (const id of taskIds) compSet.add(id);
+      return {
+        ...prev,
+        completedQuestIds: Array.from(compSet),
+        activeQuestIds: prev.activeQuestIds.filter((id) => !idSet.has(id)),
+      };
+    });
+  }, []);
+
+  const handleResetCompletedQuests = useCallback(() => {
+    setUserState((prev) => ({ ...prev, completedQuestIds: [] }));
+  }, []);
+
+  const handleSetHideoutLevel = useCallback((stationId: string, level: number) => {
+    setUserState((prev) => {
+      const next = { ...prev.hideoutLevels };
+      if (level <= 0) {
+        delete next[stationId];
+      } else {
+        next[stationId] = Math.floor(level);
+      }
+      return { ...prev, hideoutLevels: next };
+    });
+  }, []);
+
+  const handleResetHideoutLevels = useCallback(() => {
+    setUserState((prev) => ({ ...prev, hideoutLevels: {} }));
+  }, []);
+
   const handleUpdateOverlays = useCallback((overlays: OverlaySettings) => {
     setUserState((prev) => ({ ...prev, overlays }));
   }, []);
@@ -128,6 +233,10 @@ export default function App() {
     },
     [],
   );
+
+  const handleUpdateQuestLogSync = useCallback((questLogSync: QuestLogSyncSettings) => {
+    setUserState((prev) => ({ ...prev, questLogSync }));
+  }, []);
 
   const handleIncomingPlayerLocation = useCallback((loc: PlayerLocation) => {
     setPlayerLocation(loc);
@@ -182,6 +291,190 @@ export default function App() {
       }
     },
     [userState.locationTracker.screenshotDir, handleIncomingPlayerLocation],
+  );
+
+  const handleFillDefaultQuestLogsDir = useCallback(async (): Promise<string | null> => {
+    if (!isTauriRuntime()) return null;
+    try {
+      const def = await invoke<string>("get_default_eft_logs_dir");
+      return def || null;
+    } catch (err) {
+      setQuestLogWatcherError(err instanceof Error ? err.message : String(err));
+      return null;
+    }
+  }, []);
+
+  const handleScanQuestLogs = useCallback(
+    async (overridePath?: string): Promise<QuestLogScanResult | null> => {
+      const targetPath = (overridePath ?? userState.questLogSync.logsDir).trim();
+      if (!isTauriRuntime()) return null;
+      try {
+        setQuestLogWatcherError(null);
+        const res = await invoke<QuestLogScanResult>("scan_quest_logs", {
+          path: targetPath,
+          gameModeFilter: userState.questLogSync.gameModeFilter,
+        });
+        setLastQuestScanSummary(res);
+        return res;
+      } catch (err) {
+        setQuestLogWatcherError(err instanceof Error ? err.message : String(err));
+        return null;
+      }
+    },
+    [userState.questLogSync.logsDir, userState.questLogSync.gameModeFilter],
+  );
+
+  const handleParseUploadedQuestLogs = useCallback(
+    async (files: File[]): Promise<QuestLogScanResult | null> => {
+      if (files.length === 0) return null;
+      try {
+        setQuestLogWatcherError(null);
+        const res = await parseUploadedLogFiles(files, userState.questLogSync.gameModeFilter);
+        setLastQuestScanSummary(res);
+        return res;
+      } catch (err) {
+        setQuestLogWatcherError(err instanceof Error ? err.message : String(err));
+        return null;
+      }
+    },
+    [userState.questLogSync.gameModeFilter],
+  );
+
+  const handleApplyQuestLogScan = useCallback(
+    (
+      scan: QuestLogScanResult,
+      applyMode: "merge" | "replace",
+    ): {
+      addedActive: number;
+      addedCompleted: number;
+      totalCompleted: number;
+      totalActive: number;
+    } => {
+      if (!dataset) {
+        return { addedActive: 0, addedCompleted: 0, totalCompleted: 0, totalActive: 0 };
+      }
+      const summary = summarizeScanAgainstDataset(scan, dataset.tasksById);
+      const { autoAddStarted, autoCompleteFinished, autoCompletePrereqs } =
+        userState.questLogSync;
+
+      let completedList =
+        autoCompleteFinished || applyMode === "replace" ? [...summary.knownCompletedIds] : [];
+      if (autoCompletePrereqs && completedList.length > 0) {
+        const expanded = new Set<string>(completedList);
+        for (const tid of completedList) {
+          for (const pid of collectPrerequisiteChainIds(tid, dataset.tasksById)) {
+            expanded.add(pid);
+          }
+        }
+        completedList = Array.from(expanded);
+      }
+
+      const prevCompletedSet = new Set(userState.completedQuestIds);
+      const prevActiveSet = new Set(userState.activeQuestIds);
+
+      let nextCompletedIds: string[];
+      let nextActiveIds: string[];
+
+      if (applyMode === "replace") {
+        const nextCompSet = new Set(completedList);
+        nextCompletedIds = completedList;
+        nextActiveIds = summary.knownActiveIds.filter((id) => !nextCompSet.has(id));
+      } else {
+        const nextCompSet = new Set(prevCompletedSet);
+        for (const id of completedList) nextCompSet.add(id);
+        nextCompletedIds = Array.from(nextCompSet);
+
+        const nextActSet = new Set(
+          userState.activeQuestIds.filter((id) => !nextCompSet.has(id)),
+        );
+        if (autoAddStarted) {
+          for (const id of summary.knownActiveIds) {
+            if (!nextCompSet.has(id)) nextActSet.add(id);
+          }
+        }
+        nextActiveIds = Array.from(nextActSet);
+      }
+
+      const addedCompleted = nextCompletedIds.filter((id) => !prevCompletedSet.has(id)).length;
+      const addedActive = nextActiveIds.filter((id) => !prevActiveSet.has(id)).length;
+
+      setUserState((prev) => ({
+        ...prev,
+        completedQuestIds: nextCompletedIds,
+        activeQuestIds: nextActiveIds,
+      }));
+
+      setRecentQuestLogEvents([...summary.knownEvents].reverse().slice(0, 20));
+
+      return {
+        addedActive,
+        addedCompleted,
+        totalCompleted: nextCompletedIds.length,
+        totalActive: nextActiveIds.length,
+      };
+    },
+    [
+      dataset,
+      userState.questLogSync,
+      userState.completedQuestIds,
+      userState.activeQuestIds,
+    ],
+  );
+
+  const handleIncomingQuestLogEvents = useCallback(
+    (events: QuestLogEvent[]) => {
+      if (!dataset || events.length === 0) return;
+      const known = events.filter((ev) => Boolean(dataset.tasksById[ev.taskId]));
+      if (known.length === 0) return;
+
+      setRecentQuestLogEvents((prev) => {
+        const combined = [...[...known].reverse(), ...prev];
+        return combined.slice(0, 20);
+      });
+
+      setUserState((prev) => {
+        const { autoAddStarted, autoCompleteFinished, autoCompletePrereqs } = prev.questLogSync;
+        if (!autoAddStarted && !autoCompleteFinished) return prev;
+
+        const compSet = new Set(prev.completedQuestIds);
+        const actSet = new Set(prev.activeQuestIds);
+        let changed = false;
+
+        for (const ev of known) {
+          if (ev.kind === "completed" && autoCompleteFinished) {
+            const idsToComplete = autoCompletePrereqs
+              ? collectPrerequisiteChainIds(ev.taskId, dataset.tasksById)
+              : [ev.taskId];
+            for (const cid of idsToComplete) {
+              if (!compSet.has(cid)) {
+                compSet.add(cid);
+                changed = true;
+              }
+              if (actSet.delete(cid)) {
+                changed = true;
+              }
+            }
+          } else if (ev.kind === "started" && autoAddStarted) {
+            if (!compSet.has(ev.taskId) && !actSet.has(ev.taskId)) {
+              actSet.add(ev.taskId);
+              changed = true;
+            }
+          } else if (ev.kind === "failed") {
+            if (actSet.delete(ev.taskId)) {
+              changed = true;
+            }
+          }
+        }
+
+        if (!changed) return prev;
+        return {
+          ...prev,
+          completedQuestIds: Array.from(compSet),
+          activeQuestIds: Array.from(actSet),
+        };
+      });
+    },
+    [dataset],
   );
 
   const handleConnectBrowserDir = useCallback(async () => {
@@ -295,6 +588,71 @@ export default function App() {
     userState.locationTracker.screenshotDir,
   ]);
 
+  // Tauri native quest log live watcher event listener + lifecycle
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    let unlisten: UnlistenFn | null = null;
+    let cancelled = false;
+
+    listen<QuestLogEvent[]>("quest-log-events", (event) => {
+      if (!cancelled && Array.isArray(event.payload)) {
+        handleIncomingQuestLogEvents(event.payload);
+      }
+    })
+      .then((fn) => {
+        if (cancelled) fn();
+        else unlisten = fn;
+      })
+      .catch((err) => {
+        console.warn("Failed to listen quest-log-events:", err);
+      });
+
+    return () => {
+      cancelled = true;
+      if (unlisten) unlisten();
+    };
+  }, [handleIncomingQuestLogEvents]);
+
+  useEffect(() => {
+    if (!stateLoaded || !isTauriRuntime()) return;
+    const { enabled, logsDir, gameModeFilter } = userState.questLogSync;
+
+    if (!enabled || !logsDir.trim()) {
+      void invoke<QuestLogWatcherStatus>("stop_quest_log_watcher")
+        .then((st) => {
+          setQuestLogWatcherStatus(st);
+          setQuestLogWatcherError(null);
+        })
+        .catch(() => {});
+      return;
+    }
+
+    let cancelled = false;
+    invoke<QuestLogWatcherStatus>("start_quest_log_watcher", {
+      path: logsDir.trim(),
+      gameModeFilter,
+    })
+      .then((st) => {
+        if (cancelled) return;
+        setQuestLogWatcherStatus(st);
+        setQuestLogWatcherError(st.lastError ?? null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setQuestLogWatcherStatus(null);
+        setQuestLogWatcherError(err instanceof Error ? err.message : String(err));
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    stateLoaded,
+    userState.questLogSync.enabled,
+    userState.questLogSync.logsDir,
+    userState.questLogSync.gameModeFilter,
+  ]);
+
   // Optional Web Preview live polling when user explicitly linked a local folder handle
   useEffect(() => {
     if (isTauriRuntime() || !userState.locationTracker.enabled || !browserDirName) return;
@@ -351,6 +709,75 @@ export default function App() {
     setFocusRequest({ ...req, nonce: focusNonceRef.current });
   }, []);
 
+  const handleOpenQuestDetail = useCallback((taskId: string) => {
+    setQuestDetailHistory([taskId]);
+  }, []);
+
+  const handleNavigateQuestDetail = useCallback((taskId: string) => {
+    setQuestDetailHistory((prev) =>
+      prev[prev.length - 1] === taskId ? prev : [...prev, taskId],
+    );
+  }, []);
+
+  const handleBackQuestDetail = useCallback(() => {
+    setQuestDetailHistory((prev) => prev.slice(0, -1));
+  }, []);
+
+  const handleCloseQuestDetail = useCallback(() => {
+    setQuestDetailHistory([]);
+  }, []);
+
+  const handleOpenMapForQuest = useCallback(
+    (mapKey: string, taskId: string) => {
+      setUserState((prev) => {
+        if (
+          prev.completedQuestIds.includes(taskId) ||
+          prev.activeQuestIds.includes(taskId)
+        ) {
+          return prev;
+        }
+        return {
+          ...prev,
+          activeQuestIds: [...prev.activeQuestIds, taskId],
+        };
+      });
+      setActiveView("maps");
+      setSelectedMapKey(mapKey);
+      setFocusedTaskId(taskId);
+      setFocusRequest(null);
+      setQuestDetailHistory([]);
+      setQuestDrawerOpen(false);
+    },
+    [],
+  );
+
+  const taskMetaById = useMemo(() => {
+    if (!dataset) return {};
+    return organizeQuests(
+      dataset.tasks,
+      dataset.tasksById,
+      dataset.traders,
+      dataset.tradersById,
+    ).metaByTaskId;
+  }, [dataset]);
+
+  const completedQuestSet = useMemo(
+    () => new Set(userState.completedQuestIds),
+    [userState.completedQuestIds],
+  );
+  const activeQuestSet = useMemo(
+    () => new Set(userState.activeQuestIds),
+    [userState.activeQuestIds],
+  );
+  const currentDetailTaskId =
+    questDetailHistory.length > 0
+      ? questDetailHistory[questDetailHistory.length - 1]
+      : null;
+  const questDetailTask =
+    currentDetailTaskId && dataset
+      ? dataset.tasksById[currentDetailTaskId] ?? null
+      : null;
+
   const activeTasks = useMemo<TarkovTask[]>(() => {
     if (!dataset) return [];
     return userState.activeQuestIds
@@ -367,6 +794,23 @@ export default function App() {
 
   const selectedMapInterior = selectedMapKey && dataset ? dataset.interiors[selectedMapKey] : undefined;
   const selectedMapPoi = selectedMapKey && dataset ? dataset.mapsPoi[selectedMapKey] : undefined;
+
+  const remainingUniqueItemCount = useMemo(() => {
+    if (!dataset) return 0;
+    const summary = aggregateNeededItems({
+      tasks: dataset.tasks,
+      hideoutStations: dataset.hideoutStations,
+      neededItemsById: dataset.neededItemsById,
+      completedQuestIds: new Set(userState.completedQuestIds),
+      hideoutLevels: userState.hideoutLevels,
+      options: {
+        kappaOnly: false,
+        includePlantAndMark: true,
+        includeOptional: false,
+      },
+    });
+    return summary.stats.uniqueItemCount;
+  }, [dataset, userState.completedQuestIds, userState.hideoutLevels]);
 
   if (loadError) {
     return (
@@ -401,24 +845,74 @@ export default function App() {
   return (
     <div className="app-shell">
       <TopNav
+        activeView={activeView}
         selectedMap={selectedMap}
         activeQuestCount={activeTasks.length}
+        remainingItemCount={remainingUniqueItemCount}
+        completedQuestCount={userState.completedQuestIds.length}
+        totalQuestCount={dataset.tasks.length}
         locationTrackingActive={
           userState.locationTracker.enabled &&
           (isTauriRuntime() ? Boolean(watcherStatus?.watching) : Boolean(browserDirName || userState.locationTracker.screenshotDir.trim()))
         }
         hasPlayerLocation={Boolean(playerLocation)}
+        onSelectView={(v) => setActiveView(v)}
         onBackToSelector={() => {
+          setActiveView("maps");
           setSelectedMapKey(null);
           setFocusedTaskId(null);
           setFocusRequest(null);
           setCutawayModalState({ open: false });
         }}
         onOpenQuestDrawer={() => setQuestDrawerOpen(true)}
-        onOpenSettings={() => setSettingsOpen(true)}
+        onOpenSettings={() => {
+          setSettingsTab("location");
+          setSettingsOpen(true);
+        }}
       />
 
-      {!selectedMap ? (
+      {activeView === "items" ? (
+        <NeededItemsView
+          tasks={dataset.tasks}
+          hideoutStations={dataset.hideoutStations}
+          neededItemsById={dataset.neededItemsById}
+          completedQuestIds={userState.completedQuestIds}
+          hideoutLevels={userState.hideoutLevels}
+          onCompleteQuest={handleCompleteQuest}
+          onSetHideoutLevel={handleSetHideoutLevel}
+          onOpenProgressView={(subTab) => {
+            setProgressInitialTab(subTab);
+            setActiveView("progress");
+          }}
+          onOpenQuestDetail={handleOpenQuestDetail}
+        />
+      ) : activeView === "progress" ? (
+        <ProgressView
+          initialTab={progressInitialTab}
+          tasks={dataset.tasks}
+          tasksById={dataset.tasksById}
+          traders={dataset.traders}
+          tradersById={dataset.tradersById}
+          mapsConfig={dataset.mapsConfig}
+          hideoutStations={dataset.hideoutStations}
+          neededItemsById={dataset.neededItemsById}
+          activeQuestIds={userState.activeQuestIds}
+          completedQuestIds={userState.completedQuestIds}
+          hideoutLevels={userState.hideoutLevels}
+          onToggleActiveQuest={handleToggleQuest}
+          onToggleCompletedQuest={handleToggleCompletedQuest}
+          onCompleteQuestWithPrereqs={handleCompleteQuestWithPrereqs}
+          onCompleteQuestIds={handleCompleteQuestIds}
+          onResetCompletedQuests={handleResetCompletedQuests}
+          onSetHideoutLevel={handleSetHideoutLevel}
+          onResetHideoutLevels={handleResetHideoutLevels}
+          onOpenQuestDetail={handleOpenQuestDetail}
+          onOpenQuestLogSettings={() => {
+            setSettingsTab("questLogs");
+            setSettingsOpen(true);
+          }}
+        />
+      ) : !selectedMap ? (
         <main className="selector-page">
           <div className="selector-inner">
             <ActiveQuestBar
@@ -427,9 +921,12 @@ export default function App() {
               traders={dataset.traders}
               mapsConfig={dataset.mapsConfig}
               activeQuestIds={userState.activeQuestIds}
+              completedQuestIds={userState.completedQuestIds}
               onToggleQuest={handleToggleQuest}
+              onCompleteQuest={handleCompleteQuest}
               onAddQuestIds={handleAddQuestIds}
               onClearQuests={handleClearQuests}
+              onOpenQuestDetail={handleOpenQuestDetail}
             />
 
             <MapSelectorGrid
@@ -437,6 +934,7 @@ export default function App() {
               interiors={dataset.interiors}
               activeTasks={activeTasks}
               onSelectMap={(mk) => {
+                setActiveView("maps");
                 setSelectedMapKey(mk);
                 setFocusedTaskId(null);
                 setFocusRequest(null);
@@ -457,8 +955,10 @@ export default function App() {
               focusedTaskId={focusedTaskId}
               interiorSpec={selectedMapInterior}
               onToggleQuest={handleToggleQuest}
+              onCompleteQuest={handleCompleteQuest}
               onToggleTaskVisibility={handleToggleTaskVisibility}
               onFocusLocation={handleFocusLocation}
+              onOpenQuestDetail={handleOpenQuestDetail}
             />
           )}
 
@@ -481,7 +981,10 @@ export default function App() {
             playerLocationNonce={playerLocationNonce}
             locationTracker={userState.locationTracker}
             onClearPlayerLocation={handleClearPlayerLocation}
-            onOpenSettings={() => setSettingsOpen(true)}
+            onOpenSettings={() => {
+              setSettingsTab("location");
+              setSettingsOpen(true);
+            }}
           />
         </main>
       )}
@@ -522,9 +1025,12 @@ export default function App() {
               traders={dataset.traders}
               mapsConfig={dataset.mapsConfig}
               activeQuestIds={userState.activeQuestIds}
+              completedQuestIds={userState.completedQuestIds}
               onToggleQuest={handleToggleQuest}
+              onCompleteQuest={handleCompleteQuest}
               onAddQuestIds={handleAddQuestIds}
               onClearQuests={handleClearQuests}
+              onOpenQuestDetail={handleOpenQuestDetail}
               autoFocus
               compact
             />
@@ -546,10 +1052,17 @@ export default function App() {
 
       <SettingsModal
         isOpen={settingsOpen}
+        initialTab={settingsTab}
         locationTracker={userState.locationTracker}
         overlays={userState.overlays}
+        questLogSync={userState.questLogSync}
         watcherStatus={watcherStatus}
         watcherError={watcherError}
+        questLogWatcherStatus={questLogWatcherStatus}
+        questLogWatcherError={questLogWatcherError}
+        recentQuestLogEvents={recentQuestLogEvents}
+        lastQuestScanSummary={lastQuestScanSummary}
+        tasksById={dataset.tasksById}
         browserDirName={browserDirName}
         supportsBrowserDirPicker={supportsBrowserDirPicker}
         playerLocation={playerLocation}
@@ -558,12 +1071,38 @@ export default function App() {
         onClose={() => setSettingsOpen(false)}
         onUpdateLocationTracker={handleUpdateLocationTracker}
         onUpdateOverlays={handleUpdateOverlays}
+        onUpdateQuestLogSync={handleUpdateQuestLogSync}
         onScanLatest={handleScanLatestScreenshot}
         onFillDefaultPath={handleFillDefaultScreenshotPath}
+        onFillDefaultQuestLogsDir={handleFillDefaultQuestLogsDir}
+        onScanQuestLogs={handleScanQuestLogs}
+        onParseUploadedQuestLogs={handleParseUploadedQuestLogs}
+        onApplyQuestLogScan={handleApplyQuestLogScan}
+        onOpenQuestDetail={handleOpenQuestDetail}
         onConnectBrowserDir={handleConnectBrowserDir}
         onDisconnectBrowserDir={handleDisconnectBrowserDir}
         onApplyParsedLocation={handleIncomingPlayerLocation}
         onClearPlayerLocation={handleClearPlayerLocation}
+      />
+
+      <QuestDetailModal
+        task={questDetailTask}
+        meta={questDetailTask ? taskMetaById[questDetailTask.id] ?? null : null}
+        tasksById={dataset.tasksById}
+        tradersById={dataset.tradersById}
+        mapsConfig={dataset.mapsConfig}
+        neededItemsById={dataset.neededItemsById}
+        isActive={Boolean(questDetailTask && activeQuestSet.has(questDetailTask.id))}
+        isCompleted={Boolean(questDetailTask && completedQuestSet.has(questDetailTask.id))}
+        completedSet={completedQuestSet}
+        canGoBack={questDetailHistory.length > 1}
+        onGoBack={handleBackQuestDetail}
+        onNavigateQuest={handleNavigateQuestDetail}
+        onClose={handleCloseQuestDetail}
+        onToggleActiveQuest={handleToggleQuest}
+        onToggleCompletedQuest={handleToggleCompletedQuest}
+        onCompleteQuestWithPrereqs={handleCompleteQuestWithPrereqs}
+        onOpenMap={handleOpenMapForQuest}
       />
     </div>
   );
