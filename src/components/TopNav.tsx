@@ -6,15 +6,17 @@ import {
   Map as MapIcon,
   Package,
   Settings,
+  TrendingUp,
 } from "lucide-react";
-import type { MapConfigEntry } from "../types/tarkov";
+import type { MapConfigEntry, MarketGameMode } from "../types/tarkov";
 import { isTauriRuntime } from "../lib/persistence";
 
-export type AppView = "maps" | "items" | "progress";
+export type AppView = "maps" | "items" | "market" | "progress";
 
 interface TopNavProps {
   activeView: AppView;
   selectedMap: MapConfigEntry | null;
+  marketMode: MarketGameMode;
   activeQuestCount: number;
   remainingItemCount: number;
   completedQuestCount: number;
@@ -30,6 +32,7 @@ interface TopNavProps {
 export function TopNav({
   activeView,
   selectedMap,
+  marketMode,
   activeQuestCount,
   remainingItemCount,
   completedQuestCount,
@@ -83,6 +86,18 @@ export function TopNav({
             <Package size={14} />
             <span>필요 아이템</span>
             <span className="nav-sub-pill">{remainingItemCount}</span>
+          </button>
+
+          <button
+            type="button"
+            className={`nav-pill-btn ${activeView === "market" ? "active" : ""}`}
+            onClick={() => onSelectView("market")}
+          >
+            <TrendingUp size={14} />
+            <span>플리 시세</span>
+            <span className={`nav-sub-pill mode-${marketMode}`}>
+              {marketMode === "pve" ? "PVE" : "PVP"}
+            </span>
           </button>
 
           <button

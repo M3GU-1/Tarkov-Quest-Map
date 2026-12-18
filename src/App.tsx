@@ -3,7 +3,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { X } from "lucide-react";
 import type {
+  FleaMarketSnapshot,
   LocationTrackerSettings,
+  MarketGameMode,
   OverlaySettings,
   PlayerLocation,
   QuestLogEvent,
@@ -27,7 +29,15 @@ import {
   parseUploadedLogFiles,
   summarizeScanAgainstDataset,
 } from "./lib/questLogParser";
-import { aggregateNeededItems, collectPrerequisiteChainIds } from "./lib/neededItems";
+import {
+  aggregateNeededItems,
+  collectPrerequisiteChainIds,
+  type AggregatedNeededItem,
+} from "./lib/neededItems";
+import {
+  fetchFleaMarketSnapshot,
+  getCachedMarketSnapshot,
+} from "./lib/fleaMarket";
 import { organizeQuests } from "./lib/questOrganization";
 import { TopNav, type AppView } from "./components/TopNav";
 import { ActiveQuestBar } from "./components/ActiveQuestBar";
@@ -38,6 +48,7 @@ import { InteriorCutawayModal } from "./components/InteriorCutawayModal";
 import { SettingsModal } from "./components/SettingsModal";
 import { NeededItemsView } from "./components/NeededItemsView";
 import { ProgressView } from "./components/ProgressView";
+import { FleaMarketView } from "./components/FleaMarketView";
 import { QuestDetailModal } from "./components/QuestDetailModal";
 
 interface BrowserFileEntry {
@@ -88,7 +99,13 @@ export default function App() {
     null,
   );
 
+  const [marketSnapshot, setMarketSnapshot] = useState<FleaMarketSnapshot | null>(null);
+  const [marketLoading, setMarketLoading] = useState(false);
+  const [marketError, setMarketError] = useState<string | null>(null);
+  const [marketAutoRefresh, setMarketAutoRefresh] = useState(true);
+
   const focusNonceRef = useRef(0);
+  const marketReqSeqRef = useRef(0);
   const browserDirHandleRef = useRef<BrowserDirectoryHandle | null>(null);
   const browserSeenFilesRef = useRef<Set<string>>(new Set());
 
@@ -237,6 +254,39 @@ export default function App() {
   const handleUpdateQuestLogSync = useCallback((questLogSync: QuestLogSyncSettings) => {
     setUserState((prev) => ({ ...prev, questLogSync }));
   }, []);
+
+  const marketMode: MarketGameMode = userState.gameMode === "pve" ? "pve" : "regular";
+
+  const handleChangeMarketMode = useCallback((mode: MarketGameMode) => {
+    setUserState((prev) => ({ ...prev, gameMode: mode }));
+  }, []);
+
+  const refreshMarket = useCallback(
+    async (mode: MarketGameMode, force = false) => {
+      const seq = ++marketReqSeqRef.current;
+      const cached = getCachedMarketSnapshot(mode);
+      if (cached) {
+        setMarketSnapshot(cached);
+      }
+      setMarketLoading(true);
+      setMarketError(null);
+      try {
+        const snap = await fetchFleaMarketSnapshot(mode, { force });
+        if (marketReqSeqRef.current === seq) {
+          setMarketSnapshot(snap);
+        }
+      } catch (err) {
+        if (marketReqSeqRef.current === seq) {
+          setMarketError(err instanceof Error ? err.message : String(err));
+        }
+      } finally {
+        if (marketReqSeqRef.current === seq) {
+          setMarketLoading(false);
+        }
+      }
+    },
+    [],
+  );
 
   const handleIncomingPlayerLocation = useCallback((loc: PlayerLocation) => {
     setPlayerLocation(loc);
@@ -653,6 +703,27 @@ export default function App() {
     userState.questLogSync.gameModeFilter,
   ]);
 
+  // Flea Market live fetch when viewing market or items tab
+  useEffect(() => {
+    if (!stateLoaded) return;
+    if (activeView !== "market" && activeView !== "items") return;
+    const cached = getCachedMarketSnapshot(marketMode);
+    if (cached) {
+      setMarketSnapshot(cached);
+    }
+    void refreshMarket(marketMode, false);
+  }, [stateLoaded, activeView, marketMode, refreshMarket]);
+
+  // Auto-refresh live Flea prices every 5 minutes once loaded
+  const hasMarketSnapshot = Boolean(marketSnapshot);
+  useEffect(() => {
+    if (!stateLoaded || !marketAutoRefresh || !hasMarketSnapshot) return;
+    const timer = window.setInterval(() => {
+      void refreshMarket(marketMode, true);
+    }, 5 * 60 * 1000);
+    return () => window.clearInterval(timer);
+  }, [stateLoaded, marketAutoRefresh, hasMarketSnapshot, marketMode, refreshMarket]);
+
   // Optional Web Preview live polling when user explicitly linked a local folder handle
   useEffect(() => {
     if (isTauriRuntime() || !userState.locationTracker.enabled || !browserDirName) return;
@@ -795,9 +866,9 @@ export default function App() {
   const selectedMapInterior = selectedMapKey && dataset ? dataset.interiors[selectedMapKey] : undefined;
   const selectedMapPoi = selectedMapKey && dataset ? dataset.mapsPoi[selectedMapKey] : undefined;
 
-  const remainingUniqueItemCount = useMemo(() => {
-    if (!dataset) return 0;
-    const summary = aggregateNeededItems({
+  const globalNeededSummary = useMemo(() => {
+    if (!dataset) return null;
+    return aggregateNeededItems({
       tasks: dataset.tasks,
       hideoutStations: dataset.hideoutStations,
       neededItemsById: dataset.neededItemsById,
@@ -809,8 +880,29 @@ export default function App() {
         includeOptional: false,
       },
     });
-    return summary.stats.uniqueItemCount;
   }, [dataset, userState.completedQuestIds, userState.hideoutLevels]);
+
+  const remainingUniqueItemCount = globalNeededSummary?.stats.uniqueItemCount ?? 0;
+
+  const neededAggById = useMemo<Record<string, AggregatedNeededItem>>(() => {
+    const rec: Record<string, AggregatedNeededItem> = {};
+    if (!globalNeededSummary) return rec;
+    for (const entry of globalNeededSummary.items) {
+      rec[entry.item.id] = entry;
+    }
+    for (const cur of globalNeededSummary.currencies) {
+      rec[cur.item.id] = cur;
+    }
+    return rec;
+  }, [globalNeededSummary]);
+
+  const hasIntelCenterLv3 = useMemo(() => {
+    if (!dataset) return false;
+    const intel = dataset.hideoutStations.find(
+      (s) => s.normalizedName === "intelligence-center",
+    );
+    return intel ? (userState.hideoutLevels[intel.id] ?? 0) >= 3 : false;
+  }, [dataset, userState.hideoutLevels]);
 
   if (loadError) {
     return (
@@ -847,6 +939,7 @@ export default function App() {
       <TopNav
         activeView={activeView}
         selectedMap={selectedMap}
+        marketMode={marketMode}
         activeQuestCount={activeTasks.length}
         remainingItemCount={remainingUniqueItemCount}
         completedQuestCount={userState.completedQuestIds.length}
@@ -878,12 +971,38 @@ export default function App() {
           neededItemsById={dataset.neededItemsById}
           completedQuestIds={userState.completedQuestIds}
           hideoutLevels={userState.hideoutLevels}
+          marketMode={marketMode}
+          marketSnapshot={marketSnapshot?.mode === marketMode ? marketSnapshot : null}
+          marketLoading={marketLoading}
+          hasIntelCenterLv3={hasIntelCenterLv3}
+          tradersById={dataset.tradersById}
+          onChangeMarketMode={handleChangeMarketMode}
+          onRefreshMarket={() => void refreshMarket(marketMode, true)}
+          onOpenMarketView={() => setActiveView("market")}
           onCompleteQuest={handleCompleteQuest}
           onSetHideoutLevel={handleSetHideoutLevel}
           onOpenProgressView={(subTab) => {
             setProgressInitialTab(subTab);
             setActiveView("progress");
           }}
+          onOpenQuestDetail={handleOpenQuestDetail}
+        />
+      ) : activeView === "market" ? (
+        <FleaMarketView
+          marketMode={marketMode}
+          snapshot={marketSnapshot?.mode === marketMode ? marketSnapshot : null}
+          loading={marketLoading}
+          error={marketError}
+          autoRefresh={marketAutoRefresh}
+          hasIntelCenterLv3={hasIntelCenterLv3}
+          tradersById={dataset.tradersById}
+          neededItemsById={dataset.neededItemsById}
+          neededAggById={neededAggById}
+          onChangeMarketMode={handleChangeMarketMode}
+          onToggleAutoRefresh={setMarketAutoRefresh}
+          onRefresh={() => void refreshMarket(marketMode, true)}
+          onCompleteQuest={handleCompleteQuest}
+          onSetHideoutLevel={handleSetHideoutLevel}
           onOpenQuestDetail={handleOpenQuestDetail}
         />
       ) : activeView === "progress" ? (

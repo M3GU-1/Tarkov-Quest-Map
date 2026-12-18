@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  ArrowRight,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -8,16 +9,29 @@ import {
   ExternalLink,
   Home,
   Package,
+  RefreshCw,
   Search,
   Sparkles,
+  TrendingUp,
   X,
 } from "lucide-react";
-import type { HideoutStationSpec, TarkovTask } from "../types/tarkov";
+import type {
+  FleaMarketSnapshot,
+  HideoutStationSpec,
+  MarketGameMode,
+  TarkovTask,
+  TraderInfo,
+} from "../types/tarkov";
 import {
   aggregateNeededItems,
   formatCurrencyCount,
   type AggregatedNeededItem,
 } from "../lib/neededItems";
+import {
+  evaluateSellStrategy,
+  formatRelativeTimeKo,
+  formatRub,
+} from "../lib/fleaMarket";
 import { matchesKoreanQuery } from "../lib/search";
 
 interface NeededItemsViewProps {
@@ -26,6 +40,14 @@ interface NeededItemsViewProps {
   neededItemsById: Record<string, import("../types/tarkov").NeededItemMeta>;
   completedQuestIds: string[];
   hideoutLevels: Record<string, number>;
+  marketMode: MarketGameMode;
+  marketSnapshot: FleaMarketSnapshot | null;
+  marketLoading: boolean;
+  hasIntelCenterLv3: boolean;
+  tradersById: Record<string, TraderInfo>;
+  onChangeMarketMode: (mode: MarketGameMode) => void;
+  onRefreshMarket: () => void;
+  onOpenMarketView: () => void;
   onCompleteQuest: (taskId: string) => void;
   onSetHideoutLevel: (stationId: string, level: number) => void;
   onOpenProgressView: (tab: "quests" | "hideout") => void;
@@ -33,7 +55,14 @@ interface NeededItemsViewProps {
 }
 
 type SourceFilter = "all" | "questGive" | "questPlant" | "hideout";
-type SortMode = "totalDesc" | "firDesc" | "questDesc" | "hideoutDesc" | "nameAsc";
+type SortMode =
+  | "totalDesc"
+  | "firDesc"
+  | "questDesc"
+  | "hideoutDesc"
+  | "unitPriceDesc"
+  | "totalCostDesc"
+  | "nameAsc";
 
 function ItemImage({
   localPath,
@@ -84,6 +113,14 @@ export function NeededItemsView({
   neededItemsById,
   completedQuestIds,
   hideoutLevels,
+  marketMode,
+  marketSnapshot,
+  marketLoading,
+  hasIntelCenterLv3,
+  tradersById,
+  onChangeMarketMode,
+  onRefreshMarket,
+  onOpenMarketView,
   onCompleteQuest,
   onSetHideoutLevel,
   onOpenProgressView,
@@ -140,6 +177,32 @@ export function NeededItemsView({
     return { total: entry.totalCount, fir: entry.totalFirCount };
   };
 
+  const getFleaUnitPrice = (itemId: string): number => {
+    const mi = marketSnapshot?.itemsById[itemId];
+    if (!mi || mi.isNoFlea) return 0;
+    return mi.lastLowPrice ?? mi.avg24hPrice ?? 0;
+  };
+
+  const marketBudget = useMemo(() => {
+    if (!marketSnapshot) {
+      return { nonFirRub: 0, totalRub: 0, pricedItems: 0 };
+    }
+    let nonFirRub = 0;
+    let totalRub = 0;
+    let pricedItems = 0;
+    for (const entry of aggregation.items) {
+      const mi = marketSnapshot.itemsById[entry.item.id];
+      if (!mi || mi.isNoFlea) continue;
+      const unit = mi.lastLowPrice ?? mi.avg24hPrice ?? 0;
+      if (unit <= 0) continue;
+      pricedItems += 1;
+      const nonFirQty = Math.max(0, entry.totalCount - entry.totalFirCount);
+      nonFirRub += nonFirQty * unit;
+      totalRub += entry.totalCount * unit;
+    }
+    return { nonFirRub, totalRub, pricedItems };
+  }, [marketSnapshot, aggregation.items]);
+
   const filteredItems = useMemo(() => {
     const out: AggregatedNeededItem[] = [];
     for (const entry of aggregation.items) {
@@ -178,6 +241,16 @@ export function NeededItemsView({
           a.item.nameKo.localeCompare(b.item.nameKo)
         );
       }
+      if (sortMode === "unitPriceDesc") {
+        const pa = getFleaUnitPrice(a.item.id);
+        const pb = getFleaUnitPrice(b.item.id);
+        return pb - pa || cb.total - ca.total || a.item.nameKo.localeCompare(b.item.nameKo);
+      }
+      if (sortMode === "totalCostDesc") {
+        const costA = getFleaUnitPrice(a.item.id) * ca.total;
+        const costB = getFleaUnitPrice(b.item.id) * cb.total;
+        return costB - costA || cb.total - ca.total || a.item.nameKo.localeCompare(b.item.nameKo);
+      }
       if (sortMode === "nameAsc") {
         return a.item.nameKo.localeCompare(b.item.nameKo);
       }
@@ -185,7 +258,7 @@ export function NeededItemsView({
     });
 
     return out;
-  }, [aggregation.items, sourceFilter, firOnly, query, sortMode]);
+  }, [aggregation.items, sourceFilter, firOnly, query, sortMode, marketSnapshot]);
 
   const filteredChoices = useMemo(() => {
     if (sourceFilter === "hideout") return [];
@@ -274,6 +347,88 @@ export function NeededItemsView({
             </div>
             <div className="kpi-sub">카드 클릭 시 사용처 확인 · 1클릭 완료</div>
           </div>
+
+          <div className="kpi-card">
+            <div className="kpi-label">
+              예상 플리 구매비 ({marketMode === "pve" ? "PVE" : "PVP 영구"})
+            </div>
+            <div className="kpi-value" style={{ color: "#7dd3fc", fontSize: 20 }}>
+              {marketSnapshot
+                ? formatRub(marketBudget.nonFirRub)
+                : marketLoading
+                  ? "조회 중..."
+                  : "-"}
+            </div>
+            <div className="kpi-sub">
+              {marketSnapshot
+                ? `비-FIR 구매 기준 · 전체 가치 ${formatRub(marketBudget.totalRub)}`
+                : "플리 시세를 불러오면 예상 구매비가 계산됩니다"}
+            </div>
+          </div>
+        </section>
+
+        {/* Inline Flea Market Mode & Freshness Bar */}
+        <section className="needed-market-bar" aria-label="플리마켓 시세 연동">
+          <div className="needed-market-left">
+            <div className="mode-segmented" role="group" aria-label="시세 게임 모드">
+              <button
+                type="button"
+                className={`mode-seg-btn pve ${marketMode === "pve" ? "active pve" : ""}`}
+                onClick={() => onChangeMarketMode("pve")}
+              >
+                PVE
+              </button>
+              <button
+                type="button"
+                className={`mode-seg-btn regular ${
+                  marketMode === "regular" ? "active regular" : ""
+                }`}
+                onClick={() => onChangeMarketMode("regular")}
+              >
+                PVP 영구
+              </button>
+            </div>
+            <span className="needed-market-status">
+              <TrendingUp size={13} color="var(--pmc)" />
+              {marketSnapshot ? (
+                <span>
+                  시세 갱신:{" "}
+                  <strong>
+                    {formatRelativeTimeKo(
+                      marketSnapshot.latestItemScanIso ||
+                        marketSnapshot.serverLastModified ||
+                        marketSnapshot.fetchedAtMs,
+                    )}
+                  </strong>{" "}
+                  ({marketBudget.pricedItems}종 시세 연결됨)
+                </span>
+              ) : marketLoading ? (
+                <span>실시간 플리마켓 시세를 불러오는 중...</span>
+              ) : (
+                <span>시세 데이터 대기 중</span>
+              )}
+            </span>
+          </div>
+
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="text-btn"
+              disabled={marketLoading}
+              onClick={onRefreshMarket}
+            >
+              <RefreshCw size={12} className={marketLoading ? "spin-icon" : ""} />
+              <span>{marketLoading ? "갱신 중..." : "시세 새로고침"}</span>
+            </button>
+            <button
+              type="button"
+              className="text-btn"
+              onClick={onOpenMarketView}
+            >
+              <span>전체 플리 시세 보기</span>
+              <ArrowRight size={12} />
+            </button>
+          </div>
         </section>
 
         {/* Currency Summary Strip */}
@@ -343,6 +498,8 @@ export function NeededItemsView({
               <option value="firDesc">인레이드(FIR) 수량순</option>
               <option value="questDesc">퀘스트 수량순</option>
               <option value="hideoutDesc">하이드아웃 수량순</option>
+              <option value="unitPriceDesc">플리 시세 높은순</option>
+              <option value="totalCostDesc">예상 총 비용순</option>
               <option value="nameAsc">이름순</option>
             </select>
           </div>
@@ -494,6 +651,36 @@ export function NeededItemsView({
                       </span>
                     )}
                   </div>
+
+                  {marketSnapshot &&
+                    (() => {
+                      const mi = marketSnapshot.itemsById[entry.item.id];
+                      if (!mi) return null;
+                      const unit = !mi.isNoFlea
+                        ? mi.lastLowPrice ?? mi.avg24hPrice ?? 0
+                        : 0;
+                      if (mi.isNoFlea) {
+                        return (
+                          <div className="item-card-price-row muted">
+                            <span>플리 거래 불가</span>
+                            {mi.bestTraderOffer && (
+                              <span>상인 {formatRub(mi.bestTraderOffer.priceRUB)}</span>
+                            )}
+                          </div>
+                        );
+                      }
+                      if (unit <= 0) return null;
+                      return (
+                        <div className="item-card-price-row">
+                          <span className="item-unit-price">{formatRub(unit)}</span>
+                          {counts.total > 1 && (
+                            <span className="item-sub-price">
+                              합계 {formatRub(unit * counts.total)}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })()}
                 </button>
               );
             })}
@@ -641,6 +828,69 @@ export function NeededItemsView({
                 <X size={16} />
               </button>
             </div>
+
+            {marketSnapshot &&
+              marketSnapshot.itemsById[selectedEntry.item.id] &&
+              (() => {
+                const mi = marketSnapshot.itemsById[selectedEntry.item.id];
+                const strat = evaluateSellStrategy(
+                  mi,
+                  marketSnapshot,
+                  hasIntelCenterLv3,
+                  "lastLow",
+                );
+                const nonFirQty = Math.max(
+                  0,
+                  selectedEntry.totalCount - selectedEntry.totalFirCount,
+                );
+                const bestTraderName =
+                  mi.bestTraderOffer && tradersById[mi.bestTraderOffer.traderId]?.nameKo
+                    ? tradersById[mi.bestTraderOffer.traderId].nameKo
+                    : "상인";
+                return (
+                  <div className="breakdown-market-strip">
+                    <span className={`nav-sub-pill mode-${marketMode}`}>
+                      {marketMode === "pve" ? "PVE" : "PVP 영구"}
+                    </span>
+                    {mi.isNoFlea ? (
+                      <span style={{ color: "var(--text-1)" }}>플리 거래 불가</span>
+                    ) : (
+                      <>
+                        <span>
+                          플리 최저:{" "}
+                          <strong>
+                            {mi.lastLowPrice ? formatRub(mi.lastLowPrice) : "-"}
+                          </strong>
+                        </span>
+                        <span>
+                          24h 평균:{" "}
+                          <strong>
+                            {mi.avg24hPrice ? formatRub(mi.avg24hPrice) : "-"}
+                          </strong>
+                        </span>
+                        {nonFirQty > 0 && strat.fleaGross > 0 && !selectedEntry.item.isCurrency && (
+                          <span>
+                            예상 구매비 (비-FIR ×{nonFirQty}):{" "}
+                            <strong style={{ color: "#7dd3fc" }}>
+                              {formatRub(strat.fleaGross * nonFirQty)}
+                            </strong>
+                          </span>
+                        )}
+                      </>
+                    )}
+                    {strat.recommendation !== "none" && (
+                      <span
+                        className={`market-rec-pill ${strat.recommendation}`}
+                        style={{ marginLeft: "auto" }}
+                      >
+                        {strat.recommendation === "flea"
+                          ? `플리 추천 (실수령 ${formatRub(strat.fleaNet)})`
+                          : `${bestTraderName} 추천 (${formatRub(strat.traderPrice)})`}
+                      </span>
+                    )}
+                  </div>
+                );
+              })()}
 
             <div className="breakdown-body">
               {selectedEntry.questBreakdown.length > 0 && (

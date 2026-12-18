@@ -1,0 +1,346 @@
+import type {
+  FleaMarketItem,
+  FleaMarketSnapshot,
+  MarketGameMode,
+  TraderSellOffer,
+} from "../types/tarkov";
+
+interface RawSellToTrader {
+  trader?: string;
+  price?: number;
+  priceRUB?: number;
+  currency?: string;
+}
+
+interface RawMarketItem {
+  id: string;
+  normalizedName?: string;
+  name?: string;
+  shortName?: string;
+  iconLink?: string;
+  gridImageLink?: string;
+  wikiLink?: string | null;
+  width?: number;
+  height?: number;
+  types?: string[];
+  basePrice?: number;
+  lastLowPrice?: number | null;
+  avg24hPrice?: number | null;
+  low24hPrice?: number | null;
+  high24hPrice?: number | null;
+  changeLast48hPercent?: number | null;
+  lastOfferCount?: number | null;
+  minLevelForFlea?: number | null;
+  updated?: string | null;
+  lastScan?: string | null;
+  sellToTrader?: RawSellToTrader[];
+}
+
+interface RawItemsResponse {
+  data?: {
+    items?: Record<string, RawMarketItem>;
+    fleaMarket?: {
+      sellOfferFeeRate?: number;
+      sellRequirementFeeRate?: number;
+    };
+  };
+}
+
+interface TranslationBundle {
+  ko: Record<string, string>;
+  en: Record<string, string>;
+}
+
+const CACHE_TTL_MS = 60_000;
+
+let translationsCache: TranslationBundle | null = null;
+let translationsPending: Promise<TranslationBundle> | null = null;
+
+const snapshotCache: Record<MarketGameMode, FleaMarketSnapshot | null> = {
+  regular: null,
+  pve: null,
+};
+
+async function loadTranslations(): Promise<TranslationBundle> {
+  if (translationsCache) return translationsCache;
+  if (translationsPending) return translationsPending;
+
+  translationsPending = Promise.all([
+    fetch("https://json.tarkov.dev/regular/items_ko", { cache: "no-cache" }).then((r) => {
+      if (!r.ok) throw new Error(`한국어 아이템 사전 로드 실패 (${r.status})`);
+      return r.json() as Promise<{ data?: Record<string, string> }>;
+    }),
+    fetch("https://json.tarkov.dev/regular/items_en", { cache: "no-cache" }).then((r) => {
+      if (!r.ok) throw new Error(`영문 아이템 사전 로드 실패 (${r.status})`);
+      return r.json() as Promise<{ data?: Record<string, string> }>;
+    }),
+  ])
+    .then(([koJson, enJson]) => {
+      translationsCache = {
+        ko: koJson.data ?? {},
+        en: enJson.data ?? {},
+      };
+      translationsPending = null;
+      return translationsCache;
+    })
+    .catch((err) => {
+      translationsPending = null;
+      throw err;
+    });
+
+  return translationsPending;
+}
+
+export function getCachedMarketSnapshot(
+  mode: MarketGameMode,
+): FleaMarketSnapshot | null {
+  return snapshotCache[mode];
+}
+
+export async function fetchFleaMarketSnapshot(
+  mode: MarketGameMode,
+  options?: { force?: boolean },
+): Promise<FleaMarketSnapshot> {
+  const existing = snapshotCache[mode];
+  if (!options?.force && existing && Date.now() - existing.fetchedAtMs < CACHE_TTL_MS) {
+    return existing;
+  }
+
+  const endpoint =
+    mode === "pve"
+      ? "https://json.tarkov.dev/pve/items"
+      : "https://json.tarkov.dev/regular/items";
+
+  const [translations, res] = await Promise.all([
+    loadTranslations(),
+    fetch(endpoint, { cache: "no-cache" }),
+  ]);
+
+  if (!res.ok) {
+    throw new Error(`플리마켓 시세 조회 실패 (${mode}: HTTP ${res.status})`);
+  }
+
+  const serverLastModified = res.headers.get("last-modified");
+  const json = (await res.json()) as RawItemsResponse;
+  const rawItems = json.data?.items ?? {};
+  const sellOfferFeeRate = json.data?.fleaMarket?.sellOfferFeeRate ?? 0.05;
+  const sellRequirementFeeRate = json.data?.fleaMarket?.sellRequirementFeeRate ?? 0.05;
+
+  const { ko, en } = translations;
+  const items: FleaMarketItem[] = [];
+  const itemsById: Record<string, FleaMarketItem> = {};
+  let latestItemScanIso: string | null = null;
+  let fleaPricedCount = 0;
+
+  for (const [id, raw] of Object.entries(rawItems)) {
+    const nameKey = raw.name ?? `${id} Name`;
+    const shortKey = raw.shortName ?? `${id} ShortName`;
+    const nameKo = ko[nameKey] || en[nameKey] || raw.normalizedName || id;
+    const nameEn = en[nameKey] || raw.normalizedName || id;
+    const shortNameKo = ko[shortKey] || en[shortKey] || nameKo;
+    const shortNameEn = en[shortKey] || nameEn;
+
+    const width = typeof raw.width === "number" && raw.width > 0 ? raw.width : 1;
+    const height = typeof raw.height === "number" && raw.height > 0 ? raw.height : 1;
+    const slots = Math.max(1, width * height);
+    const types = Array.isArray(raw.types) ? raw.types : [];
+    const isNoFlea = types.includes("noFlea");
+
+    const sellToTrader: TraderSellOffer[] = (raw.sellToTrader ?? [])
+      .filter((s) => Boolean(s.trader) && typeof s.priceRUB === "number" && s.priceRUB > 0)
+      .map((s) => ({
+        traderId: s.trader!,
+        price: typeof s.price === "number" ? s.price : s.priceRUB ?? 0,
+        priceRUB: s.priceRUB ?? 0,
+        currency: s.currency || "RUB",
+      }))
+      .sort((a, b) => b.priceRUB - a.priceRUB);
+
+    const lastLowPrice =
+      typeof raw.lastLowPrice === "number" && raw.lastLowPrice > 0 ? raw.lastLowPrice : null;
+    const avg24hPrice =
+      typeof raw.avg24hPrice === "number" && raw.avg24hPrice > 0 ? raw.avg24hPrice : null;
+
+    if (lastLowPrice !== null || avg24hPrice !== null) {
+      fleaPricedCount += 1;
+    }
+
+    const candidateIso = raw.lastScan || raw.updated || null;
+    if (candidateIso && (!latestItemScanIso || candidateIso > latestItemScanIso)) {
+      latestItemScanIso = candidateIso;
+    }
+
+    const entry: FleaMarketItem = {
+      id,
+      normalizedName: raw.normalizedName || id,
+      nameKo,
+      nameEn,
+      shortNameKo,
+      shortNameEn,
+      iconLink:
+        raw.iconLink ||
+        raw.gridImageLink ||
+        `https://assets.tarkov.dev/${id}-icon.webp`,
+      wikiLink: raw.wikiLink ?? null,
+      width,
+      height,
+      slots,
+      types,
+      isNoFlea,
+      basePrice: typeof raw.basePrice === "number" && raw.basePrice > 0 ? raw.basePrice : 0,
+      lastLowPrice,
+      avg24hPrice,
+      low24hPrice:
+        typeof raw.low24hPrice === "number" && raw.low24hPrice > 0 ? raw.low24hPrice : null,
+      high24hPrice:
+        typeof raw.high24hPrice === "number" && raw.high24hPrice > 0 ? raw.high24hPrice : null,
+      changeLast48hPercent:
+        typeof raw.changeLast48hPercent === "number" && Number.isFinite(raw.changeLast48hPercent)
+          ? raw.changeLast48hPercent
+          : null,
+      lastOfferCount:
+        typeof raw.lastOfferCount === "number" && raw.lastOfferCount >= 0
+          ? raw.lastOfferCount
+          : null,
+      minLevelForFlea:
+        typeof raw.minLevelForFlea === "number" && raw.minLevelForFlea > 0
+          ? raw.minLevelForFlea
+          : null,
+      updated: raw.updated ?? null,
+      lastScan: raw.lastScan ?? null,
+      sellToTrader,
+      bestTraderOffer: sellToTrader[0] ?? null,
+    };
+
+    items.push(entry);
+    itemsById[id] = entry;
+  }
+
+  const snapshot: FleaMarketSnapshot = {
+    mode,
+    items,
+    itemsById,
+    fetchedAtMs: Date.now(),
+    serverLastModified,
+    latestItemScanIso,
+    sellOfferFeeRate,
+    sellRequirementFeeRate,
+    totalItems: items.length,
+    fleaPricedCount,
+  };
+
+  snapshotCache[mode] = snapshot;
+  return snapshot;
+}
+
+export function calculateFleaFee(
+  basePrice: number,
+  offerPrice: number,
+  sellOfferFeeRate = 0.05,
+  sellReqFeeRate = 0.05,
+  hasIntelCenterLv3 = false,
+): number {
+  if (basePrice <= 0 || offerPrice <= 0) return 0;
+  const vo = basePrice;
+  const vr = offerPrice;
+  const po = vr >= vo ? Math.log10(vo / vr) : Math.pow(Math.log10(vo / vr), 1.08);
+  const pr = vr >= vo ? Math.pow(Math.log10(vr / vo), 1.08) : Math.log10(vr / vo);
+  let fee =
+    vo * sellOfferFeeRate * Math.pow(4, po) +
+    vr * sellReqFeeRate * Math.pow(4, pr);
+  if (hasIntelCenterLv3) fee *= 0.7;
+  return Math.max(0, Math.round(fee));
+}
+
+export interface SellStrategyEvaluation {
+  fleaGross: number;
+  canSellOnFlea: boolean;
+  fleaFee: number;
+  fleaNet: number;
+  traderPrice: number;
+  recommendation: "flea" | "trader" | "none";
+  bestNetPrice: number;
+  advantageRub: number;
+  pricePerSlot: number;
+  fleaPerSlot: number;
+}
+
+export function evaluateSellStrategy(
+  item: FleaMarketItem,
+  snapshot: FleaMarketSnapshot,
+  hasIntelCenterLv3 = false,
+  basis: "lastLow" | "avg24h" = "lastLow",
+): SellStrategyEvaluation {
+  const fleaGross =
+    basis === "avg24h"
+      ? item.avg24hPrice || item.lastLowPrice || 0
+      : item.lastLowPrice || item.avg24hPrice || 0;
+  const canSellOnFlea = !item.isNoFlea && fleaGross > 0;
+  const fleaFee = canSellOnFlea
+    ? calculateFleaFee(
+        item.basePrice,
+        fleaGross,
+        snapshot.sellOfferFeeRate,
+        snapshot.sellRequirementFeeRate,
+        hasIntelCenterLv3,
+      )
+    : 0;
+  const fleaNet = canSellOnFlea ? Math.max(0, fleaGross - fleaFee) : 0;
+  const traderPrice = item.bestTraderOffer?.priceRUB ?? 0;
+
+  let recommendation: "flea" | "trader" | "none" = "none";
+  if (canSellOnFlea || traderPrice > 0) {
+    recommendation = canSellOnFlea && fleaNet > traderPrice ? "flea" : "trader";
+  }
+
+  const bestNetPrice = Math.max(fleaNet, traderPrice);
+  const advantageRub =
+    recommendation === "flea"
+      ? fleaNet - traderPrice
+      : recommendation === "trader"
+        ? traderPrice - fleaNet
+        : 0;
+
+  return {
+    fleaGross,
+    canSellOnFlea,
+    fleaFee,
+    fleaNet,
+    traderPrice,
+    recommendation,
+    bestNetPrice,
+    advantageRub,
+    pricePerSlot: Math.round(bestNetPrice / item.slots),
+    fleaPerSlot: canSellOnFlea ? Math.round(fleaGross / item.slots) : 0,
+  };
+}
+
+export function formatRub(amount: number): string {
+  return `${Math.round(amount).toLocaleString("ko-KR")} ₽`;
+}
+
+export function formatRelativeTimeKo(
+  isoOrMs: string | number | null | undefined,
+  nowMs = Date.now(),
+): string {
+  if (isoOrMs === null || isoOrMs === undefined || isoOrMs === "") return "-";
+  const targetMs =
+    typeof isoOrMs === "number" ? isoOrMs : Date.parse(isoOrMs);
+  if (!Number.isFinite(targetMs)) return "-";
+  const diffSec = Math.max(0, Math.floor((nowMs - targetMs) / 1000));
+  if (diffSec < 60) return "방금 전";
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}분 전`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}시간 전`;
+  const diffDay = Math.floor(diffHr / 24);
+  return `${diffDay}일 전`;
+}
+
+export function formatClockTimeKo(ms: number): string {
+  const d = new Date(ms);
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  const ss = String(d.getSeconds()).padStart(2, "0");
+  return `${hh}:${mm}:${ss}`;
+}

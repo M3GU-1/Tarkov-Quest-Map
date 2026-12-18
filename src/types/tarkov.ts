@@ -519,6 +519,56 @@ export interface QuestLogWatcherStatus {
   latestEvent?: QuestLogEvent | null;
 }
 
+export type MarketGameMode = "regular" | "pve";
+
+export interface TraderSellOffer {
+  traderId: string;
+  price: number;
+  priceRUB: number;
+  currency: string;
+}
+
+export interface FleaMarketItem {
+  id: string;
+  normalizedName: string;
+  nameKo: string;
+  nameEn: string;
+  shortNameKo: string;
+  shortNameEn: string;
+  iconLink: string;
+  wikiLink?: string | null;
+  width: number;
+  height: number;
+  slots: number;
+  types: string[];
+  isNoFlea: boolean;
+  basePrice: number;
+  lastLowPrice: number | null;
+  avg24hPrice: number | null;
+  low24hPrice: number | null;
+  high24hPrice: number | null;
+  changeLast48hPercent: number | null;
+  lastOfferCount: number | null;
+  minLevelForFlea: number | null;
+  updated?: string | null;
+  lastScan?: string | null;
+  sellToTrader: TraderSellOffer[];
+  bestTraderOffer: TraderSellOffer | null;
+}
+
+export interface FleaMarketSnapshot {
+  mode: MarketGameMode;
+  items: FleaMarketItem[];
+  itemsById: Record<string, FleaMarketItem>;
+  fetchedAtMs: number;
+  serverLastModified: string | null;
+  latestItemScanIso: string | null;
+  sellOfferFeeRate: number;
+  sellRequirementFeeRate: number;
+  totalItems: number;
+  fleaPricedCount: number;
+}
+
 export interface UserState {
   activeQuestIds: string[];
   completedQuestIds: string[];
