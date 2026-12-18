@@ -13,6 +13,7 @@ import {
 import type { MapConfigEntry, TarkovTask, TraderInfo } from "../types/tarkov";
 import { searchTasks } from "../lib/search";
 import { getTraderColor } from "../lib/colors";
+import { getTaskObjectiveProgress } from "../lib/objectiveProgress";
 
 const COLLAPSED_PREVIEW_COUNT = 3;
 
@@ -31,6 +32,7 @@ interface ActiveQuestBarProps {
   mapsConfig: Record<string, MapConfigEntry>;
   activeQuestIds: string[];
   completedQuestIds: string[];
+  completedObjectiveSet?: Set<string>;
   onToggleQuest: (taskId: string) => void;
   onCompleteQuest: (taskId: string) => void;
   onAddQuestIds: (taskIds: string[]) => void;
@@ -47,6 +49,7 @@ export function ActiveQuestBar({
   mapsConfig,
   activeQuestIds,
   completedQuestIds,
+  completedObjectiveSet,
   onToggleQuest,
   onCompleteQuest,
   onAddQuestIds,
@@ -339,6 +342,9 @@ export function ActiveQuestBar({
         >
           {visibleActiveTasks.map((task) => {
             const traderColor = getTraderColor(task.traderNameEn);
+            const prog = completedObjectiveSet
+              ? getTaskObjectiveProgress(task, completedObjectiveSet)
+              : null;
             return (
               <div
                 key={task.id}
@@ -356,6 +362,14 @@ export function ActiveQuestBar({
                   </button>
                 ) : (
                   <span className="quest-chip-name">{task.nameKo}</span>
+                )}
+                {prog && prog.doneCount > 0 && prog.totalCount > 1 && (
+                  <span
+                    className={`active-chip-progress ${prog.allRequiredDone ? "done" : ""}`}
+                    title={`세부 목표 ${prog.doneCount}/${prog.totalCount} 완료`}
+                  >
+                    {prog.doneCount}/{prog.totalCount}
+                  </span>
                 )}
                 {!isCompactCollapsed && task.nameKo !== task.nameEn && (
                   <span className="quest-chip-maps">({task.nameEn})</span>

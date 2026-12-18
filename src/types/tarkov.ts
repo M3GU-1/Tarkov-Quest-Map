@@ -650,6 +650,7 @@ export interface FleaMarketSnapshot {
 export interface UserState {
   activeQuestIds: string[];
   completedQuestIds: string[];
+  completedObjectiveIds: string[];
   gameMode: string;
   overlays: OverlaySettings;
   locationTracker: LocationTrackerSettings;

@@ -4,6 +4,15 @@ import type {
   TarkovTask,
 } from "../types/tarkov";
 
+export const COLLECTOR_TASK_ID = "5c51aac186f77432ea65c552";
+
+export function isCollectorTask(task: Pick<TarkovTask, "id" | "nameEn">): boolean {
+  return (
+    task.id === COLLECTOR_TASK_ID ||
+    task.nameEn.trim().toLowerCase() === "collector"
+  );
+}
+
 export interface QuestItemBreakdownEntry {
   taskId: string;
   taskNameKo: string;
@@ -17,6 +26,7 @@ export interface QuestItemBreakdownEntry {
   foundInRaid: boolean;
   optional: boolean;
   kappaRequired: boolean;
+  isCollector: boolean;
 }
 
 export interface HideoutItemBreakdownEntry {
@@ -40,6 +50,8 @@ export interface AggregatedNeededItem {
   questPlantFirCount: number;
   hideoutCount: number;
   hideoutFirCount: number;
+  collectorFirCount: number;
+  collectorObjectiveIds: string[];
   questBreakdown: QuestItemBreakdownEntry[];
   hideoutBreakdown: HideoutItemBreakdownEntry[];
 }
@@ -69,6 +81,9 @@ export interface NeededItemsSummaryStats {
   uniqueItemCount: number;
   totalItemUnits: number;
   totalFirUnits: number;
+  collectorTotalItems: number;
+  collectorRemainingItems: number;
+  collectorTaskCompleted: boolean;
 }
 
 export interface NeededItemsAggregationResult {
@@ -107,6 +122,7 @@ export function aggregateNeededItems(params: {
   hideoutStations: HideoutStationSpec[];
   neededItemsById: Record<string, NeededItemMeta>;
   completedQuestIds: Set<string>;
+  completedObjectiveIds?: Set<string>;
   hideoutLevels: Record<string, number>;
   options: AggregateNeededItemsOptions;
 }): NeededItemsAggregationResult {
@@ -115,6 +131,7 @@ export function aggregateNeededItems(params: {
     hideoutStations,
     neededItemsById,
     completedQuestIds,
+    completedObjectiveIds,
     hideoutLevels,
     options,
   } = params;
@@ -135,6 +152,8 @@ export function aggregateNeededItems(params: {
         questPlantFirCount: 0,
         hideoutCount: 0,
         hideoutFirCount: 0,
+        collectorFirCount: 0,
+        collectorObjectiveIds: [],
         questBreakdown: [],
         hideoutBreakdown: [],
       };
@@ -144,13 +163,37 @@ export function aggregateNeededItems(params: {
   };
 
   let remainingQuests = 0;
+  let collectorTotalItems = 0;
+  let collectorRemainingItems = 0;
+  let collectorTaskCompleted = false;
+
   for (const task of tasks) {
     if (options.kappaOnly && !task.kappaRequired) continue;
-    if (completedQuestIds.has(task.id)) continue;
+    const collectorTask = isCollectorTask(task);
+    const isTaskCompleted = completedQuestIds.has(task.id);
+
+    if (collectorTask) {
+      for (const obj of task.objectives) {
+        if (obj.optional && !options.includeOptional) continue;
+        if (
+          obj.type === "giveItem" &&
+          Boolean(obj.conditions?.foundInRaid) &&
+          (obj.itemIds || []).length === 1
+        ) {
+          collectorTotalItems += 1;
+        }
+      }
+      if (isTaskCompleted) {
+        collectorTaskCompleted = true;
+      }
+    }
+
+    if (isTaskCompleted) continue;
     remainingQuests += 1;
 
     for (const obj of task.objectives) {
       if (obj.optional && !options.includeOptional) continue;
+      if (completedObjectiveIds?.has(obj.id)) continue;
 
       const cond = obj.conditions || {};
       const count = typeof cond.count === "number" && cond.count > 0 ? cond.count : 1;
@@ -167,6 +210,11 @@ export function aggregateNeededItems(params: {
             agg.totalFirCount += count;
             agg.questGiveFirCount += count;
           }
+          if (collectorTask && fir) {
+            collectorRemainingItems += 1;
+            agg.collectorFirCount += count;
+            agg.collectorObjectiveIds.push(obj.id);
+          }
           agg.questBreakdown.push({
             taskId: task.id,
             taskNameKo: task.nameKo,
@@ -180,6 +228,7 @@ export function aggregateNeededItems(params: {
             foundInRaid: fir,
             optional: obj.optional,
             kappaRequired: task.kappaRequired,
+            isCollector: collectorTask,
           });
         } else if (ids.length > 1) {
           choiceObjectives.push({
@@ -224,6 +273,7 @@ export function aggregateNeededItems(params: {
             foundInRaid: fir,
             optional: obj.optional,
             kappaRequired: task.kappaRequired,
+            isCollector: collectorTask,
           });
         } else if (ids.length > 1) {
           choiceObjectives.push({
@@ -267,6 +317,7 @@ export function aggregateNeededItems(params: {
           foundInRaid: false,
           optional: obj.optional,
           kappaRequired: task.kappaRequired,
+          isCollector: collectorTask,
         });
       }
     }
@@ -336,6 +387,9 @@ export function aggregateNeededItems(params: {
       uniqueItemCount: items.length,
       totalItemUnits,
       totalFirUnits,
+      collectorTotalItems,
+      collectorRemainingItems,
+      collectorTaskCompleted,
     },
   };
 }

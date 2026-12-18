@@ -25,6 +25,7 @@ import {
   collectPrerequisiteChainIds,
   formatCurrencyCount,
 } from "../lib/neededItems";
+import { getTaskObjectiveProgress } from "../lib/objectiveProgress";
 import type { TaskProgressionMeta } from "../lib/questOrganization";
 
 interface QuestDetailModalProps {
@@ -37,12 +38,15 @@ interface QuestDetailModalProps {
   isActive: boolean;
   isCompleted: boolean;
   completedSet: Set<string>;
+  completedObjectiveSet: Set<string>;
   canGoBack: boolean;
   onGoBack: () => void;
   onNavigateQuest: (taskId: string) => void;
   onClose: () => void;
   onToggleActiveQuest: (taskId: string) => void;
   onToggleCompletedQuest: (taskId: string) => void;
+  onToggleObjective: (objectiveId: string) => void;
+  onSetObjectivesCompleted: (objectiveIds: string[], completed: boolean) => void;
   onCompleteQuestWithPrereqs: (taskId: string) => void;
   onOpenMap: (mapKey: string, taskId: string) => void;
 }
@@ -122,12 +126,15 @@ export function QuestDetailModal({
   isActive,
   isCompleted,
   completedSet,
+  completedObjectiveSet,
   canGoBack,
   onGoBack,
   onNavigateQuest,
   onClose,
   onToggleActiveQuest,
   onToggleCompletedQuest,
+  onToggleObjective,
+  onSetObjectivesCompleted,
   onCompleteQuestWithPrereqs,
   onOpenMap,
 }: QuestDetailModalProps) {
@@ -151,6 +158,11 @@ export function QuestDetailModal({
     const chain = collectPrerequisiteChainIds(task.id, tasksById);
     return chain.filter((pid) => pid !== task.id && !completedSet.has(pid)).length;
   }, [task, isCompleted, tasksById, completedSet]);
+
+  const objProgress = useMemo(() => {
+    if (!task) return null;
+    return getTaskObjectiveProgress(task, completedObjectiveSet, isCompleted);
+  }, [task, completedObjectiveSet, isCompleted]);
 
   if (!task) return null;
 
@@ -333,63 +345,117 @@ export function QuestDetailModal({
         <div className="quest-detail-body">
           {/* Section 1: Objectives */}
           <section className="quest-detail-section">
-            <div className="quest-detail-section-title">
-              <Target size={14} color="var(--accent-bright)" />
-              <span>퀘스트 목표 ({task.objectives.length}개)</span>
+            <div className="quest-detail-section-head">
+              <div className="quest-detail-section-title">
+                <Target size={14} color="var(--accent-bright)" />
+                <span>퀘스트 목표 ({task.objectives.length}개)</span>
+                {objProgress && task.objectives.length > 0 && (
+                  <span
+                    className={`quest-obj-progress-pill ${objProgress.allRequiredDone ? "done" : ""}`}
+                  >
+                    완료 {objProgress.doneCount}/{objProgress.totalCount}
+                  </span>
+                )}
+              </div>
+
+              {!isCompleted && objProgress && objProgress.doneCount > 0 && (
+                <button
+                  type="button"
+                  className="text-btn"
+                  onClick={() =>
+                    onSetObjectivesCompleted(
+                      task.objectives.map((o) => o.id),
+                      false,
+                    )
+                  }
+                >
+                  세부 체크 초기화
+                </button>
+              )}
             </div>
+
+            {objProgress && task.objectives.length > 0 && (
+              <div className="quest-detail-obj-bar" aria-label="세부 목표 진행률">
+                <div
+                  className="quest-detail-obj-fill"
+                  style={{
+                    width: `${Math.round((objProgress.doneCount / objProgress.totalCount) * 100)}%`,
+                  }}
+                />
+              </div>
+            )}
 
             {task.objectives.length === 0 ? (
               <div className="quest-detail-empty">등록된 세부 목표가 없습니다.</div>
             ) : (
-              <div className="quest-obj-list">
-                {task.objectives.map((obj, idx) => {
-                  const typeLabel = OBJECTIVE_TYPE_LABELS[obj.type] ?? obj.type;
-                  const cond = obj.conditions || {};
-                  const count =
-                    typeof cond.count === "number" && cond.count > 0 ? cond.count : 1;
-                  const fir = Boolean(cond.foundInRaid);
-                  const timeFrom =
-                    typeof cond.timeFromHour === "number" ? cond.timeFromHour : 0;
-                  const timeUntil =
-                    typeof cond.timeUntilHour === "number" ? cond.timeUntilHour : 0;
-                  const hasTimeWindow = timeFrom > 0 || timeUntil > 0;
-                  const distObj = cond.distance as
-                    | { value?: number; compareMethod?: string }
-                    | number
-                    | undefined;
-                  const distVal =
-                    typeof distObj === "number"
-                      ? distObj
-                      : typeof distObj === "object" &&
-                          distObj !== null &&
-                          typeof distObj.value === "number"
-                        ? distObj.value
-                        : 0;
-                  const distCmp =
-                    typeof distObj === "object" &&
-                    distObj !== null &&
-                    typeof distObj.compareMethod === "string"
-                      ? distObj.compareMethod
-                      : ">=";
-                  const dogTagLevel =
-                    typeof cond.dogTagLevel === "number" ? cond.dogTagLevel : 0;
+              <>
+                <div className="quest-obj-list">
+                  {task.objectives.map((obj, idx) => {
+                    const isObjDone = isCompleted || completedObjectiveSet.has(obj.id);
+                    const typeLabel = OBJECTIVE_TYPE_LABELS[obj.type] ?? obj.type;
+                    const cond = obj.conditions || {};
+                    const count =
+                      typeof cond.count === "number" && cond.count > 0 ? cond.count : 1;
+                    const fir = Boolean(cond.foundInRaid);
+                    const timeFrom =
+                      typeof cond.timeFromHour === "number" ? cond.timeFromHour : 0;
+                    const timeUntil =
+                      typeof cond.timeUntilHour === "number" ? cond.timeUntilHour : 0;
+                    const hasTimeWindow = timeFrom > 0 || timeUntil > 0;
+                    const distObj = cond.distance as
+                      | { value?: number; compareMethod?: string }
+                      | number
+                      | undefined;
+                    const distVal =
+                      typeof distObj === "number"
+                        ? distObj
+                        : typeof distObj === "object" &&
+                            distObj !== null &&
+                            typeof distObj.value === "number"
+                          ? distObj.value
+                          : 0;
+                    const distCmp =
+                      typeof distObj === "object" &&
+                      distObj !== null &&
+                      typeof distObj.compareMethod === "string"
+                        ? distObj.compareMethod
+                        : ">=";
+                    const dogTagLevel =
+                      typeof cond.dogTagLevel === "number" ? cond.dogTagLevel : 0;
 
-                  const itemIds = obj.itemIds || [];
-                  const flatReqKeys = (obj.requiredKeys || []).flat();
-                  const showCountPill =
-                    count > 1 ||
-                    obj.type === "giveItem" ||
-                    obj.type === "findItem" ||
-                    obj.type === "shoot" ||
-                    obj.type === "plantItem";
+                    const itemIds = obj.itemIds || [];
+                    const flatReqKeys = (obj.requiredKeys || []).flat();
+                    const showCountPill =
+                      count > 1 ||
+                      obj.type === "giveItem" ||
+                      obj.type === "findItem" ||
+                      obj.type === "shoot" ||
+                      obj.type === "plantItem";
 
-                  return (
-                    <div
-                      key={obj.id || idx}
-                      className={`quest-obj-card ${obj.optional ? "optional" : ""}`}
-                    >
-                      <div className="quest-obj-head">
-                        <span className="quest-obj-type-pill">{typeLabel}</span>
+                    return (
+                      <div
+                        key={obj.id || idx}
+                        className={`quest-obj-card ${obj.optional ? "optional" : ""} ${isObjDone ? "is-done" : ""}`}
+                      >
+                        <div className="quest-obj-head">
+                          <button
+                            type="button"
+                            className={`obj-check-btn ${isObjDone ? "checked" : ""}`}
+                            disabled={isCompleted}
+                            aria-pressed={isObjDone}
+                            onClick={() => onToggleObjective(obj.id)}
+                            title={
+                              isCompleted
+                                ? "전체 퀘스트 완료 상태입니다"
+                                : isObjDone
+                                  ? "세부 목표 완료 해제"
+                                  : "세부 목표 완료 체크"
+                            }
+                            aria-label={`${obj.descriptionKo || obj.descriptionEn} 완료 체크`}
+                          >
+                            <Check size={11} />
+                          </button>
+                          <span className="quest-obj-type-pill">{typeLabel}</span>
                         {obj.optional && (
                           <span className="quest-p-tag">선택</span>
                         )}
@@ -517,7 +583,22 @@ export function QuestDetailModal({
                     </div>
                   );
                 })}
-              </div>
+                </div>
+
+                {!isCompleted && objProgress && objProgress.allRequiredDone && (
+                  <div className="quest-detail-complete-banner">
+                    <span>모든 필수 목표를 완료했습니다!</span>
+                    <button
+                      type="button"
+                      className="hud-pill-btn accent"
+                      onClick={() => onToggleCompletedQuest(task.id)}
+                    >
+                      <CheckCircle2 size={14} />
+                      <span>퀘스트 전체 완료 처리</span>
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </section>
 

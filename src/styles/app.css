@@ -1094,6 +1094,36 @@ a:hover {
   box-shadow: 0 0 0 1px rgba(217, 164, 65, 0.25);
 }
 
+.sidebar-quest-card.map-done {
+  border-color: rgba(34, 211, 166, 0.32);
+  background: rgba(16, 26, 25, 0.85);
+}
+
+.sidebar-quest-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.quest-obj-progress-pill {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #7dd3fc;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.quest-obj-progress-pill.done {
+  background: rgba(34, 211, 166, 0.16);
+  border-color: rgba(34, 211, 166, 0.5);
+  color: var(--pmc);
+}
+
 .sidebar-quest-head {
   display: flex;
   align-items: flex-start;
@@ -1191,6 +1221,92 @@ a:hover {
 .objective-btn:hover {
   border-color: var(--border-bright);
   background: var(--bg-3);
+}
+
+.objective-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.obj-check-btn {
+  width: 22px;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid var(--border-bright);
+  background: rgba(11, 14, 18, 0.72);
+  color: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.13s ease;
+}
+
+.objective-row > .obj-check-btn {
+  margin-top: 6px;
+}
+
+.obj-check-btn:hover:not(:disabled) {
+  border-color: var(--pmc);
+  background: rgba(34, 211, 166, 0.12);
+  color: rgba(34, 211, 166, 0.5);
+}
+
+.obj-check-btn.checked {
+  background: rgba(34, 211, 166, 0.22);
+  border-color: var(--pmc);
+  color: var(--pmc);
+}
+
+.obj-check-btn:disabled {
+  opacity: 0.72;
+  cursor: default;
+}
+
+.objective-row .objective-btn {
+  flex: 1;
+  min-width: 0;
+}
+
+.objective-btn.is-done {
+  opacity: 0.55;
+  text-decoration: line-through;
+  border-style: dashed;
+}
+
+.other-maps-note {
+  font-size: 11px;
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+
+.sidebar-complete-cta {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(34, 211, 166, 0.55);
+  background: rgba(34, 211, 166, 0.15);
+  color: #99f6e4;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.sidebar-complete-cta:hover {
+  background: rgba(34, 211, 166, 0.26);
+  border-color: var(--pmc);
+  color: #ecfeff;
 }
 
 .objective-btn.no-coords {
@@ -2483,7 +2599,9 @@ a:hover {
 
 .kpi-card.clickable > *,
 .currency-chip > *,
-.item-card > *,
+.item-card:not(.collector-card) > *,
+.collector-card-main-btn > *,
+.collector-item-check-btn > *,
 .quest-check-btn > *,
 .lvl-pill > *,
 .progress-subtab-btn > * {
@@ -4018,6 +4136,108 @@ a:hover {
   opacity: 0.88;
 }
 
+.quest-obj-card.is-done {
+  background: rgba(16, 28, 26, 0.72);
+  border-color: rgba(34, 211, 166, 0.35);
+}
+
+.quest-obj-card.is-done .quest-obj-desc {
+  text-decoration: line-through;
+  color: var(--text-1);
+}
+
+.quest-detail-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.quest-detail-obj-bar {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+
+.quest-detail-obj-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--pmc), #38bdf8);
+  transition: width 0.2s ease;
+}
+
+.quest-detail-complete-banner {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: rgba(34, 211, 166, 0.12);
+  border: 1px solid rgba(34, 211, 166, 0.45);
+  color: #99f6e4;
+  font-size: 12.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.global-quests-strip.ready {
+  border-color: rgba(34, 211, 166, 0.38);
+  background: rgba(14, 26, 24, 0.75);
+}
+
+.popover-obj-progress {
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  background: rgba(34, 211, 166, 0.16);
+  border: 1px solid rgba(34, 211, 166, 0.45);
+  color: var(--pmc);
+}
+
+.active-chip-progress {
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.38);
+  color: #7dd3fc;
+}
+
+.active-chip-progress.done {
+  background: rgba(34, 211, 166, 0.18);
+  border-color: rgba(34, 211, 166, 0.5);
+  color: var(--pmc);
+}
+
+.marker-detail-obj-complete-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(34, 211, 166, 0.5);
+  background: rgba(34, 211, 166, 0.14);
+  color: #99f6e4;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.marker-detail-obj-complete-btn:hover {
+  background: rgba(34, 211, 166, 0.25);
+  border-color: var(--pmc);
+  color: #ecfeff;
+}
+
 .quest-obj-head {
   display: flex;
   align-items: center;
@@ -4989,4 +5209,143 @@ a:hover {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+/* Collector (Kappa) Separated Section & Badges */
+.collector-fir-section {
+  margin-top: 22px;
+  border-radius: 12px;
+  background: rgba(18, 21, 27, 0.92);
+  border: 1px solid rgba(250, 204, 21, 0.36);
+  box-shadow: inset 0 1px 0 rgba(250, 204, 21, 0.1);
+  overflow: hidden;
+}
+
+.collector-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 11px 14px;
+  background: linear-gradient(90deg, rgba(250, 204, 21, 0.12), rgba(217, 164, 65, 0.04));
+  border-bottom: 1px solid rgba(250, 204, 21, 0.22);
+}
+
+.collector-section-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--text-0);
+  font-size: 13.5px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.collector-section-toggle:hover {
+  color: #fde047;
+}
+
+.collector-count-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.14);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  color: #fde047;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.collector-section-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.collector-grid {
+  padding: 12px 14px 14px;
+}
+
+.collector-ready-banner {
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  color: #99f6e4;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.item-card.collector-card {
+  position: relative;
+  padding: 0;
+  border-color: rgba(250, 204, 21, 0.34);
+  background: linear-gradient(180deg, rgba(28, 24, 14, 0.85), rgba(14, 18, 24, 0.94));
+}
+
+.item-card.collector-card:hover {
+  border-color: rgba(250, 204, 21, 0.72);
+  background: linear-gradient(180deg, rgba(36, 30, 16, 0.92), rgba(18, 22, 29, 0.96));
+}
+
+.collector-card-main-btn {
+  pointer-events: auto;
+  width: 100%;
+  height: 100%;
+  padding: 11px 12px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.collector-card .item-qty-block {
+  padding-right: 28px;
+}
+
+.collector-item-check-btn {
+  pointer-events: auto;
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  z-index: 2;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  background: rgba(11, 14, 18, 0.84);
+  color: var(--text-1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.13s ease;
+}
+
+.collector-item-check-btn:hover {
+  border-color: var(--pmc);
+  background: rgba(34, 211, 166, 0.18);
+  color: var(--pmc);
+}
+
+.source-pill.collector {
+  background: rgba(250, 204, 21, 0.14);
+  border-color: rgba(250, 204, 21, 0.5);
+  color: #fde047;
+}
+
+.source-pill.other-use {
+  background: rgba(148, 163, 184, 0.12);
+  border-color: rgba(148, 163, 184, 0.35);
+  color: var(--text-1);
 }

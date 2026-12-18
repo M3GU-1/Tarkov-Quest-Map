@@ -6,11 +6,16 @@ import type {
   TarkovTask,
 } from "../types/tarkov";
 import { getTraderColor } from "../lib/colors";
+import {
+  getTaskMapRemainingState,
+  getTaskObjectiveProgress,
+} from "../lib/objectiveProgress";
 
 interface MapSelectorGridProps {
   canonicalMaps: MapConfigEntry[];
   interiors: Record<string, MapInteriorSpec>;
   activeTasks: TarkovTask[];
+  completedObjectiveSet: Set<string>;
   onSelectMap: (mapKey: string) => void;
 }
 
@@ -21,12 +26,18 @@ interface MapCardQuestInfo {
   floorsOnMap: string[];
   coordCountOnMap: number;
   keysOnMap: string[];
+  progress: {
+    done: number;
+    total: number;
+    allRequiredDone: boolean;
+  };
 }
 
 export function MapSelectorGrid({
   canonicalMaps,
   interiors,
   activeTasks,
+  completedObjectiveSet,
   onSelectMap,
 }: MapSelectorGridProps) {
   const [sortMode, setSortMode] = useState<SortMode>("quests");
@@ -40,19 +51,11 @@ export function MapSelectorGrid({
     const map: Record<string, MapCardQuestInfo[]> = {};
 
     for (const task of activeTasks) {
-      for (const mk of task.maps) {
-        const floorSet = new Set<string>();
-        let coordCount = 0;
+      const overallProg = getTaskObjectiveProgress(task, completedObjectiveSet);
 
-        for (const obj of task.objectives) {
-          for (const c of obj.coordinates) {
-            if (c.canonicalMapKey !== mk) continue;
-            coordCount++;
-            for (const fl of c.floor || []) {
-              floorSet.add(fl);
-            }
-          }
-        }
+      for (const mk of task.maps) {
+        const rem = getTaskMapRemainingState(task, mk, completedObjectiveSet);
+        if (!rem.hasRemainingOnMap) continue;
 
         const keyNames: string[] = [];
         for (const nk of task.neededKeys || []) {
@@ -66,18 +69,33 @@ export function MapSelectorGrid({
         if (!map[mk]) map[mk] = [];
         map[mk].push({
           task,
-          floorsOnMap: Array.from(floorSet),
-          coordCountOnMap: coordCount,
+          floorsOnMap: rem.remainingFloors,
+          coordCountOnMap: rem.remainingCoordCount,
           keysOnMap: keyNames,
+          progress: {
+            done: overallProg.doneCount,
+            total: overallProg.totalCount,
+            allRequiredDone: overallProg.allRequiredDone,
+          },
         });
       }
     }
     return map;
-  }, [activeTasks]);
+  }, [activeTasks, completedObjectiveSet]);
 
   const mapIndependentTasks = useMemo(
     () => activeTasks.filter((t) => t.maps.length === 0),
     [activeTasks],
+  );
+
+  const mapObjectivesCompletedTasks = useMemo(
+    () =>
+      activeTasks.filter(
+        (t) =>
+          t.maps.length > 0 &&
+          t.maps.every((mk) => !getTaskMapRemainingState(t, mk, completedObjectiveSet).hasRemainingOnMap),
+      ),
+    [activeTasks, completedObjectiveSet],
   );
 
   const sortedMaps = useMemo(() => {
@@ -161,6 +179,16 @@ export function MapSelectorGrid({
             {mapIndependentTasks.map((t) => t.nameKo).join(", ")}
           </span>
           <span style={{ color: "var(--text-2)" }}>특정 맵 제한 없음</span>
+        </div>
+      )}
+
+      {mapObjectivesCompletedTasks.length > 0 && (
+        <div className="global-quests-strip ready">
+          <span>
+            <strong>맵 목표 완료 · 제출/보고 대기 ({mapObjectivesCompletedTasks.length}개):</strong>{" "}
+            {mapObjectivesCompletedTasks.map((t) => t.nameKo).join(", ")}
+          </span>
+          <span style={{ color: "var(--pmc)" }}>세부 목표 완료</span>
         </div>
       )}
 
@@ -278,7 +306,14 @@ export function MapSelectorGrid({
                               style={{ background: traderColor, marginTop: 4 }}
                             />
                             <div>
-                              <div className="ko">{t.nameKo}</div>
+                              <div className="ko">
+                                {t.nameKo}
+                                {qi.progress.done > 0 && qi.progress.total > 1 && (
+                                  <span className="popover-obj-progress">
+                                    {qi.progress.done}/{qi.progress.total} 완료
+                                  </span>
+                                )}
+                              </div>
                               <div className="sub">
                                 {t.traderNameKo}
                                 {t.nameKo !== t.nameEn ? ` · ${t.nameEn}` : ""}

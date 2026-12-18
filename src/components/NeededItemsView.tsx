@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronRight,
   Coins,
+  Crown,
   ExternalLink,
   Home,
   Package,
@@ -23,6 +24,7 @@ import type {
   TraderInfo,
 } from "../types/tarkov";
 import {
+  COLLECTOR_TASK_ID,
   aggregateNeededItems,
   formatCurrencyCount,
   type AggregatedNeededItem,
@@ -39,6 +41,7 @@ interface NeededItemsViewProps {
   hideoutStations: HideoutStationSpec[];
   neededItemsById: Record<string, import("../types/tarkov").NeededItemMeta>;
   completedQuestIds: string[];
+  completedObjectiveSet: Set<string>;
   hideoutLevels: Record<string, number>;
   marketMode: MarketGameMode;
   marketSnapshot: FleaMarketSnapshot | null;
@@ -49,12 +52,18 @@ interface NeededItemsViewProps {
   onRefreshMarket: () => void;
   onOpenMarketView: () => void;
   onCompleteQuest: (taskId: string) => void;
+  onToggleObjective: (objectiveId: string) => void;
   onSetHideoutLevel: (stationId: string, level: number) => void;
   onOpenProgressView: (tab: "quests" | "hideout") => void;
   onOpenQuestDetail: (taskId: string) => void;
 }
 
-type SourceFilter = "all" | "questGive" | "questPlant" | "hideout";
+type SourceFilter =
+  | "all"
+  | "questGiveAndHideout"
+  | "questGive"
+  | "hideout"
+  | "questPlant";
 type SortMode =
   | "totalDesc"
   | "firDesc"
@@ -112,6 +121,7 @@ export function NeededItemsView({
   hideoutStations,
   neededItemsById,
   completedQuestIds,
+  completedObjectiveSet,
   hideoutLevels,
   marketMode,
   marketSnapshot,
@@ -122,18 +132,20 @@ export function NeededItemsView({
   onRefreshMarket,
   onOpenMarketView,
   onCompleteQuest,
+  onToggleObjective,
   onSetHideoutLevel,
   onOpenProgressView,
   onOpenQuestDetail,
 }: NeededItemsViewProps) {
   const [query, setQuery] = useState("");
-  const [sourceFilter, setSourceFilter] = useState<SourceFilter>("all");
-  const [firOnly, setFirOnly] = useState(false);
+  const [sourceFilter, setSourceFilter] = useState<SourceFilter>("questGiveAndHideout");
+  const [firOnly, setFirOnly] = useState(true);
   const [kappaOnly, setKappaOnly] = useState(false);
   const [includePlantAndMark, setIncludePlantAndMark] = useState(true);
   const [includeOptional, setIncludeOptional] = useState(false);
   const [sortMode, setSortMode] = useState<SortMode>("totalDesc");
   const [choicesOpen, setChoicesOpen] = useState(false);
+  const [collectorOpen, setCollectorOpen] = useState(true);
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
 
   const completedSet = useMemo(() => new Set(completedQuestIds), [completedQuestIds]);
@@ -145,6 +157,7 @@ export function NeededItemsView({
         hideoutStations,
         neededItemsById,
         completedQuestIds: completedSet,
+        completedObjectiveIds: completedObjectiveSet,
         hideoutLevels,
         options: {
           kappaOnly,
@@ -157,6 +170,7 @@ export function NeededItemsView({
       hideoutStations,
       neededItemsById,
       completedSet,
+      completedObjectiveSet,
       hideoutLevels,
       kappaOnly,
       includePlantAndMark,
@@ -164,18 +178,34 @@ export function NeededItemsView({
     ],
   );
 
-  const getFilteredCounts = (entry: AggregatedNeededItem) => {
-    if (sourceFilter === "questGive") {
-      return { total: entry.questGiveCount, fir: entry.questGiveFirCount };
+  const getRegularFilteredCounts = (entry: AggregatedNeededItem) => {
+    const regGive = Math.max(0, entry.questGiveCount - entry.collectorFirCount);
+    const regGiveFir = Math.max(0, entry.questGiveFirCount - entry.collectorFirCount);
+    if (sourceFilter === "questGiveAndHideout") {
+      return {
+        total: regGive + entry.hideoutCount,
+        fir: regGiveFir + entry.hideoutFirCount,
+      };
     }
-    if (sourceFilter === "questPlant") {
-      return { total: entry.questPlantCount, fir: entry.questPlantFirCount };
+    if (sourceFilter === "questGive") {
+      return { total: regGive, fir: regGiveFir };
     }
     if (sourceFilter === "hideout") {
       return { total: entry.hideoutCount, fir: entry.hideoutFirCount };
     }
-    return { total: entry.totalCount, fir: entry.totalFirCount };
+    if (sourceFilter === "questPlant") {
+      return { total: entry.questPlantCount, fir: entry.questPlantFirCount };
+    }
+    return {
+      total: regGive + entry.questPlantCount + entry.hideoutCount,
+      fir: regGiveFir + entry.questPlantFirCount + entry.hideoutFirCount,
+    };
   };
+
+  const showCollectorSection =
+    sourceFilter === "all" ||
+    sourceFilter === "questGiveAndHideout" ||
+    sourceFilter === "questGive";
 
   const getFleaUnitPrice = (itemId: string): number => {
     const mi = marketSnapshot?.itemsById[itemId];
@@ -206,7 +236,7 @@ export function NeededItemsView({
   const filteredItems = useMemo(() => {
     const out: AggregatedNeededItem[] = [];
     for (const entry of aggregation.items) {
-      const counts = getFilteredCounts(entry);
+      const counts = getRegularFilteredCounts(entry);
       if (counts.total <= 0) continue;
       if (firOnly && counts.fir <= 0) continue;
       if (
@@ -224,14 +254,16 @@ export function NeededItemsView({
     }
 
     out.sort((a, b) => {
-      const ca = getFilteredCounts(a);
-      const cb = getFilteredCounts(b);
+      const ca = getRegularFilteredCounts(a);
+      const cb = getRegularFilteredCounts(b);
       if (sortMode === "firDesc") {
         return cb.fir - ca.fir || cb.total - ca.total || a.item.nameKo.localeCompare(b.item.nameKo);
       }
       if (sortMode === "questDesc") {
-        const qa = a.questGiveCount + a.questPlantCount;
-        const qb = b.questGiveCount + b.questPlantCount;
+        const qa =
+          Math.max(0, a.questGiveCount - a.collectorFirCount) + a.questPlantCount;
+        const qb =
+          Math.max(0, b.questGiveCount - b.collectorFirCount) + b.questPlantCount;
         return qb - qa || cb.total - ca.total || a.item.nameKo.localeCompare(b.item.nameKo);
       }
       if (sortMode === "hideoutDesc") {
@@ -260,10 +292,50 @@ export function NeededItemsView({
     return out;
   }, [aggregation.items, sourceFilter, firOnly, query, sortMode, marketSnapshot]);
 
+  const filteredCollectorItems = useMemo(() => {
+    if (!showCollectorSection) return [];
+    const out = aggregation.items.filter((entry) => {
+      if (entry.collectorFirCount <= 0) return false;
+      if (
+        query.trim() &&
+        !matchesKoreanQuery(query, [
+          entry.item.nameKo,
+          entry.item.nameEn,
+          entry.item.shortNameKo,
+          entry.item.shortNameEn,
+        ])
+      ) {
+        return false;
+      }
+      return true;
+    });
+
+    out.sort((a, b) => {
+      if (sortMode === "unitPriceDesc") {
+        const pa = getFleaUnitPrice(a.item.id);
+        const pb = getFleaUnitPrice(b.item.id);
+        return pb - pa || a.item.nameKo.localeCompare(b.item.nameKo);
+      }
+      if (sortMode === "totalCostDesc") {
+        const costA = getFleaUnitPrice(a.item.id) * a.collectorFirCount;
+        const costB = getFleaUnitPrice(b.item.id) * b.collectorFirCount;
+        return costB - costA || a.item.nameKo.localeCompare(b.item.nameKo);
+      }
+      return a.item.nameKo.localeCompare(b.item.nameKo);
+    });
+
+    return out;
+  }, [showCollectorSection, aggregation.items, query, sortMode, marketSnapshot]);
+
   const filteredChoices = useMemo(() => {
     if (sourceFilter === "hideout") return [];
     return aggregation.choiceObjectives.filter((c) => {
-      if (sourceFilter === "questGive" && c.kind !== "give") return false;
+      if (
+        (sourceFilter === "questGive" || sourceFilter === "questGiveAndHideout") &&
+        c.kind !== "give"
+      ) {
+        return false;
+      }
       if (sourceFilter === "questPlant" && c.kind !== "plant") return false;
       if (firOnly && !c.foundInRaid) return false;
       if (
@@ -509,9 +581,10 @@ export function NeededItemsView({
               {(
                 [
                   ["all", "전체"],
+                  ["questGiveAndHideout", "퀘스트 제출&하이드아웃"],
                   ["questGive", "퀘스트 제출"],
-                  ["questPlant", "퀘스트 설치/마커"],
                   ["hideout", "하이드아웃"],
+                  ["questPlant", "퀘스트 설치/마커"],
                 ] as [SourceFilter, string][]
               ).map(([val, label]) => (
                 <button
@@ -565,24 +638,8 @@ export function NeededItemsView({
           </div>
         </section>
 
-        {/* Filtered Results Header */}
-        <div className="section-bar" style={{ marginTop: 14 }}>
-          <div className="section-bar-left">
-            <span>
-              표시 중 <strong>{filteredItems.length}종</strong> (총{" "}
-              {filteredItems
-                .reduce((acc, it) => acc + getFilteredCounts(it).total, 0)
-                .toLocaleString("ko-KR")}
-              개)
-            </span>
-          </div>
-          <div style={{ fontSize: 12, color: "var(--text-1)" }}>
-            완료한 퀘스트 · 건설 완료한 하이드아웃 재료는 자동 제외됩니다
-          </div>
-        </div>
-
-        {/* Item Cards Grid */}
-        {filteredItems.length === 0 ? (
+        {/* Empty State or Regular Items + Separated Collector Section */}
+        {filteredItems.length === 0 && filteredCollectorItems.length === 0 ? (
           <div className="empty-state-box">
             <Sparkles size={24} color="var(--pmc)" />
             <strong>조건에 맞는 남은 필요 아이템이 없습니다</strong>
@@ -591,100 +648,299 @@ export function NeededItemsView({
             </span>
           </div>
         ) : (
-          <section className="needed-items-grid" aria-label="필요 아이템 목록">
-            {filteredItems.map((entry) => {
-              const counts = getFilteredCounts(entry);
-              return (
-                <button
-                  key={entry.item.id}
-                  type="button"
-                  className="item-card"
-                  onClick={() => setSelectedItemId(entry.item.id)}
-                  title={`${entry.item.nameKo} (${entry.item.nameEn}) — 클릭하여 필요 퀘스트·은신처 보기`}
-                >
-                  <div className="item-card-top">
-                    <div className="item-thumb-box">
-                      <ItemImage
-                        localPath={entry.item.localIconPath}
-                        remoteUrl={entry.item.iconLink}
-                        alt={entry.item.nameKo}
-                        size={54}
-                      />
-                      {counts.fir > 0 && (
-                        <span className="fir-corner-badge" title="Found in Raid 필수 수량">
-                          FIR {counts.fir}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="item-qty-block">
-                      <div className="item-total-qty">×{counts.total.toLocaleString("ko-KR")}</div>
-                      {counts.fir > 0 && (
-                        <div className="item-fir-sub">
-                          <Check size={10} /> FIR ×{counts.fir.toLocaleString("ko-KR")}
-                        </div>
-                      )}
-                    </div>
+          <>
+            {filteredItems.length > 0 && (
+              <>
+                <div className="section-bar" style={{ marginTop: 14 }}>
+                  <div className="section-bar-left">
+                    <span>
+                      {showCollectorSection ? "일반 필요 아이템 · " : "표시 중 "}
+                      <strong>{filteredItems.length}종</strong> (총{" "}
+                      {filteredItems
+                        .reduce((acc, it) => acc + getRegularFilteredCounts(it).total, 0)
+                        .toLocaleString("ko-KR")}
+                      개)
+                    </span>
                   </div>
-
-                  <div className="item-card-names">
-                    <div className="item-name-ko">{entry.item.nameKo}</div>
-                    {entry.item.nameKo !== entry.item.nameEn && (
-                      <div className="item-name-en">{entry.item.nameEn}</div>
-                    )}
+                  <div style={{ fontSize: 12, color: "var(--text-1)" }}>
+                    {showCollectorSection
+                      ? "카파(수집가) 전용 FIR 항목은 아래 별도 영역에 분리 표시됩니다"
+                      : "완료한 퀘스트 · 건설 완료한 하이드아웃 재료는 자동 제외됩니다"}
                   </div>
+                </div>
 
-                  <div className="item-source-pills">
-                    {entry.questGiveCount > 0 && (
-                      <span className="source-pill quest-give">
-                        제출 ×{entry.questGiveCount}
-                      </span>
-                    )}
-                    {entry.questPlantCount > 0 && (
-                      <span className="source-pill quest-plant">
-                        설치 ×{entry.questPlantCount}
-                      </span>
-                    )}
-                    {entry.hideoutCount > 0 && (
-                      <span className="source-pill hideout">
-                        은신처 ×{entry.hideoutCount}
-                      </span>
-                    )}
-                  </div>
-
-                  {marketSnapshot &&
-                    (() => {
-                      const mi = marketSnapshot.itemsById[entry.item.id];
-                      if (!mi) return null;
-                      const unit = !mi.isNoFlea
-                        ? mi.lastLowPrice ?? mi.avg24hPrice ?? 0
-                        : 0;
-                      if (mi.isNoFlea) {
-                        return (
-                          <div className="item-card-price-row muted">
-                            <span>플리 거래 불가</span>
-                            {mi.bestTraderOffer && (
-                              <span>상인 {formatRub(mi.bestTraderOffer.priceRUB)}</span>
+                <section className="needed-items-grid" aria-label="필요 아이템 목록">
+                  {filteredItems.map((entry) => {
+                    const counts = getRegularFilteredCounts(entry);
+                    const regGive = Math.max(0, entry.questGiveCount - entry.collectorFirCount);
+                    return (
+                      <button
+                        key={entry.item.id}
+                        type="button"
+                        className="item-card"
+                        onClick={() => setSelectedItemId(entry.item.id)}
+                        title={`${entry.item.nameKo} (${entry.item.nameEn}) — 클릭하여 필요 퀘스트·은신처 보기`}
+                      >
+                        <div className="item-card-top">
+                          <div className="item-thumb-box">
+                            <ItemImage
+                              localPath={entry.item.localIconPath}
+                              remoteUrl={entry.item.iconLink}
+                              alt={entry.item.nameKo}
+                              size={54}
+                            />
+                            {counts.fir > 0 && (
+                              <span className="fir-corner-badge" title="Found in Raid 필수 수량">
+                                FIR {counts.fir}
+                              </span>
                             )}
                           </div>
-                        );
-                      }
-                      if (unit <= 0) return null;
-                      return (
-                        <div className="item-card-price-row">
-                          <span className="item-unit-price">{formatRub(unit)}</span>
-                          {counts.total > 1 && (
-                            <span className="item-sub-price">
-                              합계 {formatRub(unit * counts.total)}
+
+                          <div className="item-qty-block">
+                            <div className="item-total-qty">×{counts.total.toLocaleString("ko-KR")}</div>
+                            {counts.fir > 0 && (
+                              <div className="item-fir-sub">
+                                <Check size={10} /> FIR ×{counts.fir.toLocaleString("ko-KR")}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="item-card-names">
+                          <div className="item-name-ko">{entry.item.nameKo}</div>
+                          {entry.item.nameKo !== entry.item.nameEn && (
+                            <div className="item-name-en">{entry.item.nameEn}</div>
+                          )}
+                        </div>
+
+                        <div className="item-source-pills">
+                          {regGive > 0 && (
+                            <span className="source-pill quest-give">
+                              제출 ×{regGive}
+                            </span>
+                          )}
+                          {entry.questPlantCount > 0 && (
+                            <span className="source-pill quest-plant">
+                              설치 ×{entry.questPlantCount}
+                            </span>
+                          )}
+                          {entry.hideoutCount > 0 && (
+                            <span className="source-pill hideout">
+                              은신처 ×{entry.hideoutCount}
+                            </span>
+                          )}
+                          {entry.collectorFirCount > 0 && (
+                            <span
+                              className="source-pill collector"
+                              title="카파 최종 퀘스트 수집가(Collector)에도 FIR 1개 별도 필요"
+                            >
+                              카파 +{entry.collectorFirCount}
                             </span>
                           )}
                         </div>
-                      );
-                    })()}
-                </button>
-              );
-            })}
-          </section>
+
+                        {marketSnapshot &&
+                          (() => {
+                            const mi = marketSnapshot.itemsById[entry.item.id];
+                            if (!mi) return null;
+                            const unit = !mi.isNoFlea
+                              ? mi.lastLowPrice ?? mi.avg24hPrice ?? 0
+                              : 0;
+                            if (mi.isNoFlea) {
+                              return (
+                                <div className="item-card-price-row muted">
+                                  <span>플리 거래 불가</span>
+                                  {mi.bestTraderOffer && (
+                                    <span>상인 {formatRub(mi.bestTraderOffer.priceRUB)}</span>
+                                  )}
+                                </div>
+                              );
+                            }
+                            if (unit <= 0) return null;
+                            return (
+                              <div className="item-card-price-row">
+                                <span className="item-unit-price">{formatRub(unit)}</span>
+                                {counts.total > 1 && (
+                                  <span className="item-sub-price">
+                                    합계 {formatRub(unit * counts.total)}
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })()}
+                      </button>
+                    );
+                  })}
+                </section>
+              </>
+            )}
+
+            {showCollectorSection &&
+              (filteredCollectorItems.length > 0 ||
+                (stats.collectorTotalItems > 0 &&
+                  !stats.collectorTaskCompleted &&
+                  stats.collectorRemainingItems === 0 &&
+                  !query.trim())) && (
+                <section
+                  className="collector-fir-section"
+                  aria-label="카파 최종 퀘스트 수집가 FIR 아이템"
+                >
+                  <div className="collector-section-header">
+                    <button
+                      type="button"
+                      className="collector-section-toggle"
+                      onClick={() => setCollectorOpen((v) => !v)}
+                    >
+                      {collectorOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                      <Crown size={15} color="#facc15" />
+                      <strong>카파 최종 퀘스트 · 수집가 (Collector) FIR 아이템</strong>
+                      <span className="collector-count-pill">
+                        남은 {stats.collectorRemainingItems}/{stats.collectorTotalItems}종
+                        {query.trim() ? ` · 검색 ${filteredCollectorItems.length}종` : ""}
+                      </span>
+                    </button>
+
+                    <div className="collector-section-actions">
+                      <button
+                        type="button"
+                        className="text-btn"
+                        onClick={() => onOpenQuestDetail(COLLECTOR_TASK_ID)}
+                        title="수집가(Collector) 퀘스트 세부 정보 보기"
+                      >
+                        <span>퀘스트 상세</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="text-btn complete-action"
+                        onClick={() => onCompleteQuest(COLLECTOR_TASK_ID)}
+                        title="수집가(Collector) 퀘스트 전체 완료 기록"
+                      >
+                        <CheckCircle2 size={12} />
+                        <span>수집가 완료</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {collectorOpen && (
+                    filteredCollectorItems.length === 0 ? (
+                      <div className="collector-ready-banner">
+                        <span>모든 수집가(Collector) FIR 아이템 목표를 체크했습니다!</span>
+                        <button
+                          type="button"
+                          className="text-btn complete-action"
+                          onClick={() => onCompleteQuest(COLLECTOR_TASK_ID)}
+                        >
+                          <CheckCircle2 size={13} />
+                          <span>수집가 퀘스트 완료 처리</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="needed-items-grid collector-grid">
+                        {filteredCollectorItems.map((entry) => {
+                          const nonCollectorTotal =
+                            Math.max(0, entry.questGiveCount - entry.collectorFirCount) +
+                            entry.questPlantCount +
+                            entry.hideoutCount;
+                          const primaryObjId = entry.collectorObjectiveIds[0];
+                          return (
+                            <div
+                              key={`collector:${entry.item.id}`}
+                              className="item-card collector-card"
+                            >
+                              {primaryObjId && (
+                                <button
+                                  type="button"
+                                  className="collector-item-check-btn"
+                                  onClick={() => onToggleObjective(primaryObjId)}
+                                  title="이 Collector FIR 아이템 확보 · 목표 완료 체크"
+                                  aria-label={`${entry.item.nameKo} Collector 목표 완료 체크`}
+                                >
+                                  <Check size={12} />
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                className="collector-card-main-btn"
+                                onClick={() => setSelectedItemId(entry.item.id)}
+                                title={`${entry.item.nameKo} (${entry.item.nameEn}) — 클릭하여 상세 내역 보기`}
+                              >
+                                <div className="item-card-top">
+                                  <div className="item-thumb-box">
+                                    <ItemImage
+                                      localPath={entry.item.localIconPath}
+                                      remoteUrl={entry.item.iconLink}
+                                      alt={entry.item.nameKo}
+                                      size={54}
+                                    />
+                                    <span
+                                      className="fir-corner-badge"
+                                      title="카파 Collector Found in Raid 필수"
+                                    >
+                                      FIR {entry.collectorFirCount}
+                                    </span>
+                                  </div>
+
+                                  <div className="item-qty-block">
+                                    <div className="item-total-qty">×{entry.collectorFirCount}</div>
+                                    <div className="item-fir-sub">
+                                      <Check size={10} /> FIR ×{entry.collectorFirCount}
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div className="item-card-names">
+                                  <div className="item-name-ko">{entry.item.nameKo}</div>
+                                  {entry.item.nameKo !== entry.item.nameEn && (
+                                    <div className="item-name-en">{entry.item.nameEn}</div>
+                                  )}
+                                </div>
+
+                                <div className="item-source-pills">
+                                  <span className="source-pill collector">카파 Collector</span>
+                                  {nonCollectorTotal > 0 && (
+                                    <span
+                                      className="source-pill other-use"
+                                      title={`일반 퀘스트/하이드아웃에서도 총 ${nonCollectorTotal}개 필요`}
+                                    >
+                                      일반 +{nonCollectorTotal}
+                                    </span>
+                                  )}
+                                </div>
+
+                                {marketSnapshot &&
+                                  (() => {
+                                    const mi = marketSnapshot.itemsById[entry.item.id];
+                                    if (!mi) return null;
+                                    const unit = !mi.isNoFlea
+                                      ? mi.lastLowPrice ?? mi.avg24hPrice ?? 0
+                                      : 0;
+                                    if (mi.isNoFlea) {
+                                      return (
+                                        <div className="item-card-price-row muted">
+                                          <span>플리 거래 불가</span>
+                                          {mi.bestTraderOffer && (
+                                            <span>상인 {formatRub(mi.bestTraderOffer.priceRUB)}</span>
+                                          )}
+                                        </div>
+                                      );
+                                    }
+                                    if (unit <= 0) return null;
+                                    return (
+                                      <div className="item-card-price-row">
+                                        <span className="item-unit-price">{formatRub(unit)}</span>
+                                      </div>
+                                    );
+                                  })()}
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )
+                  )}
+                </section>
+              )}
+          </>
         )}
 
         {/* Multi-choice / Category Hand-in Objectives (kept separate so items aren't inflated) */}
@@ -925,6 +1181,9 @@ export function NeededItemsView({
                                   : "설치"}
                             </span>
                             {qb.foundInRaid && <span className="fir-tag-sm">FIR</span>}
+                            {qb.isCollector && (
+                              <span className="source-pill collector">카파 Collector</span>
+                            )}
                             {qb.optional && (
                               <span className="breakdown-sub-chip">선택</span>
                             )}
@@ -938,15 +1197,27 @@ export function NeededItemsView({
                               ? formatCurrencyCount(qb.count, selectedEntry.item.id)
                               : `×${qb.count}`}
                           </strong>
-                          <button
-                            type="button"
-                            className="text-btn complete-action"
-                            onClick={() => onCompleteQuest(qb.taskId)}
-                            title="이 퀘스트를 완료 목록에 기록"
-                          >
-                            <CheckCircle2 size={12} />
-                            <span>완료</span>
-                          </button>
+                          {qb.isCollector ? (
+                            <button
+                              type="button"
+                              className="text-btn complete-action"
+                              onClick={() => onToggleObjective(qb.objectiveId)}
+                              title="이 Collector 세부 항목만 완료 체크"
+                            >
+                              <Check size={12} />
+                              <span>항목 완료</span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="text-btn complete-action"
+                              onClick={() => onCompleteQuest(qb.taskId)}
+                              title="이 퀘스트를 완료 목록에 기록"
+                            >
+                              <CheckCircle2 size={12} />
+                              <span>완료</span>
+                            </button>
+                          )}
                         </div>
                       </div>
                     ))}

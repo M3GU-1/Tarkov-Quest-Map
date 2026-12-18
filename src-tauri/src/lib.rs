@@ -95,6 +95,7 @@ impl Default for QuestLogSyncSettings {
 pub struct UserState {
     pub active_quest_ids: Vec<String>,
     pub completed_quest_ids: Vec<String>,
+    pub completed_objective_ids: Vec<String>,
     pub game_mode: String,
     pub overlays: OverlaySettings,
     pub location_tracker: LocationTrackerSettings,
@@ -107,6 +108,7 @@ impl Default for UserState {
         Self {
             active_quest_ids: vec![],
             completed_quest_ids: vec![],
+            completed_objective_ids: vec![],
             game_mode: "regular".to_string(),
             overlays: OverlaySettings::default(),
             location_tracker: LocationTrackerSettings::default(),
@@ -1347,22 +1349,26 @@ mod tests {
         assert!(parsed.location_tracker.show_trail);
         assert!(parsed.location_tracker.screenshot_dir.is_empty());
         assert!(parsed.hideout_levels.is_empty());
+        assert!(parsed.completed_objective_ids.is_empty());
     }
 
     #[test]
     fn completed_quests_and_hideout_levels_round_trip() {
         let mut state = UserState::default();
         state.completed_quest_ids = vec!["task-a".to_string(), "task-b".to_string()];
+        state.completed_objective_ids = vec!["obj-1".to_string(), "obj-2".to_string()];
         state.hideout_levels.insert("station-stash".to_string(), 4);
         state.hideout_levels.insert("station-gen".to_string(), 2);
 
         let serialized = serde_json::to_string(&state).expect("serialize state");
         assert!(serialized.contains("\"hideoutLevels\""));
         assert!(serialized.contains("\"completedQuestIds\""));
+        assert!(serialized.contains("\"completedObjectiveIds\""));
 
         let deserialized: UserState =
             serde_json::from_str(&serialized).expect("deserialize round-trip");
         assert_eq!(deserialized.completed_quest_ids, vec!["task-a", "task-b"]);
+        assert_eq!(deserialized.completed_objective_ids, vec!["obj-1", "obj-2"]);
         assert_eq!(deserialized.hideout_levels.get("station-stash"), Some(&4));
         assert_eq!(deserialized.hideout_levels.get("station-gen"), Some(&2));
     }

@@ -90,6 +90,18 @@ export function TopNav({
 
           <button
             type="button"
+            className={`nav-pill-btn ${activeView === "progress" ? "active" : ""}`}
+            onClick={() => onSelectView("progress")}
+          >
+            <CheckSquare size={14} />
+            <span>진행도</span>
+            <span className="nav-sub-pill">
+              {completedQuestCount}/{totalQuestCount}
+            </span>
+          </button>
+
+          <button
+            type="button"
             className={`nav-pill-btn ${activeView === "items" ? "active" : ""}`}
             onClick={() => onSelectView("items")}
           >
@@ -107,18 +119,6 @@ export function TopNav({
             <span>플리 시세</span>
             <span className={`nav-sub-pill mode-${marketMode}`}>
               {marketMode === "pve" ? "PVE" : "PVP"}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            className={`nav-pill-btn ${activeView === "progress" ? "active" : ""}`}
-            onClick={() => onSelectView("progress")}
-          >
-            <CheckSquare size={14} />
-            <span>진행도</span>
-            <span className="nav-sub-pill">
-              {completedQuestCount}/{totalQuestCount}
             </span>
           </button>
         </nav>

@@ -87,6 +87,7 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [hiddenTaskIds, setHiddenTaskIds] = useState<Set<string>>(() => new Set());
   const [focusedTaskId, setFocusedTaskId] = useState<string | null>(null);
+  const [focusedTaskNonce, setFocusedTaskNonce] = useState(0);
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
   const [cutawayModalState, setCutawayModalState] = useState<{
     open: boolean;
@@ -170,33 +171,99 @@ export default function App() {
     setFocusedTaskId(null);
   }, []);
 
-  const handleCompleteQuest = useCallback((taskId: string) => {
+  const pruneObjectivesForTasks = useCallback(
+    (objIds: string[], completedIds: Iterable<string>): string[] => {
+      if (!dataset || objIds.length === 0) return objIds;
+      const removeObjSet = new Set<string>();
+      for (const tid of completedIds) {
+        const t = dataset.tasksById[tid];
+        if (!t) continue;
+        for (const o of t.objectives) {
+          removeObjSet.add(o.id);
+        }
+      }
+      if (removeObjSet.size === 0) return objIds;
+      return objIds.filter((oid) => !removeObjSet.has(oid));
+    },
+    [dataset],
+  );
+
+  const handleToggleObjective = useCallback((objectiveId: string) => {
     setUserState((prev) => {
-      const completed = prev.completedQuestIds.includes(taskId)
-        ? prev.completedQuestIds
-        : [...prev.completedQuestIds, taskId];
-      const active = prev.activeQuestIds.filter((id) => id !== taskId);
-      return { ...prev, completedQuestIds: completed, activeQuestIds: active };
+      const exists = prev.completedObjectiveIds.includes(objectiveId);
+      const next = exists
+        ? prev.completedObjectiveIds.filter((id) => id !== objectiveId)
+        : [...prev.completedObjectiveIds, objectiveId];
+      return { ...prev, completedObjectiveIds: next };
     });
-    setFocusedTaskId((prev) => (prev === taskId ? null : prev));
   }, []);
 
-  const handleToggleCompletedQuest = useCallback((taskId: string) => {
-    setUserState((prev) => {
-      const exists = prev.completedQuestIds.includes(taskId);
-      const nextCompleted = exists
-        ? prev.completedQuestIds.filter((id) => id !== taskId)
-        : [...prev.completedQuestIds, taskId];
-      const nextActive = exists
-        ? prev.activeQuestIds
-        : prev.activeQuestIds.filter((id) => id !== taskId);
-      return {
-        ...prev,
-        completedQuestIds: nextCompleted,
-        activeQuestIds: nextActive,
-      };
-    });
-  }, []);
+  const handleSetObjectivesCompleted = useCallback(
+    (objectiveIds: string[], completed: boolean) => {
+      if (objectiveIds.length === 0) return;
+      const targetSet = new Set(objectiveIds);
+      setUserState((prev) => {
+        const curr = new Set(prev.completedObjectiveIds);
+        let changed = false;
+        for (const oid of targetSet) {
+          if (completed) {
+            if (!curr.has(oid)) {
+              curr.add(oid);
+              changed = true;
+            }
+          } else if (curr.delete(oid)) {
+            changed = true;
+          }
+        }
+        return changed ? { ...prev, completedObjectiveIds: Array.from(curr) } : prev;
+      });
+    },
+    [],
+  );
+
+  const handleCompleteQuest = useCallback(
+    (taskId: string) => {
+      setUserState((prev) => {
+        const completed = prev.completedQuestIds.includes(taskId)
+          ? prev.completedQuestIds
+          : [...prev.completedQuestIds, taskId];
+        const active = prev.activeQuestIds.filter((id) => id !== taskId);
+        const prunedObjs = pruneObjectivesForTasks(prev.completedObjectiveIds, [taskId]);
+        return {
+          ...prev,
+          completedQuestIds: completed,
+          activeQuestIds: active,
+          completedObjectiveIds: prunedObjs,
+        };
+      });
+      setFocusedTaskId((prev) => (prev === taskId ? null : prev));
+    },
+    [pruneObjectivesForTasks],
+  );
+
+  const handleToggleCompletedQuest = useCallback(
+    (taskId: string) => {
+      setUserState((prev) => {
+        const exists = prev.completedQuestIds.includes(taskId);
+        const nextCompleted = exists
+          ? prev.completedQuestIds.filter((id) => id !== taskId)
+          : [...prev.completedQuestIds, taskId];
+        const nextActive = exists
+          ? prev.activeQuestIds
+          : prev.activeQuestIds.filter((id) => id !== taskId);
+        const nextObjs = exists
+          ? prev.completedObjectiveIds
+          : pruneObjectivesForTasks(prev.completedObjectiveIds, [taskId]);
+        return {
+          ...prev,
+          completedQuestIds: nextCompleted,
+          activeQuestIds: nextActive,
+          completedObjectiveIds: nextObjs,
+        };
+      });
+    },
+    [pruneObjectivesForTasks],
+  );
 
   const handleCompleteQuestWithPrereqs = useCallback(
     (taskId: string) => {
@@ -210,25 +277,30 @@ export default function App() {
           ...prev,
           completedQuestIds: Array.from(compSet),
           activeQuestIds: prev.activeQuestIds.filter((id) => !chainSet.has(id)),
+          completedObjectiveIds: pruneObjectivesForTasks(prev.completedObjectiveIds, chain),
         };
       });
     },
-    [dataset],
+    [dataset, pruneObjectivesForTasks],
   );
 
-  const handleCompleteQuestIds = useCallback((taskIds: string[]) => {
-    if (taskIds.length === 0) return;
-    const idSet = new Set(taskIds);
-    setUserState((prev) => {
-      const compSet = new Set(prev.completedQuestIds);
-      for (const id of taskIds) compSet.add(id);
-      return {
-        ...prev,
-        completedQuestIds: Array.from(compSet),
-        activeQuestIds: prev.activeQuestIds.filter((id) => !idSet.has(id)),
-      };
-    });
-  }, []);
+  const handleCompleteQuestIds = useCallback(
+    (taskIds: string[]) => {
+      if (taskIds.length === 0) return;
+      const idSet = new Set(taskIds);
+      setUserState((prev) => {
+        const compSet = new Set(prev.completedQuestIds);
+        for (const id of taskIds) compSet.add(id);
+        return {
+          ...prev,
+          completedQuestIds: Array.from(compSet),
+          activeQuestIds: prev.activeQuestIds.filter((id) => !idSet.has(id)),
+          completedObjectiveIds: pruneObjectivesForTasks(prev.completedObjectiveIds, taskIds),
+        };
+      });
+    },
+    [pruneObjectivesForTasks],
+  );
 
   const handleResetCompletedQuests = useCallback(() => {
     setUserState((prev) => ({ ...prev, completedQuestIds: [] }));
@@ -462,6 +534,7 @@ export default function App() {
         ...prev,
         completedQuestIds: nextCompletedIds,
         activeQuestIds: nextActiveIds,
+        completedObjectiveIds: pruneObjectivesForTasks(prev.completedObjectiveIds, nextCompletedIds),
       }));
 
       setRecentQuestLogEvents([...summary.knownEvents].reverse().slice(0, 20));
@@ -531,10 +604,11 @@ export default function App() {
           ...prev,
           completedQuestIds: Array.from(compSet),
           activeQuestIds: Array.from(actSet),
+          completedObjectiveIds: pruneObjectivesForTasks(prev.completedObjectiveIds, compSet),
         };
       });
     },
-    [dataset],
+    [dataset, pruneObjectivesForTasks],
   );
 
   const handleConnectBrowserDir = useCallback(async () => {
@@ -790,6 +864,13 @@ export default function App() {
     setFocusRequest({ ...req, nonce: focusNonceRef.current });
   }, []);
 
+  const handleSelectFocusedTask = useCallback((taskId: string | null) => {
+    setFocusedTaskId(taskId);
+    if (taskId) {
+      setFocusedTaskNonce((n) => n + 1);
+    }
+  }, []);
+
   useEffect(() => {
     let active = true;
     void getCurrentAppVersion().then((version) => {
@@ -931,6 +1012,7 @@ export default function App() {
       setActiveView("maps");
       setSelectedMapKey(mapKey);
       setFocusedTaskId(taskId);
+      setFocusedTaskNonce((n) => n + 1);
       setFocusRequest(null);
       setQuestDetailHistory([]);
       setQuestDrawerOpen(false);
@@ -955,6 +1037,10 @@ export default function App() {
   const activeQuestSet = useMemo(
     () => new Set(userState.activeQuestIds),
     [userState.activeQuestIds],
+  );
+  const completedObjectiveSet = useMemo(
+    () => new Set(userState.completedObjectiveIds),
+    [userState.completedObjectiveIds],
   );
   const currentDetailTaskId =
     questDetailHistory.length > 0
@@ -989,6 +1075,7 @@ export default function App() {
       hideoutStations: dataset.hideoutStations,
       neededItemsById: dataset.neededItemsById,
       completedQuestIds: new Set(userState.completedQuestIds),
+      completedObjectiveIds: completedObjectiveSet,
       hideoutLevels: userState.hideoutLevels,
       options: {
         kappaOnly: false,
@@ -996,7 +1083,7 @@ export default function App() {
         includeOptional: false,
       },
     });
-  }, [dataset, userState.completedQuestIds, userState.hideoutLevels]);
+  }, [dataset, userState.completedQuestIds, completedObjectiveSet, userState.hideoutLevels]);
 
   const remainingUniqueItemCount = globalNeededSummary?.stats.uniqueItemCount ?? 0;
 
@@ -1091,6 +1178,7 @@ export default function App() {
           hideoutStations={dataset.hideoutStations}
           neededItemsById={dataset.neededItemsById}
           completedQuestIds={userState.completedQuestIds}
+          completedObjectiveSet={completedObjectiveSet}
           hideoutLevels={userState.hideoutLevels}
           marketMode={marketMode}
           marketSnapshot={marketSnapshot?.mode === marketMode ? marketSnapshot : null}
@@ -1101,6 +1189,7 @@ export default function App() {
           onRefreshMarket={() => void refreshMarket(marketMode, true)}
           onOpenMarketView={() => setActiveView("market")}
           onCompleteQuest={handleCompleteQuest}
+          onToggleObjective={handleToggleObjective}
           onSetHideoutLevel={handleSetHideoutLevel}
           onOpenProgressView={(subTab) => {
             setProgressInitialTab(subTab);
@@ -1162,6 +1251,7 @@ export default function App() {
               mapsConfig={dataset.mapsConfig}
               activeQuestIds={userState.activeQuestIds}
               completedQuestIds={userState.completedQuestIds}
+              completedObjectiveSet={completedObjectiveSet}
               onToggleQuest={handleToggleQuest}
               onCompleteQuest={handleCompleteQuest}
               onAddQuestIds={handleAddQuestIds}
@@ -1173,6 +1263,7 @@ export default function App() {
               canonicalMaps={dataset.canonicalMaps}
               interiors={dataset.interiors}
               activeTasks={activeTasks}
+              completedObjectiveSet={completedObjectiveSet}
               onSelectMap={(mk) => {
                 setActiveView("maps");
                 setSelectedMapKey(mk);
@@ -1191,10 +1282,14 @@ export default function App() {
               allTasks={dataset.tasks}
               mapActiveTasks={mapActiveTasks}
               activeQuestIds={userState.activeQuestIds}
+              completedObjectiveSet={completedObjectiveSet}
+              mapsConfig={dataset.mapsConfig}
               hiddenTaskIds={hiddenTaskIds}
               focusedTaskId={focusedTaskId}
+              focusedTaskNonce={focusedTaskNonce}
               interiorSpec={selectedMapInterior}
               onToggleQuest={handleToggleQuest}
+              onToggleObjective={handleToggleObjective}
               onCompleteQuest={handleCompleteQuest}
               onToggleTaskVisibility={handleToggleTaskVisibility}
               onFocusLocation={handleFocusLocation}
@@ -1208,14 +1303,16 @@ export default function App() {
             mapPoi={selectedMapPoi}
             interiorSpec={selectedMapInterior}
             mapActiveTasks={mapActiveTasks}
+            completedObjectiveSet={completedObjectiveSet}
             hiddenTaskIds={hiddenTaskIds}
             overlays={userState.overlays}
             gameMode={userState.gameMode}
             onUpdateOverlays={handleUpdateOverlays}
+            onToggleObjective={handleToggleObjective}
             sidebarOpen={sidebarOpen}
             onToggleSidebar={() => setSidebarOpen((v) => !v)}
             focusRequest={focusRequest}
-            onSelectFocusedTask={setFocusedTaskId}
+            onSelectFocusedTask={handleSelectFocusedTask}
             onOpenCutawayModal={(refId) => setCutawayModalState({ open: true, refId })}
             playerLocation={playerLocation}
             playerTrail={playerTrail}
@@ -1267,6 +1364,7 @@ export default function App() {
               mapsConfig={dataset.mapsConfig}
               activeQuestIds={userState.activeQuestIds}
               completedQuestIds={userState.completedQuestIds}
+              completedObjectiveSet={completedObjectiveSet}
               onToggleQuest={handleToggleQuest}
               onCompleteQuest={handleCompleteQuest}
               onAddQuestIds={handleAddQuestIds}
@@ -1339,12 +1437,15 @@ export default function App() {
         isActive={Boolean(questDetailTask && activeQuestSet.has(questDetailTask.id))}
         isCompleted={Boolean(questDetailTask && completedQuestSet.has(questDetailTask.id))}
         completedSet={completedQuestSet}
+        completedObjectiveSet={completedObjectiveSet}
         canGoBack={questDetailHistory.length > 1}
         onGoBack={handleBackQuestDetail}
         onNavigateQuest={handleNavigateQuestDetail}
         onClose={handleCloseQuestDetail}
         onToggleActiveQuest={handleToggleQuest}
         onToggleCompletedQuest={handleToggleCompletedQuest}
+        onToggleObjective={handleToggleObjective}
+        onSetObjectivesCompleted={handleSetObjectivesCompleted}
         onCompleteQuestWithPrereqs={handleCompleteQuestWithPrereqs}
         onOpenMap={handleOpenMapForQuest}
       />

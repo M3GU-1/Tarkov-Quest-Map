@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   CheckCircle2,
@@ -12,8 +12,17 @@ import {
   Search,
   X,
 } from "lucide-react";
-import type { MapInteriorSpec, ProjectedPoint, TarkovTask } from "../types/tarkov";
+import type {
+  MapConfigEntry,
+  MapInteriorSpec,
+  ProjectedPoint,
+  TarkovTask,
+} from "../types/tarkov";
 import { getQuestColor } from "../lib/colors";
+import {
+  getTaskMapRemainingState,
+  getTaskObjectiveProgress,
+} from "../lib/objectiveProgress";
 import { searchTasks } from "../lib/search";
 
 export interface FocusRequest {
@@ -32,10 +41,14 @@ interface MapSidebarProps {
   allTasks: TarkovTask[];
   mapActiveTasks: TarkovTask[];
   activeQuestIds: string[];
+  completedObjectiveSet: Set<string>;
+  mapsConfig: Record<string, MapConfigEntry>;
   hiddenTaskIds: Set<string>;
   focusedTaskId: string | null;
+  focusedTaskNonce?: number;
   interiorSpec: MapInteriorSpec | undefined;
   onToggleQuest: (taskId: string) => void;
+  onToggleObjective: (objectiveId: string) => void;
   onCompleteQuest: (taskId: string) => void;
   onToggleTaskVisibility: (taskId: string) => void;
   onFocusLocation: (req: Omit<FocusRequest, "nonce">) => void;
@@ -48,10 +61,14 @@ export function MapSidebar({
   allTasks,
   mapActiveTasks,
   activeQuestIds,
+  completedObjectiveSet,
+  mapsConfig,
   hiddenTaskIds,
   focusedTaskId,
+  focusedTaskNonce = 0,
   interiorSpec,
   onToggleQuest,
+  onToggleObjective,
   onCompleteQuest,
   onToggleTaskVisibility,
   onFocusLocation,
@@ -59,6 +76,33 @@ export function MapSidebar({
 }: MapSidebarProps) {
   const [tab, setTab] = useState<"active" | "add">("active");
   const [addQuery, setAddQuery] = useState("");
+  const sidebarBodyRef = useRef<HTMLDivElement | null>(null);
+  const questCardRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const lastScrolledNonceRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (!focusedTaskId || !focusedTaskNonce || focusedTaskNonce === lastScrolledNonceRef.current) {
+      return;
+    }
+    if (tab !== "active") {
+      setTab("active");
+      return;
+    }
+    lastScrolledNonceRef.current = focusedTaskNonce;
+    const rafId = window.requestAnimationFrame(() => {
+      const body = sidebarBodyRef.current;
+      const card = questCardRefs.current[focusedTaskId];
+      if (!body || !card) return;
+      const bodyRect = body.getBoundingClientRect();
+      const cardRect = card.getBoundingClientRect();
+      const targetTop =
+        body.scrollTop +
+        (cardRect.top - bodyRect.top) -
+        Math.max(12, (bodyRect.height - cardRect.height) / 2);
+      body.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [focusedTaskId, focusedTaskNonce, tab, mapKey]);
 
   const activeSet = useMemo(() => new Set(activeQuestIds), [activeQuestIds]);
 
@@ -80,8 +124,15 @@ export function MapSidebar({
         gl.push(t);
       }
     }
+    const sortByRemaining = (a: TarkovTask, b: TarkovTask) => {
+      const remA = getTaskMapRemainingState(a, mapKey, completedObjectiveSet).hasRemainingOnMap;
+      const remB = getTaskMapRemainingState(b, mapKey, completedObjectiveSet).hasRemainingOnMap;
+      return Number(remB) - Number(remA);
+    };
+    wc.sort(sortByRemaining);
+    gl.sort(sortByRemaining);
     return { withCoords: wc, globalOnly: gl };
-  }, [mapActiveTasks, mapKey]);
+  }, [mapActiveTasks, mapKey, completedObjectiveSet]);
 
   const mapCatalogResults = useMemo(
     () => searchTasks(allTasks, addQuery, { mapKey, limit: 60 }),
@@ -103,21 +154,30 @@ export function MapSidebar({
     const badge = mapTaskColorMap[task.id] ?? { color: "#f59e0b", num: 1 };
     const isHidden = hiddenTaskIds.has(task.id);
     const isFocused = focusedTaskId === task.id;
+    const mapState = getTaskMapRemainingState(task, mapKey, completedObjectiveSet);
+    const overallProg = getTaskObjectiveProgress(task, completedObjectiveSet);
     const mapObjectives = task.objectives.filter(
       (o) =>
         o.coordinates.some((c) => c.canonicalMapKey === mapKey) ||
         o.maps.some((m) => m.canonicalMapKey === mapKey),
     );
+    const isMapDone = mapObjectives.length > 0 && !mapState.hasRemainingOnMap;
     const keysForMap = (task.neededKeys || []).filter((nk) => nk.canonicalMapKey === mapKey);
 
     const firstCoord = mapObjectives
+      .filter((o) => !completedObjectiveSet.has(o.id))
       .flatMap((o) => o.coordinates)
-      .find((c) => c.canonicalMapKey === mapKey);
+      .find((c) => c.canonicalMapKey === mapKey) ??
+      mapObjectives.flatMap((o) => o.coordinates).find((c) => c.canonicalMapKey === mapKey);
 
     return (
       <div
         key={task.id}
-        className={`sidebar-quest-card ${isFocused ? "focused" : ""}`}
+        data-task-id={task.id}
+        ref={(el) => {
+          questCardRefs.current[task.id] = el;
+        }}
+        className={`sidebar-quest-card ${isFocused ? "focused" : ""} ${isMapDone ? "map-done" : ""}`}
         style={{ opacity: isHidden ? 0.55 : 1 }}
       >
         <div className="sidebar-quest-head">
@@ -138,21 +198,32 @@ export function MapSidebar({
               }
             }}
           >
-            {onOpenQuestDetail ? (
-              <button
-                type="button"
-                className="quest-name-link sidebar-quest-title-btn"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onOpenQuestDetail(task.id);
-                }}
-                title="클릭하여 퀘스트 세부 내용 보기"
-              >
-                {task.nameKo}
-              </button>
-            ) : (
-              <h4>{task.nameKo}</h4>
-            )}
+            <div className="sidebar-quest-title-row">
+              {onOpenQuestDetail ? (
+                <button
+                  type="button"
+                  className="quest-name-link sidebar-quest-title-btn"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenQuestDetail(task.id);
+                  }}
+                  title="클릭하여 퀘스트 세부 내용 보기"
+                >
+                  {task.nameKo}
+                </button>
+              ) : (
+                <h4>{task.nameKo}</h4>
+              )}
+              {isMapDone ? (
+                <span className="quest-obj-progress-pill done">이 맵 완료</span>
+              ) : (
+                overallProg.totalCount > 1 && (
+                  <span className="quest-obj-progress-pill">
+                    {overallProg.doneCount}/{overallProg.totalCount}
+                  </span>
+                )
+              )}
+            </div>
             <div className="en">
               {task.traderNameKo}
               {task.nameKo !== task.nameEn ? ` · ${task.nameEn}` : ""}
@@ -241,48 +312,80 @@ export function MapSidebar({
             const coords = obj.coordinates.filter((c) => c.canonicalMapKey === mapKey);
             const first = coords[0];
             const floors = Array.from(new Set(coords.flatMap((c) => c.floor || [])));
+            const isObjDone = completedObjectiveSet.has(obj.id);
 
             return (
-              <button
-                key={obj.id}
-                type="button"
-                className={`objective-btn ${first ? "" : "no-coords"}`}
-                onClick={() => {
-                  if (first) {
-                    onFocusLocation({
-                      taskId: task.id,
-                      objectiveId: obj.id,
-                      floor: first.floor?.[0],
-                      projected: first.projected,
-                      label: obj.descriptionKo,
-                    });
-                  }
-                }}
-              >
-                <span style={{ flex: 1 }}>
-                  {obj.optional && (
-                    <span style={{ color: "var(--text-2)", marginRight: 4 }}>(선택)</span>
-                  )}
-                  {obj.descriptionKo}
-                  {coords.length > 1 && (
-                    <span style={{ color: badge.color, marginLeft: 5, fontWeight: 700 }}>
-                      ×{coords.length}지점
+              <div key={obj.id} className="objective-row">
+                <button
+                  type="button"
+                  className={`obj-check-btn ${isObjDone ? "checked" : ""}`}
+                  aria-pressed={isObjDone}
+                  onClick={() => onToggleObjective(obj.id)}
+                  title={isObjDone ? "완료 해제 (지도 핀 다시 표시)" : "이 세부 목표 완료 체크"}
+                  aria-label={`${obj.descriptionKo} 완료 체크`}
+                >
+                  <Check size={11} />
+                </button>
+                <button
+                  type="button"
+                  className={`objective-btn ${first ? "" : "no-coords"} ${isObjDone ? "is-done" : ""}`}
+                  onClick={() => {
+                    if (first) {
+                      onFocusLocation({
+                        taskId: task.id,
+                        objectiveId: obj.id,
+                        floor: first.floor?.[0],
+                        projected: first.projected,
+                        label: obj.descriptionKo,
+                      });
+                    }
+                  }}
+                >
+                  <span style={{ flex: 1 }}>
+                    {obj.optional && (
+                      <span style={{ color: "var(--text-2)", marginRight: 4 }}>(선택)</span>
+                    )}
+                    {obj.descriptionKo}
+                    {coords.length > 1 && (
+                      <span style={{ color: badge.color, marginLeft: 5, fontWeight: 700 }}>
+                        ×{coords.length}지점
+                      </span>
+                    )}
+                  </span>
+                  {first && (
+                    <span
+                      className="floor-pill-xs"
+                      style={{ borderColor: badge.color, color: badge.color }}
+                    >
+                      <MapPin size={9} style={{ marginRight: 2, verticalAlign: "middle" }} />
+                      {floors[0] ? getFloorLabelKo(floors[0]) : "위치"}
                     </span>
                   )}
-                </span>
-                {first && (
-                  <span
-                    className="floor-pill-xs"
-                    style={{ borderColor: badge.color, color: badge.color }}
-                  >
-                    <MapPin size={9} style={{ marginRight: 2, verticalAlign: "middle" }} />
-                    {floors[0] ? getFloorLabelKo(floors[0]) : "위치"}
-                  </span>
-                )}
-              </button>
+                </button>
+              </div>
             );
           })}
         </div>
+
+        {mapState.otherRemainingMapKeys.length > 0 && (
+          <div className="other-maps-note">
+            남은 다른 맵:{" "}
+            {mapState.otherRemainingMapKeys
+              .map((mk) => mapsConfig[mk]?.nameKo ?? mk)
+              .join(" · ")}
+          </div>
+        )}
+
+        {overallProg.allRequiredDone && task.objectives.length > 0 && (
+          <button
+            type="button"
+            className="sidebar-complete-cta"
+            onClick={() => onCompleteQuest(task.id)}
+          >
+            <CheckCircle2 size={13} />
+            <span>모든 필수 목표 완료 · 퀘스트 완료 처리</span>
+          </button>
+        )}
 
         {task.wikiLink && (
           <div style={{ display: "flex", justifyContent: "flex-end" }}>
@@ -320,7 +423,7 @@ export function MapSidebar({
       </div>
 
       {tab === "active" ? (
-        <div className="sidebar-body">
+        <div className="sidebar-body" ref={sidebarBodyRef}>
           {mapActiveTasks.length === 0 ? (
             <div
               style={{

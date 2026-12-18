@@ -43,6 +43,7 @@ export const DEFAULT_QUEST_LOG_SYNC: QuestLogSyncSettings = {
 export const DEFAULT_USER_STATE: UserState = {
   activeQuestIds: [],
   completedQuestIds: [],
+  completedObjectiveIds: [],
   gameMode: "regular",
   overlays: { ...DEFAULT_OVERLAYS },
   locationTracker: { ...DEFAULT_LOCATION_TRACKER },
@@ -80,6 +81,9 @@ function normalizeUserState(raw: Partial<UserState> | null | undefined): UserSta
   return {
     activeQuestIds: Array.isArray(raw.activeQuestIds) ? raw.activeQuestIds : [],
     completedQuestIds: Array.isArray(raw.completedQuestIds) ? raw.completedQuestIds : [],
+    completedObjectiveIds: Array.isArray(raw.completedObjectiveIds)
+      ? raw.completedObjectiveIds
+      : [],
     gameMode: typeof raw.gameMode === "string" && raw.gameMode ? raw.gameMode : "regular",
     overlays: {
       ...DEFAULT_OVERLAYS,
@@ -120,10 +124,12 @@ export async function loadUserState(): Promise<UserState> {
     if (
       normalized.activeQuestIds.length === 0 &&
       normalized.completedQuestIds.length === 0 &&
+      normalized.completedObjectiveIds.length === 0 &&
       Object.keys(normalized.hideoutLevels).length === 0 &&
       !normalized.questLogSync.logsDir &&
       (local.activeQuestIds.length > 0 ||
         local.completedQuestIds.length > 0 ||
+        local.completedObjectiveIds.length > 0 ||
         Object.keys(local.hideoutLevels).length > 0 ||
         Boolean(local.questLogSync.logsDir))
     ) {

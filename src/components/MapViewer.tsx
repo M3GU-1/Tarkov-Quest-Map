@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ArrowRightLeft,
   Building2,
+  Check,
   Crosshair,
   ExternalLink,
   KeyRound,
@@ -65,10 +66,12 @@ interface MapViewerProps {
   mapPoi: MapPoiEntry | undefined;
   interiorSpec: MapInteriorSpec | undefined;
   mapActiveTasks: TarkovTask[];
+  completedObjectiveSet: Set<string>;
   hiddenTaskIds: Set<string>;
   overlays: OverlaySettings;
   gameMode?: string;
   onUpdateOverlays: (next: OverlaySettings) => void;
+  onToggleObjective: (objectiveId: string) => void;
   sidebarOpen: boolean;
   onToggleSidebar: () => void;
   focusRequest: FocusRequest | null;
@@ -528,10 +531,12 @@ export function MapViewer({
   mapPoi,
   interiorSpec,
   mapActiveTasks,
+  completedObjectiveSet,
   hiddenTaskIds,
   overlays,
   gameMode = "regular",
   onUpdateOverlays,
+  onToggleObjective,
   sidebarOpen,
   onToggleSidebar,
   focusRequest,
@@ -636,6 +641,7 @@ export function MapViewer({
     for (const t of mapActiveTasks) {
       if (hiddenTaskIds.has(t.id)) continue;
       for (const o of t.objectives) {
+        if (completedObjectiveSet.has(o.id)) continue;
         for (const c of o.coordinates) {
           if (c.canonicalMapKey !== mapKey) continue;
           for (const fl of c.floor || ["Ground Level"]) {
@@ -645,7 +651,7 @@ export function MapViewer({
       }
     }
     return counts;
-  }, [mapActiveTasks, hiddenTaskIds, mapKey]);
+  }, [mapActiveTasks, hiddenTaskIds, mapKey, completedObjectiveSet]);
 
   const activeFloorSpec: FloorLayerSpec | undefined = useMemo(
     () =>
@@ -1001,6 +1007,7 @@ export function MapViewer({
       const questNum = idx + 1;
 
       task.objectives.forEach((obj) => {
+        if (completedObjectiveSet.has(obj.id)) return;
         obj.coordinates.forEach((coord, cIdx) => {
           if (coord.canonicalMapKey !== mapKey) return;
           const pt = projectPointToCanvas(coord.projected, renderMode, cal, activeRasterMeta);
@@ -1032,7 +1039,7 @@ export function MapViewer({
     });
 
     return out.sort((a, b) => Number(a.onCurrentFloor) - Number(b.onCurrentFloor));
-  }, [cal, overlays.quests, mapActiveTasks, hiddenTaskIds, mapKey, renderMode, activeRasterMeta, activeFloorName]);
+  }, [cal, overlays.quests, mapActiveTasks, hiddenTaskIds, mapKey, renderMode, activeRasterMeta, activeFloorName, completedObjectiveSet]);
 
   // Required keys for active quests on this map
   const activeQuestLockPins = useMemo(() => {
@@ -1052,6 +1059,14 @@ export function MapViewer({
 
     for (const task of mapActiveTasks) {
       if (hiddenTaskIds.has(task.id)) continue;
+      const mapObjs = task.objectives.filter(
+        (o) =>
+          o.coordinates.some((c) => c.canonicalMapKey === mapKey) ||
+          o.maps.some((m) => m.canonicalMapKey === mapKey),
+      );
+      if (mapObjs.length > 0 && mapObjs.every((o) => completedObjectiveSet.has(o.id))) {
+        continue;
+      }
       for (const nk of task.neededKeys || []) {
         if (nk.canonicalMapKey !== mapKey) continue;
         for (const k of nk.keys) {
@@ -1076,7 +1091,7 @@ export function MapViewer({
       }
     }
     return items;
-  }, [cal, overlays.quests, mapActiveTasks, hiddenTaskIds, mapKey, renderMode, activeRasterMeta, activeFloorName]);
+  }, [cal, overlays.quests, mapActiveTasks, hiddenTaskIds, mapKey, renderMode, activeRasterMeta, activeFloorName, completedObjectiveSet]);
 
   // Extracts (PMC + Shared + optional Scav)
   const plottedExtracts = useMemo(() => {
@@ -2394,6 +2409,11 @@ export function MapViewer({
                 ? getShortFloorBadge(q.coord.floor[0])
                 : "";
               const handleSelect = () => {
+                if (isSelected || (!overlays.pinLabels && isPinned && selectedDetail === null)) {
+                  closePinLabel(q.id);
+                  onSelectFocusedTask(null);
+                  return;
+                }
                 if (!q.onCurrentFloor && q.coord.floor?.[0]) {
                   const flSpec = floorLayers.find((f) => f.nameEn === q.coord.floor[0]);
                   if (flSpec) handleSelectFloor(flSpec);
@@ -3153,16 +3173,30 @@ export function MapViewer({
                   {selectedDetail.coord.world.y.toFixed(1)}, Z{" "}
                   {selectedDetail.coord.world.z.toFixed(1)}
                 </span>
-                {selectedDetail.task.wikiLink && (
-                  <a
-                    href={selectedDetail.task.wikiLink}
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
+                <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                  <button
+                    type="button"
+                    className="marker-detail-obj-complete-btn"
+                    onClick={() => {
+                      const oid = selectedDetail.objective.id;
+                      onToggleObjective(oid);
+                      setSelectedDetail(null);
+                    }}
                   >
-                    Wiki 보기 <ExternalLink size={10} />
-                  </a>
-                )}
+                    <Check size={12} />
+                    <span>이 목표 완료 체크</span>
+                  </button>
+                  {selectedDetail.task.wikiLink && (
+                    <a
+                      href={selectedDetail.task.wikiLink}
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
+                    >
+                      Wiki 보기 <ExternalLink size={10} />
+                    </a>
+                  )}
+                </div>
               </div>
             </div>
           )}
