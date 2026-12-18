@@ -158,6 +158,75 @@ export interface HazardPoi {
   outline: OutlineVertex[];
 }
 
+export interface PmcSpawnPoi {
+  id: string;
+  labelKo: string;
+  labelEn: string;
+  nearbyLabel?: string | null;
+  pointCount: number;
+  world: WorldPos;
+  floor: string[];
+  projected: ProjectedPoint | null;
+}
+
+export interface ScavSpawnPoi {
+  id: string;
+  zoneName: string;
+  nameKo: string;
+  nameEn: string;
+  nearbyLabel?: string | null;
+  pointCount: number;
+  world: WorldPos;
+  floor: string[];
+  projected: ProjectedPoint | null;
+  outline: OutlineVertex[];
+}
+
+export interface SniperScavSpawnPoi {
+  id: string;
+  zoneName: string;
+  labelKo: string;
+  labelEn: string;
+  pointCount: number;
+  world: WorldPos;
+  floor: string[];
+  projected: ProjectedPoint | null;
+}
+
+export interface BossSpawnEscort {
+  mobId: string;
+  nameKo: string;
+  nameEn: string;
+  minCount: number;
+  maxCount: number;
+}
+
+export interface BossSpawnMember {
+  mobId: string;
+  normalizedName: string;
+  nameKo: string;
+  nameEn: string;
+  category: "boss" | "cultist" | "raider" | "rogue" | "faction" | string;
+  portraitLink?: string | null;
+  spawnChanceRegular: number | null;
+  spawnChancePve: number | null;
+  locationChance: number;
+  escorts: BossSpawnEscort[];
+}
+
+export interface BossSpawnPoi {
+  id: string;
+  spawnKey: string;
+  locationNameKo: string;
+  locationNameEn: string;
+  pointCount: number;
+  world: WorldPos;
+  floor: string[];
+  projected: ProjectedPoint | null;
+  outline: OutlineVertex[];
+  bosses: BossSpawnMember[];
+}
+
 export interface MapPoiEntry {
   id: string;
   normalizedName: string;
@@ -168,6 +237,11 @@ export interface MapPoiEntry {
   transits: TransitPoi[];
   locks: LockPoi[];
   hazards: HazardPoi[];
+  pmcSpawns?: PmcSpawnPoi[];
+  scavSpawns?: ScavSpawnPoi[];
+  sniperScavSpawns?: SniperScavSpawnPoi[];
+  bossSpawns?: BossSpawnPoi[];
+  roamingBosses?: BossSpawnMember[];
 }
 
 export interface FloorLayerSpec {
@@ -392,6 +466,10 @@ export interface OverlaySettings {
   labels: boolean;
   hazards: boolean;
   pinLabels: boolean;
+  pmcSpawns: boolean;
+  scavSpawns: boolean;
+  sniperScavSpawns: boolean;
+  bossSpawns: boolean;
 }
 
 export interface LocationTrackerSettings {

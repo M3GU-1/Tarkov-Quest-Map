@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Tarkov Quest Map",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "identifier": "com.tarkovquestmap.app",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -27,6 +27,7 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "createUpdaterArtifacts": true,
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -38,6 +39,17 @@
       "infoPlist": "Info.plist",
       "files": {
         "Resources/Assets.car": "resources/Assets.car"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEQ3REE4MkUzQzk2NjBFOEMKUldTTURtYko0NExhMTAzeVBGNWxRN1ZpUUlCSERqS0tVNlNwb1FoK0p0YWlEMmFFVithT3h3Ym8K",
+      "endpoints": [
+        "https://github.com/M3GU-1/Tarkov-Quest-Map/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
       }
     }
   }

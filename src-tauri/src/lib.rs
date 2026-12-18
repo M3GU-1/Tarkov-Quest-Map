@@ -19,6 +19,10 @@ pub struct OverlaySettings {
     pub labels: bool,
     pub hazards: bool,
     pub pin_labels: bool,
+    pub pmc_spawns: bool,
+    pub scav_spawns: bool,
+    pub sniper_scav_spawns: bool,
+    pub boss_spawns: bool,
 }
 
 impl Default for OverlaySettings {
@@ -32,6 +36,10 @@ impl Default for OverlaySettings {
             labels: true,
             hazards: false,
             pin_labels: true,
+            pmc_spawns: false,
+            scav_spawns: false,
+            sniper_scav_spawns: false,
+            boss_spawns: false,
         }
     }
 }
@@ -1275,7 +1283,14 @@ fn start_quest_log_watcher(
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    #[cfg(desktop)]
+    let builder = tauri::Builder::default()
+        .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_updater::Builder::new().build());
+    #[cfg(not(desktop))]
+    let builder = tauri::Builder::default();
+
+    builder
         .manage(WatcherManager::default())
         .manage(QuestLogWatcherManager::default())
         .invoke_handler(tauri::generate_handler![
@@ -1322,6 +1337,10 @@ mod tests {
             serde_json::from_str(legacy_json).expect("legacy JSON should deserialize cleanly");
         assert_eq!(parsed.active_quest_ids, vec!["task-1"]);
         assert!(parsed.overlays.pin_labels);
+        assert!(!parsed.overlays.pmc_spawns);
+        assert!(!parsed.overlays.scav_spawns);
+        assert!(!parsed.overlays.sniper_scav_spawns);
+        assert!(!parsed.overlays.boss_spawns);
         assert!(!parsed.location_tracker.enabled);
         assert!(parsed.location_tracker.auto_switch_floor);
         assert!(parsed.location_tracker.auto_center);

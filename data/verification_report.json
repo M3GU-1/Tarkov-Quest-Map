@@ -519,5 +519,124 @@
       ],
       "reason": "Non-uniform X/Y scale in upstream tarkov.dev calibration (provisional map calibration — verify marker placement visually)."
     }
-  ]
+  ],
+  "spawnLayerSummary": {
+    "customs": {
+      "pmcSpawns": 34,
+      "scavSpawns": 22,
+      "sniperScavSpawns": 3,
+      "bossSpawns": 3,
+      "roamingBosses": 1,
+      "totalSpawnPins": 62,
+      "inBounds": 62
+    },
+    "factory": {
+      "pmcSpawns": 17,
+      "scavSpawns": 6,
+      "sniperScavSpawns": 0,
+      "bossSpawns": 1,
+      "roamingBosses": 0,
+      "totalSpawnPins": 24,
+      "inBounds": 23
+    },
+    "ground-zero": {
+      "pmcSpawns": 20,
+      "scavSpawns": 15,
+      "sniperScavSpawns": 2,
+      "bossSpawns": 0,
+      "roamingBosses": 0,
+      "totalSpawnPins": 37,
+      "inBounds": 37
+    },
+    "icebreaker": {
+      "pmcSpawns": 1,
+      "scavSpawns": 11,
+      "sniperScavSpawns": 0,
+      "bossSpawns": 9,
+      "roamingBosses": 0,
+      "totalSpawnPins": 21,
+      "inBounds": 16
+    },
+    "interchange": {
+      "pmcSpawns": 27,
+      "scavSpawns": 21,
+      "sniperScavSpawns": 0,
+      "bossSpawns": 5,
+      "roamingBosses": 0,
+      "totalSpawnPins": 53,
+      "inBounds": 53
+    },
+    "lighthouse": {
+      "pmcSpawns": 14,
+      "scavSpawns": 18,
+      "sniperScavSpawns": 0,
+      "bossSpawns": 3,
+      "roamingBosses": 1,
+      "totalSpawnPins": 35,
+      "inBounds": 35
+    },
+    "reserve": {
+      "pmcSpawns": 18,
+      "scavSpawns": 16,
+      "sniperScavSpawns": 0,
+      "bossSpawns": 5,
+      "roamingBosses": 0,
+      "totalSpawnPins": 39,
+      "inBounds": 39
+    },
+    "shoreline": {
+      "pmcSpawns": 28,
+      "scavSpawns": 29,
+      "sniperScavSpawns": 2,
+      "bossSpawns": 7,
+      "roamingBosses": 1,
+      "totalSpawnPins": 66,
+      "inBounds": 66
+    },
+    "streets-of-tarkov": {
+      "pmcSpawns": 40,
+      "scavSpawns": 29,
+      "sniperScavSpawns": 8,
+      "bossSpawns": 3,
+      "roamingBosses": 0,
+      "totalSpawnPins": 80,
+      "inBounds": 80
+    },
+    "terminal": {
+      "pmcSpawns": 1,
+      "scavSpawns": 20,
+      "sniperScavSpawns": 1,
+      "bossSpawns": 13,
+      "roamingBosses": 0,
+      "totalSpawnPins": 35,
+      "inBounds": 35
+    },
+    "the-lab": {
+      "pmcSpawns": 15,
+      "scavSpawns": 12,
+      "sniperScavSpawns": 0,
+      "bossSpawns": 5,
+      "roamingBosses": 0,
+      "totalSpawnPins": 32,
+      "inBounds": 32
+    },
+    "the-labyrinth": {
+      "pmcSpawns": 5,
+      "scavSpawns": 2,
+      "sniperScavSpawns": 0,
+      "bossSpawns": 1,
+      "roamingBosses": 0,
+      "totalSpawnPins": 8,
+      "inBounds": 8
+    },
+    "woods": {
+      "pmcSpawns": 30,
+      "scavSpawns": 36,
+      "sniperScavSpawns": 1,
+      "bossSpawns": 4,
+      "roamingBosses": 1,
+      "totalSpawnPins": 71,
+      "inBounds": 71
+    }
+  }
 }

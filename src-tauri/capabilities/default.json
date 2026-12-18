@@ -4,6 +4,9 @@
   "description": "Default capability for Tarkov Quest Map",
   "windows": ["main"],
   "permissions": [
-    "core:default"
+    "core:default",
+    "updater:default",
+    "process:default",
+    "process:allow-restart"
   ]
 }

@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ArrowRightLeft,
   Building2,
+  Crosshair,
   ExternalLink,
   KeyRound,
   Layers,
@@ -12,13 +13,18 @@ import {
   Package,
   PanelLeftClose,
   PanelLeftOpen,
+  Skull,
   SlidersHorizontal,
   Tag,
+  User,
+  Users,
   X,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
 import type {
+  BossSpawnMember,
+  BossSpawnPoi,
   ExtractPoi,
   FloorLayerSpec,
   LocationTrackerSettings,
@@ -29,7 +35,10 @@ import type {
   MapPoiEntry,
   OverlaySettings,
   PlayerLocation,
+  PmcSpawnPoi,
   RasterLayerMeta,
+  ScavSpawnPoi,
+  SniperScavSpawnPoi,
   TarkovTask,
   TaskCoordinate,
   TaskObjective,
@@ -58,6 +67,7 @@ interface MapViewerProps {
   mapActiveTasks: TarkovTask[];
   hiddenTaskIds: Set<string>;
   overlays: OverlaySettings;
+  gameMode?: string;
   onUpdateOverlays: (next: OverlaySettings) => void;
   sidebarOpen: boolean;
   onToggleSidebar: () => void;
@@ -102,6 +112,26 @@ type SelectedDetail =
       floors: string[];
       iconLink?: string;
       taskNameKo?: string;
+    }
+  | {
+      kind: "pmcSpawn";
+      markerId: string;
+      spawn: PmcSpawnPoi;
+    }
+  | {
+      kind: "scavSpawn";
+      markerId: string;
+      spawn: ScavSpawnPoi;
+    }
+  | {
+      kind: "sniperSpawn";
+      markerId: string;
+      spawn: SniperScavSpawnPoi;
+    }
+  | {
+      kind: "bossSpawn";
+      markerId: string;
+      spawn: BossSpawnPoi;
     };
 
 interface PlottedQuestMarker {
@@ -322,6 +352,112 @@ function LockPinSvg({
   );
 }
 
+function PmcSpawnPinSvg({ stroke = "#38bdf8", bg = "#071e30" }: { stroke?: string; bg?: string }) {
+  return (
+    <svg
+      width={20}
+      height={20}
+      viewBox="0 0 22 22"
+      fill="none"
+      aria-hidden="true"
+      style={{ display: "block" }}
+    >
+      <circle cx="11" cy="11" r="8.5" stroke="#0b0e12" strokeWidth="3.2" />
+      <circle cx="11" cy="11" r="8.5" fill={bg} stroke={stroke} strokeWidth="1.8" />
+    </svg>
+  );
+}
+
+function ScavSpawnPinSvg({ stroke = "#f59e0b", bg = "#241706" }: { stroke?: string; bg?: string }) {
+  const badgePath = "M5.5 2 H17.5 A3 3 0 0 1 20.5 5 V16 A3 3 0 0 1 17.5 19 H14 L11.5 24 L9 19 H5.5 A3 3 0 0 1 2.5 16 V5 A3 3 0 0 1 5.5 2 Z";
+  return (
+    <svg
+      width={23}
+      height={26}
+      viewBox="0 0 23 26"
+      fill="none"
+      aria-hidden="true"
+      style={{ display: "block" }}
+    >
+      <path d={badgePath} stroke="#0b0e12" strokeWidth="3.4" strokeLinejoin="round" />
+      <path d={badgePath} fill={bg} stroke={stroke} strokeWidth="1.8" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function SniperSpawnPinSvg({ stroke = "#f43f5e", bg = "#2a0912" }: { stroke?: string; bg?: string }) {
+  return (
+    <svg
+      width={24}
+      height={24}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      style={{ display: "block" }}
+    >
+      <circle cx="12" cy="12" r="8.4" stroke="#0b0e12" strokeWidth="3.4" />
+      <path
+        d="M12 1 V4.2 M12 19.8 V23 M1 12 H4.2 M19.8 12 H23"
+        stroke="#0b0e12"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+      />
+      <circle cx="12" cy="12" r="8.4" fill={bg} stroke={stroke} strokeWidth="1.8" />
+      <path
+        d="M12 1.2 V4.4 M12 19.6 V22.8 M1.2 12 H4.4 M19.6 12 H22.8"
+        stroke={stroke}
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function BossSpawnPinSvg({ stroke = "#c084fc", bg = "#220b34" }: { stroke?: string; bg?: string }) {
+  const starCrest =
+    "M14 1.6 L17.4 4.8 L22.2 4.3 L22.8 9 L26.4 12.1 L23.7 16.2 L24.3 20.8 L18.3 21.8 L14 28.4 L9.7 21.8 L3.7 20.8 L4.3 16.2 L1.6 12.1 L5.2 9 L5.8 4.3 L10.6 4.8 Z";
+  return (
+    <svg
+      width={28}
+      height={30}
+      viewBox="0 0 28 30"
+      fill="none"
+      aria-hidden="true"
+      style={{ display: "block" }}
+    >
+      <path d={starCrest} stroke="#0b0e12" strokeWidth="3.6" strokeLinejoin="round" />
+      <path d={starCrest} fill={bg} stroke={stroke} strokeWidth="1.8" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function getBossPalette(category: string): { stroke: string; bg: string; badge: string } {
+  if (category === "cultist") {
+    return { stroke: "#818cf8", bg: "#141338", badge: "광신도" };
+  }
+  if (category === "rogue") {
+    return { stroke: "#f472b6", bg: "#2d0d22", badge: "로그" };
+  }
+  if (category === "raider") {
+    return { stroke: "#f472b6", bg: "#2d0d22", badge: "레이더" };
+  }
+  if (category === "faction") {
+    return { stroke: "#f472b6", bg: "#2d0d22", badge: "진영 NPC" };
+  }
+  return { stroke: "#c084fc", bg: "#220b34", badge: "보스" };
+}
+
+function formatChancePct(val: number | null | undefined): string {
+  if (val == null || Number.isNaN(val)) return "-";
+  return `${Math.round(val * 100)}%`;
+}
+
+function getActiveBossChance(m: BossSpawnMember, isPve: boolean): number | null {
+  return isPve
+    ? m.spawnChancePve ?? m.spawnChanceRegular
+    : m.spawnChanceRegular ?? m.spawnChancePve;
+}
+
 function PinFloatingLabel({
   markerId,
   label,
@@ -394,6 +530,7 @@ export function MapViewer({
   mapActiveTasks,
   hiddenTaskIds,
   overlays,
+  gameMode = "regular",
   onUpdateOverlays,
   sidebarOpen,
   onToggleSidebar,
@@ -410,6 +547,7 @@ export function MapViewer({
   const cal = mapConfig.calibration;
   const mapKey = mapConfig.canonicalMapKey;
   const floorLayers = interiorSpec?.floorLayers ?? [];
+  const isPveMode = gameMode === "pve";
 
   const canSvg = Boolean(cal?.localSvgPath && cal?.svgViewBox);
   const canRaster = Boolean(cal?.rasterLayers && cal.rasterLayers.length > 0);
@@ -419,6 +557,7 @@ export function MapViewer({
   const [svgMarkup, setSvgMarkup] = useState<string>("");
   const [overlayPanelOpen, setOverlayPanelOpen] = useState(false);
   const [hoveredExtractId, setHoveredExtractId] = useState<string | null>(null);
+  const [hoveredSpawnZoneId, setHoveredSpawnZoneId] = useState<string | null>(null);
   const [selectedDetail, setSelectedDetail] = useState<SelectedDetail | null>(null);
   const [pinnedLabelIds, setPinnedLabelIds] = useState<Set<string>>(() => new Set());
 
@@ -1045,6 +1184,118 @@ export function MapViewer({
       .filter((x): x is { id: string; pts: string; label: string } => Boolean(x));
   }, [cal, mapPoi, overlays.hazards, renderMode, activeRasterMeta]);
 
+  // PMC Spawns overlay
+  const plottedPmcSpawns = useMemo(() => {
+    if (!cal || !overlays.pmcSpawns || !mapPoi?.pmcSpawns?.length) return [];
+    const out: {
+      spawn: PmcSpawnPoi;
+      cx: number;
+      cy: number;
+      onCurrentFloor: boolean;
+    }[] = [];
+    for (const sp of mapPoi.pmcSpawns) {
+      const pt = projectPointToCanvas(sp.projected, renderMode, cal, activeRasterMeta);
+      if (!pt) continue;
+      const floors = sp.floor?.length ? sp.floor : ["Ground Level"];
+      out.push({
+        spawn: sp,
+        cx: pt.x,
+        cy: pt.y,
+        onCurrentFloor: floors.includes(activeFloorName),
+      });
+    }
+    return out;
+  }, [cal, mapPoi, overlays.pmcSpawns, renderMode, activeRasterMeta, activeFloorName]);
+
+  // Scav Major Spawns overlay (with zone polygons)
+  const plottedScavSpawns = useMemo(() => {
+    if (!cal || !overlays.scavSpawns || !mapPoi?.scavSpawns?.length) return [];
+    const out: {
+      spawn: ScavSpawnPoi;
+      cx: number;
+      cy: number;
+      polygonPoints: string;
+      onCurrentFloor: boolean;
+    }[] = [];
+    for (const sp of mapPoi.scavSpawns) {
+      const pt = projectPointToCanvas(sp.projected, renderMode, cal, activeRasterMeta);
+      if (!pt) continue;
+      const polygonPoints = (sp.outline || [])
+        .map((v) => projectPointToCanvas(v.projected, renderMode, cal, activeRasterMeta))
+        .filter((p): p is { x: number; y: number } => Boolean(p))
+        .map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`)
+        .join(" ");
+      const floors = sp.floor?.length ? sp.floor : ["Ground Level"];
+      out.push({
+        spawn: sp,
+        cx: pt.x,
+        cy: pt.y,
+        polygonPoints,
+        onCurrentFloor: floors.includes(activeFloorName),
+      });
+    }
+    return out;
+  }, [cal, mapPoi, overlays.scavSpawns, renderMode, activeRasterMeta, activeFloorName]);
+
+  // Sniper Scav Spawns overlay
+  const plottedSniperScavSpawns = useMemo(() => {
+    if (!cal || !overlays.sniperScavSpawns || !mapPoi?.sniperScavSpawns?.length) return [];
+    const out: {
+      spawn: SniperScavSpawnPoi;
+      cx: number;
+      cy: number;
+      onCurrentFloor: boolean;
+    }[] = [];
+    for (const sp of mapPoi.sniperScavSpawns) {
+      const pt = projectPointToCanvas(sp.projected, renderMode, cal, activeRasterMeta);
+      if (!pt) continue;
+      const floors = sp.floor?.length ? sp.floor : ["Ground Level"];
+      out.push({
+        spawn: sp,
+        cx: pt.x,
+        cy: pt.y,
+        onCurrentFloor: floors.includes(activeFloorName),
+      });
+    }
+    return out;
+  }, [cal, mapPoi, overlays.sniperScavSpawns, renderMode, activeRasterMeta, activeFloorName]);
+
+  // Boss Spawns overlay (with zone polygons)
+  const plottedBossSpawns = useMemo(() => {
+    if (!cal || !overlays.bossSpawns || !mapPoi?.bossSpawns?.length) return [];
+    const out: {
+      spawn: BossSpawnPoi;
+      cx: number;
+      cy: number;
+      polygonPoints: string;
+      onCurrentFloor: boolean;
+    }[] = [];
+    for (const sp of mapPoi.bossSpawns) {
+      const pt = projectPointToCanvas(sp.projected, renderMode, cal, activeRasterMeta);
+      if (!pt) continue;
+      const polygonPoints = (sp.outline || [])
+        .map((v) => projectPointToCanvas(v.projected, renderMode, cal, activeRasterMeta))
+        .filter((p): p is { x: number; y: number } => Boolean(p))
+        .map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`)
+        .join(" ");
+      const floors = sp.floor?.length ? sp.floor : ["Ground Level"];
+      out.push({
+        spawn: sp,
+        cx: pt.x,
+        cy: pt.y,
+        polygonPoints,
+        onCurrentFloor: floors.includes(activeFloorName),
+      });
+    }
+    return out;
+  }, [cal, mapPoi, overlays.bossSpawns, renderMode, activeRasterMeta, activeFloorName]);
+
+  const activeSpawnLayerCount =
+    Number(Boolean(overlays.pmcSpawns)) +
+    Number(Boolean(overlays.scavSpawns)) +
+    Number(Boolean(overlays.sniperScavSpawns)) +
+    Number(Boolean(overlays.bossSpawns));
+
   const getFloorDisplayNameKo = useCallback(
     (flName: string): string => {
       if (mapKey === "interchange") {
@@ -1471,6 +1722,49 @@ export function MapViewer({
               );
             })}
 
+            {plottedScavSpawns.map((sc) => {
+              const markerId = sc.spawn.id;
+              return (
+                sc.polygonPoints &&
+                (hoveredSpawnZoneId === markerId ||
+                  pinnedLabelIds.has(markerId) ||
+                  (selectedDetail?.kind === "scavSpawn" &&
+                    selectedDetail.markerId === markerId)) && (
+                  <polygon
+                    key={`scav-poly:${markerId}`}
+                    points={sc.polygonPoints}
+                    fill="rgba(245, 158, 11, 0.14)"
+                    stroke="#f59e0b"
+                    strokeWidth={1.8}
+                    strokeDasharray="5 3"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                )
+              );
+            })}
+
+            {plottedBossSpawns.map((bs) => {
+              const markerId = bs.spawn.id;
+              const palette = getBossPalette(bs.spawn.bosses[0]?.category ?? "boss");
+              return (
+                bs.polygonPoints &&
+                (hoveredSpawnZoneId === markerId ||
+                  pinnedLabelIds.has(markerId) ||
+                  (selectedDetail?.kind === "bossSpawn" &&
+                    selectedDetail.markerId === markerId)) && (
+                  <polygon
+                    key={`boss-poly:${markerId}`}
+                    points={bs.polygonPoints}
+                    fill="rgba(192, 132, 252, 0.18)"
+                    stroke={palette.stroke}
+                    strokeWidth={2}
+                    strokeDasharray="5 3"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                )
+              );
+            })}
+
             {plottedQuests.map(
               (q) =>
                 q.polygonPoints && (
@@ -1537,6 +1831,269 @@ export function MapViewer({
                   }}
                 >
                   {lbl.text}
+                </div>
+              );
+            })}
+
+            {plottedPmcSpawns.map(({ spawn, cx, cy, onCurrentFloor }) => {
+              const sx = cx * zoom + pan.x;
+              const sy = cy * zoom + pan.y;
+              if (!isOnScreen(sx, sy)) return null;
+              const markerId = spawn.id;
+              const pinColor = "#38bdf8";
+              const floorBadge = spawn.floor?.[0] ? getShortFloorBadge(spawn.floor[0]) : "";
+              const isSelected = selectedDetail?.markerId === markerId;
+              const isPinned = pinnedLabelIds.has(markerId);
+              // Keep PMC labels hidden unless explicitly clicked so 30-40 PMC pins stay clean
+              const showLabel = isPinned;
+              const handleSelect = () => {
+                setPinnedLabelIds((prev) => {
+                  if (prev.has(markerId)) return prev;
+                  const next = new Set(prev);
+                  next.add(markerId);
+                  return next;
+                });
+                setSelectedDetail({ kind: "pmcSpawn", markerId, spawn });
+              };
+
+              return (
+                <div
+                  key={markerId}
+                  className="map-pin-anchor"
+                  style={{
+                    left: sx,
+                    top: sy,
+                    zIndex: isSelected ? 40 : isPinned ? 34 : onCurrentFloor ? 13 : 10,
+                  }}
+                >
+                  {isSelected && (
+                    <span className="pin-pulse-ring" style={{ borderColor: pinColor }} />
+                  )}
+                  <button
+                    type="button"
+                    className={`pin-marker-btn centered pmc-spawn ${onCurrentFloor ? "" : "off-floor"} ${isSelected || isPinned ? "is-active" : ""}`}
+                    onClick={handleSelect}
+                    title={`${spawn.labelKo}${spawn.nearbyLabel ? ` (${spawn.nearbyLabel})` : ""} · 포인트 ${spawn.pointCount}개`}
+                  >
+                    <PmcSpawnPinSvg stroke={pinColor} bg="#071e30" />
+                    <span className="pin-head-content centered-head" style={{ color: pinColor }}>
+                      <User size={10} />
+                    </span>
+                    {!onCurrentFloor && floorBadge && (
+                      <span className="pin-floor-tag">{floorBadge}</span>
+                    )}
+                  </button>
+
+                  {showLabel && (
+                    <PinFloatingLabel
+                      markerId={markerId}
+                      label={spawn.nearbyLabel ? `${spawn.labelKo} (${spawn.nearbyLabel})` : spawn.labelKo}
+                      borderColor={pinColor}
+                      variantClass="pmc-spawn"
+                      offFloor={!onCurrentFloor}
+                      floorBadge={floorBadge}
+                      showClose={isPinned}
+                      onSelect={handleSelect}
+                      onClose={closePinLabel}
+                    />
+                  )}
+                </div>
+              );
+            })}
+
+            {plottedScavSpawns.map(({ spawn, cx, cy, onCurrentFloor }) => {
+              const sx = cx * zoom + pan.x;
+              const sy = cy * zoom + pan.y;
+              if (!isOnScreen(sx, sy)) return null;
+              const markerId = spawn.id;
+              const pinColor = "#f59e0b";
+              const floorBadge = spawn.floor?.[0] ? getShortFloorBadge(spawn.floor[0]) : "";
+              const isSelected = selectedDetail?.markerId === markerId;
+              const isPinned = pinnedLabelIds.has(markerId);
+              const showLabel = overlays.pinLabels || isPinned;
+              const handleSelect = () => {
+                openPinLabel(markerId);
+                setSelectedDetail({ kind: "scavSpawn", markerId, spawn });
+              };
+
+              return (
+                <div
+                  key={markerId}
+                  className="map-pin-anchor"
+                  style={{
+                    left: sx,
+                    top: sy,
+                    zIndex: isSelected ? 40 : isPinned ? 34 : onCurrentFloor ? 14 : 11,
+                  }}
+                  onMouseEnter={() => setHoveredSpawnZoneId(markerId)}
+                  onMouseLeave={() =>
+                    setHoveredSpawnZoneId((prev) => (prev === markerId ? null : prev))
+                  }
+                >
+                  {isSelected && (
+                    <span className="pin-pulse-ring" style={{ borderColor: pinColor }} />
+                  )}
+                  <span className="pin-exact-dot" style={{ background: pinColor }} />
+                  <button
+                    type="button"
+                    className={`pin-marker-btn scav-spawn ${onCurrentFloor ? "" : "off-floor"} ${isSelected || isPinned ? "is-active" : ""}`}
+                    onClick={handleSelect}
+                    title={`스캐브 주요 구역: ${spawn.nameKo} (${spawn.nameEn}) · ${spawn.pointCount}개 스폰`}
+                  >
+                    <ScavSpawnPinSvg stroke={pinColor} bg="#241706" />
+                    <span className="pin-head-content scav-spawn-head" style={{ color: pinColor }}>
+                      <Users size={11} />
+                    </span>
+                    {!onCurrentFloor && floorBadge && (
+                      <span className="pin-floor-tag">{floorBadge}</span>
+                    )}
+                  </button>
+
+                  {showLabel && (
+                    <PinFloatingLabel
+                      markerId={markerId}
+                      label={spawn.nameKo}
+                      borderColor={pinColor}
+                      variantClass="scav-spawn"
+                      offFloor={!onCurrentFloor}
+                      floorBadge={floorBadge}
+                      showClose={!overlays.pinLabels && isPinned}
+                      onSelect={handleSelect}
+                      onClose={closePinLabel}
+                    />
+                  )}
+                </div>
+              );
+            })}
+
+            {plottedSniperScavSpawns.map(({ spawn, cx, cy, onCurrentFloor }) => {
+              const sx = cx * zoom + pan.x;
+              const sy = cy * zoom + pan.y;
+              if (!isOnScreen(sx, sy)) return null;
+              const markerId = spawn.id;
+              const pinColor = "#f43f5e";
+              const floorBadge = spawn.floor?.[0] ? getShortFloorBadge(spawn.floor[0]) : "";
+              const isSelected = selectedDetail?.markerId === markerId;
+              const isPinned = pinnedLabelIds.has(markerId);
+              const showLabel = overlays.pinLabels || isPinned;
+              const handleSelect = () => {
+                openPinLabel(markerId);
+                setSelectedDetail({ kind: "sniperSpawn", markerId, spawn });
+              };
+
+              return (
+                <div
+                  key={markerId}
+                  className="map-pin-anchor"
+                  style={{
+                    left: sx,
+                    top: sy,
+                    zIndex: isSelected ? 40 : isPinned ? 34 : onCurrentFloor ? 19 : 12,
+                  }}
+                >
+                  {isSelected && (
+                    <span className="pin-pulse-ring" style={{ borderColor: pinColor }} />
+                  )}
+                  <button
+                    type="button"
+                    className={`pin-marker-btn centered sniper-spawn ${onCurrentFloor ? "" : "off-floor"} ${isSelected || isPinned ? "is-active" : ""}`}
+                    onClick={handleSelect}
+                    title={`저격 스캐브: ${spawn.labelKo} (${spawn.labelEn})`}
+                  >
+                    <SniperSpawnPinSvg stroke={pinColor} bg="#2a0912" />
+                    <span className="pin-head-content centered-head" style={{ color: pinColor }}>
+                      <Crosshair size={11} />
+                    </span>
+                    {!onCurrentFloor && floorBadge && (
+                      <span className="pin-floor-tag">{floorBadge}</span>
+                    )}
+                  </button>
+
+                  {showLabel && (
+                    <PinFloatingLabel
+                      markerId={markerId}
+                      label={spawn.labelKo}
+                      borderColor={pinColor}
+                      variantClass="sniper-spawn"
+                      offFloor={!onCurrentFloor}
+                      floorBadge={floorBadge}
+                      showClose={!overlays.pinLabels && isPinned}
+                      onSelect={handleSelect}
+                      onClose={closePinLabel}
+                    />
+                  )}
+                </div>
+              );
+            })}
+
+            {plottedBossSpawns.map(({ spawn, cx, cy, onCurrentFloor }) => {
+              const sx = cx * zoom + pan.x;
+              const sy = cy * zoom + pan.y;
+              if (!isOnScreen(sx, sy)) return null;
+              const markerId = spawn.id;
+              const primaryBoss = spawn.bosses[0];
+              const palette = getBossPalette(primaryBoss?.category ?? "boss");
+              const floorBadge = spawn.floor?.[0] ? getShortFloorBadge(spawn.floor[0]) : "";
+              const isSelected = selectedDetail?.markerId === markerId;
+              const isPinned = pinnedLabelIds.has(markerId);
+              const showLabel = overlays.pinLabels || isPinned;
+              const primaryChance = primaryBoss
+                ? formatChancePct(getActiveBossChance(primaryBoss, isPveMode))
+                : "";
+              const labelText = primaryBoss
+                ? `${primaryBoss.nameKo} ${primaryChance}${spawn.bosses.length > 1 ? ` +${spawn.bosses.length - 1}` : ""}`
+                : spawn.locationNameKo;
+              const handleSelect = () => {
+                openPinLabel(markerId);
+                setSelectedDetail({ kind: "bossSpawn", markerId, spawn });
+              };
+
+              return (
+                <div
+                  key={markerId}
+                  className="map-pin-anchor"
+                  style={{
+                    left: sx,
+                    top: sy,
+                    zIndex: isSelected ? 40 : isPinned ? 34 : onCurrentFloor ? 22 : 13,
+                  }}
+                  onMouseEnter={() => setHoveredSpawnZoneId(markerId)}
+                  onMouseLeave={() =>
+                    setHoveredSpawnZoneId((prev) => (prev === markerId ? null : prev))
+                  }
+                >
+                  {isSelected && (
+                    <span className="pin-pulse-ring" style={{ borderColor: palette.stroke }} />
+                  )}
+                  <span className="pin-exact-dot" style={{ background: palette.stroke }} />
+                  <button
+                    type="button"
+                    className={`pin-marker-btn boss-spawn ${onCurrentFloor ? "" : "off-floor"} ${isSelected || isPinned ? "is-active" : ""}`}
+                    onClick={handleSelect}
+                    title={`${spawn.locationNameKo} · ${spawn.bosses.map((b) => `${b.nameKo} (${formatChancePct(getActiveBossChance(b, isPveMode))})`).join(", ")}`}
+                  >
+                    <BossSpawnPinSvg stroke={palette.stroke} bg={palette.bg} />
+                    <span className="pin-head-content boss-spawn-head" style={{ color: palette.stroke }}>
+                      <Skull size={13} />
+                    </span>
+                    {!onCurrentFloor && floorBadge && (
+                      <span className="pin-floor-tag">{floorBadge}</span>
+                    )}
+                  </button>
+
+                  {showLabel && (
+                    <PinFloatingLabel
+                      markerId={markerId}
+                      label={labelText}
+                      borderColor={palette.stroke}
+                      variantClass="boss-spawn"
+                      offFloor={!onCurrentFloor}
+                      floorBadge={floorBadge}
+                      showClose={!overlays.pinLabels && isPinned}
+                      onSelect={handleSelect}
+                      onClose={closePinLabel}
+                    />
+                  )}
                 </div>
               );
             })}
@@ -2100,11 +2657,14 @@ export function MapViewer({
 
             <button
               type="button"
-              className={`hud-pill-btn ${overlayPanelOpen ? "accent" : ""}`}
+              className={`hud-pill-btn ${overlayPanelOpen || activeSpawnLayerCount > 0 ? "accent" : ""}`}
               onClick={() => setOverlayPanelOpen((v) => !v)}
             >
               <SlidersHorizontal size={14} />
-              <span>표시 레이어</span>
+              <span>
+                표시 레이어
+                {activeSpawnLayerCount > 0 ? ` · 스폰 ${activeSpawnLayerCount}` : ""}
+              </span>
             </button>
           </div>
 
@@ -2218,6 +2778,69 @@ export function MapViewer({
                   checked={overlays.hazards}
                   onChange={(e) =>
                     onUpdateOverlays({ ...overlays, hazards: e.target.checked })
+                  }
+                />
+              </label>
+
+              <div className="overlay-divider" />
+              <div className="overlay-section-title">스폰 위치</div>
+
+              <label className="overlay-check">
+                <span className="overlay-check-left">
+                  <span className="overlay-swatch" style={{ background: "#38bdf8" }} />
+                  <span>PMC 스폰 위치</span>
+                  <span className="overlay-count-badge">{mapPoi?.pmcSpawns?.length ?? 0}</span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={overlays.pmcSpawns}
+                  onChange={(e) =>
+                    onUpdateOverlays({ ...overlays, pmcSpawns: e.target.checked })
+                  }
+                />
+              </label>
+
+              <label className="overlay-check">
+                <span className="overlay-check-left">
+                  <span className="overlay-swatch" style={{ background: "#f59e0b" }} />
+                  <span>스캐브 주요 스폰</span>
+                  <span className="overlay-count-badge">{mapPoi?.scavSpawns?.length ?? 0}</span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={overlays.scavSpawns}
+                  onChange={(e) =>
+                    onUpdateOverlays({ ...overlays, scavSpawns: e.target.checked })
+                  }
+                />
+              </label>
+
+              <label className="overlay-check">
+                <span className="overlay-check-left">
+                  <span className="overlay-swatch" style={{ background: "#f43f5e" }} />
+                  <span>저격 스캐브 스폰</span>
+                  <span className="overlay-count-badge">{mapPoi?.sniperScavSpawns?.length ?? 0}</span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={overlays.sniperScavSpawns}
+                  onChange={(e) =>
+                    onUpdateOverlays({ ...overlays, sniperScavSpawns: e.target.checked })
+                  }
+                />
+              </label>
+
+              <label className="overlay-check">
+                <span className="overlay-check-left">
+                  <span className="overlay-swatch" style={{ background: "#c084fc" }} />
+                  <span>보스 스폰 위치</span>
+                  <span className="overlay-count-badge">{mapPoi?.bossSpawns?.length ?? 0}</span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={overlays.bossSpawns}
+                  onChange={(e) =>
+                    onUpdateOverlays({ ...overlays, bossSpawns: e.target.checked })
                   }
                 />
               </label>
@@ -2341,6 +2964,22 @@ export function MapViewer({
         </button>
       </div>
 
+      {/* Roaming Boss Notice (e.g. Partisan with no fixed spawn zone) */}
+      {overlays.bossSpawns && (mapPoi?.roamingBosses?.length ?? 0) > 0 && (
+        <div className="hud-panel roaming-boss-banner">
+          <Skull size={14} color="#c084fc" />
+          <div className="roaming-boss-text">
+            <strong>배회 보스 (고정 스폰 구역 없음):</strong>{" "}
+            {mapPoi!.roamingBosses!
+              .map(
+                (rb) =>
+                  `${rb.nameKo} (PVP ${formatChancePct(rb.spawnChanceRegular)} / PVE ${formatChancePct(rb.spawnChancePve)})`,
+              )
+              .join(", ")}
+          </div>
+        </div>
+      )}
+
       {/* Selected Marker Detail Card */}
       {selectedDetail && (
         <div className="hud-panel marker-detail-card">
@@ -2400,6 +3039,62 @@ export function MapViewer({
                   <div style={{ fontSize: 11, color: "var(--text-1)", marginTop: 2 }}>
                     {selectedDetail.titleEn} · 층: {selectedDetail.floors.join(", ")}
                     {selectedDetail.needsPower ? " · 전력 필요" : ""}
+                  </div>
+                </>
+              )}
+
+              {selectedDetail.kind === "pmcSpawn" && (
+                <>
+                  <strong style={{ fontSize: 14, color: "#38bdf8" }}>
+                    PMC 스폰 위치: {selectedDetail.spawn.labelKo}
+                  </strong>
+                  <div style={{ fontSize: 11, color: "var(--text-1)", marginTop: 2 }}>
+                    {selectedDetail.spawn.nearbyLabel
+                      ? `인근: ${selectedDetail.spawn.nearbyLabel} · `
+                      : ""}
+                    층: {selectedDetail.spawn.floor.join(", ")} · 스폰 포인트{" "}
+                    {selectedDetail.spawn.pointCount}개
+                  </div>
+                </>
+              )}
+
+              {selectedDetail.kind === "scavSpawn" && (
+                <>
+                  <strong style={{ fontSize: 14, color: "#fbbf24" }}>
+                    스캐브 주요 스폰: {selectedDetail.spawn.nameKo}
+                  </strong>
+                  <div style={{ fontSize: 11, color: "var(--text-1)", marginTop: 2 }}>
+                    {selectedDetail.spawn.nameEn}
+                    {selectedDetail.spawn.nearbyLabel
+                      ? ` · 인근: ${selectedDetail.spawn.nearbyLabel}`
+                      : ""}{" "}
+                    · 층: {selectedDetail.spawn.floor.join(", ")} · 포인트{" "}
+                    {selectedDetail.spawn.pointCount}개
+                  </div>
+                </>
+              )}
+
+              {selectedDetail.kind === "sniperSpawn" && (
+                <>
+                  <strong style={{ fontSize: 14, color: "#fb7185" }}>
+                    저격 스캐브 스폰: {selectedDetail.spawn.labelKo}
+                  </strong>
+                  <div style={{ fontSize: 11, color: "var(--text-1)", marginTop: 2 }}>
+                    {selectedDetail.spawn.labelEn} · 층: {selectedDetail.spawn.floor.join(", ")} ·
+                    포인트 {selectedDetail.spawn.pointCount}개
+                  </div>
+                </>
+              )}
+
+              {selectedDetail.kind === "bossSpawn" && (
+                <>
+                  <strong style={{ fontSize: 14, color: "#d8b4fe" }}>
+                    보스 스폰: {selectedDetail.spawn.locationNameKo}
+                  </strong>
+                  <div style={{ fontSize: 11, color: "var(--text-1)", marginTop: 2 }}>
+                    {selectedDetail.spawn.locationNameEn} · 층:{" "}
+                    {selectedDetail.spawn.floor.join(", ")} · 스폰 포인트{" "}
+                    {selectedDetail.spawn.pointCount}개
                   </div>
                 </>
               )}
@@ -2486,6 +3181,108 @@ export function MapViewer({
                   <span>{selectedDetail.titleKo}</span>
                 </div>
               )}
+            </div>
+          )}
+
+          {selectedDetail.kind === "pmcSpawn" && (
+            <div className="marker-detail-body">
+              <div>레이드 시작 시 PMC 분대가 배정되는 시작 지점 클러스터입니다.</div>
+              <div style={{ fontSize: 11, color: "var(--text-2)" }}>
+                좌표: X {selectedDetail.spawn.world.x.toFixed(1)}, Y{" "}
+                {selectedDetail.spawn.world.y.toFixed(1)}, Z{" "}
+                {selectedDetail.spawn.world.z.toFixed(1)}
+              </div>
+            </div>
+          )}
+
+          {selectedDetail.kind === "scavSpawn" && (
+            <div className="marker-detail-body">
+              <div>
+                AI 스캐브 주요 활동 및 리스폰 구역입니다.{" "}
+                {selectedDetail.spawn.outline.length >= 3
+                  ? "점선 폴리곤으로 구역 범위를 표시했습니다."
+                  : ""}
+              </div>
+              <div style={{ fontSize: 11, color: "var(--text-2)" }}>
+                Zone ID: {selectedDetail.spawn.zoneName} · 좌표: X{" "}
+                {selectedDetail.spawn.world.x.toFixed(1)}, Y{" "}
+                {selectedDetail.spawn.world.y.toFixed(1)}, Z{" "}
+                {selectedDetail.spawn.world.z.toFixed(1)}
+              </div>
+            </div>
+          )}
+
+          {selectedDetail.kind === "sniperSpawn" && (
+            <div className="marker-detail-body">
+              <div>고지대·옥상·바위 등 원거리 사격 위치에 고정 배치되는 저격 스캐브 스폰입니다.</div>
+              <div style={{ fontSize: 11, color: "var(--text-2)" }}>
+                Zone ID: {selectedDetail.spawn.zoneName} · 좌표: X{" "}
+                {selectedDetail.spawn.world.x.toFixed(1)}, Y{" "}
+                {selectedDetail.spawn.world.y.toFixed(1)}, Z{" "}
+                {selectedDetail.spawn.world.z.toFixed(1)}
+              </div>
+            </div>
+          )}
+
+          {selectedDetail.kind === "bossSpawn" && (
+            <div className="marker-detail-body">
+              <div className="boss-detail-list">
+                {selectedDetail.spawn.bosses.map((boss) => {
+                  const palette = getBossPalette(boss.category);
+                  return (
+                    <div key={boss.normalizedName} className="boss-detail-row">
+                      <div className="boss-portrait">
+                        {boss.portraitLink ? (
+                          <img src={boss.portraitLink} alt={boss.nameKo} />
+                        ) : (
+                          <Skull size={18} color={palette.stroke} />
+                        )}
+                      </div>
+                      <div className="boss-detail-main">
+                        <div className="boss-detail-top">
+                          <strong style={{ color: "var(--text-0)" }}>{boss.nameKo}</strong>
+                          <span
+                            className="boss-cat-badge"
+                            style={{ borderColor: palette.stroke, color: palette.stroke }}
+                          >
+                            {palette.badge}
+                          </span>
+                          {boss.locationChance < 1 && (
+                            <span className="boss-loc-share">
+                              구역 비중 {Math.round(boss.locationChance * 100)}%
+                            </span>
+                          )}
+                        </div>
+                        <div className="boss-chance-row">
+                          <span className={`boss-chance-pill ${!isPveMode ? "active" : ""}`}>
+                            PVP 영구 {formatChancePct(boss.spawnChanceRegular)}
+                          </span>
+                          <span className={`boss-chance-pill ${isPveMode ? "active" : ""}`}>
+                            PVE {formatChancePct(boss.spawnChancePve)}
+                          </span>
+                        </div>
+                        {boss.escorts.length > 0 && (
+                          <div className="boss-escort-line">
+                            호위:{" "}
+                            {boss.escorts
+                              .map((e) =>
+                                e.minCount === e.maxCount
+                                  ? `${e.nameKo} ×${e.minCount}`
+                                  : `${e.nameKo} ×${e.minCount}~${e.maxCount}`,
+                              )
+                              .join(", ")}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <div style={{ fontSize: 11, color: "var(--text-2)" }}>
+                좌표: X {selectedDetail.spawn.world.x.toFixed(1)}, Y{" "}
+                {selectedDetail.spawn.world.y.toFixed(1)}, Z{" "}
+                {selectedDetail.spawn.world.z.toFixed(1)}
+              </div>
             </div>
           )}
         </div>

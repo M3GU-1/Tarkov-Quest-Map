@@ -1,7 +1,7 @@
 {
   "name": "tarkov-quest-map",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Escape From Tarkov Interactive Multi-Floor Quest & Extract Map (Tauri v2 + React)",
   "type": "module",
   "scripts": {
@@ -11,10 +11,13 @@
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
-    "data:refresh": "python3 scripts/collect_tarkov_data.py --reuse-raster && python3 scripts/collect_interiors.py --reuse && python3 scripts/collect_hideout_and_items.py --reuse && python3 scripts/verify_data.py"
+    "version:bump": "node scripts/bump-version.mjs",
+    "data:refresh": "python3 scripts/collect_tarkov_data.py --reuse-raster && python3 scripts/collect_interiors.py --reuse && python3 scripts/collect_hideout_and_items.py --reuse && python3 scripts/collect_spawns.py && python3 scripts/verify_data.py"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.9.0",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1",
     "lucide-react": "^0.562.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

@@ -1337,6 +1337,19 @@ a:hover {
   transform: translate(-50%, -100%) scale(1.12);
 }
 
+.pin-marker-btn.centered {
+  transform: translate(-50%, -50%);
+  transform-origin: 50% 50%;
+}
+
+.pin-marker-btn.centered:hover {
+  transform: translate(-50%, -50%) scale(1.18);
+}
+
+.pin-marker-btn.centered.is-active {
+  transform: translate(-50%, -50%) scale(1.15);
+}
+
 .pin-marker-btn.off-floor {
   opacity: 0.44;
   filter: saturate(0.6) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
@@ -1387,6 +1400,18 @@ a:hover {
 
 .pin-head-content.lock-head {
   top: 41%;
+}
+
+.pin-head-content.centered-head {
+  top: 50%;
+}
+
+.pin-head-content.scav-spawn-head {
+  top: 41%;
+}
+
+.pin-head-content.boss-spawn-head {
+  top: 40%;
 }
 
 .pin-corner-badge {
@@ -1472,6 +1497,28 @@ a:hover {
 .pin-floating-label.lock {
   background: rgba(28, 22, 10, 0.94);
   color: var(--accent-bright);
+}
+
+.pin-floating-label.pmc-spawn {
+  top: 14px;
+  background: rgba(7, 30, 48, 0.94);
+  color: #bae6fd;
+}
+
+.pin-floating-label.scav-spawn {
+  background: rgba(36, 23, 6, 0.94);
+  color: #fde68a;
+}
+
+.pin-floating-label.sniper-spawn {
+  top: 15px;
+  background: rgba(42, 9, 18, 0.95);
+  color: #fecdd3;
+}
+
+.pin-floating-label.boss-spawn {
+  background: rgba(34, 11, 52, 0.95);
+  color: #e9d5ff;
 }
 
 .pin-label-text {
@@ -1682,10 +1729,31 @@ a:hover {
 
 .overlay-menu {
   padding: 10px 12px;
-  width: 234px;
+  width: 256px;
   display: flex;
   flex-direction: column;
   gap: 7px;
+  max-height: 75vh;
+  overflow-y: auto;
+}
+
+.overlay-section-title {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--text-2);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding-top: 1px;
+}
+
+.overlay-count-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-2);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .overlay-divider {
@@ -4708,4 +4776,217 @@ a:hover {
     align-items: flex-start;
     text-align: left;
   }
+}
+
+/* Spawn Overlays, Roaming Boss Banner & Boss Detail Card */
+.roaming-boss-banner {
+  position: absolute;
+  top: 56px;
+  left: 14px;
+  z-index: 19;
+  max-width: 310px;
+  padding: 7px 11px;
+  border-color: rgba(192, 132, 252, 0.45);
+  background: rgba(24, 14, 38, 0.92);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: #e9d5ff;
+}
+
+.roaming-boss-text {
+  line-height: 1.35;
+}
+
+.boss-detail-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 270px;
+  overflow-y: auto;
+}
+
+.boss-detail-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--bg-0);
+  border: 1px solid rgba(192, 132, 252, 0.25);
+}
+
+.boss-portrait {
+  width: 40px;
+  height: 40px;
+  border-radius: 7px;
+  background: rgba(34, 11, 52, 0.65);
+  border: 1px solid rgba(192, 132, 252, 0.35);
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.boss-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.boss-detail-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.boss-detail-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.boss-cat-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.boss-loc-share {
+  font-size: 10.5px;
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.boss-chance-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.boss-chance-pill {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  color: var(--text-1);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.boss-chance-pill.active {
+  background: rgba(192, 132, 252, 0.16);
+  border-color: rgba(192, 132, 252, 0.55);
+  color: #f3e8ff;
+}
+
+.boss-escort-line {
+  font-size: 11px;
+  color: var(--text-1);
+  line-height: 1.35;
+}
+
+/* App Auto-Updater UI */
+.update-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(34, 211, 166, 0.55);
+  background: rgba(34, 211, 166, 0.14);
+  color: #99f6e4;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.update-nav-btn:hover {
+  background: rgba(34, 211, 166, 0.24);
+  border-color: var(--pmc);
+  color: #ecfeff;
+}
+
+.nav-update-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pmc);
+  box-shadow: 0 0 8px var(--pmc);
+  flex-shrink: 0;
+}
+
+.update-status-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.update-version-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.update-version-header code {
+  color: var(--pmc);
+  font-weight: 800;
+}
+
+.update-progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.update-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--pmc), var(--shared));
+  transition: width 0.2s ease;
+}
+
+.update-notes-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.update-notes-box pre {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 7px;
+  background: var(--bg-0);
+  border: 1px solid var(--border);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-1);
+  white-space: pre-wrap;
+  max-height: 170px;
+  overflow-y: auto;
+}
+
+.update-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }

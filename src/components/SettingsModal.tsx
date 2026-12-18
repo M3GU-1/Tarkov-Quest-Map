@@ -5,6 +5,8 @@ import {
   Check,
   CheckCircle2,
   Compass,
+  Download,
+  ExternalLink,
   FolderOpen,
   Layers,
   LocateFixed,
@@ -15,6 +17,8 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import type { AppUpdateState } from "../lib/updater";
+import { formatBytesCompact, GITHUB_RELEASES_URL } from "../lib/updater";
 import type {
   LocationTrackerSettings,
   MapConfigEntry,
@@ -43,7 +47,7 @@ import {
 
 interface SettingsModalProps {
   isOpen: boolean;
-  initialTab?: "location" | "questLogs" | "overlays";
+  initialTab?: "location" | "questLogs" | "overlays" | "updates";
   locationTracker: LocationTrackerSettings;
   overlays: OverlaySettings;
   questLogSync: QuestLogSyncSettings;
@@ -59,6 +63,7 @@ interface SettingsModalProps {
   playerLocation: PlayerLocation | null;
   activeMapConfig: MapConfigEntry | null;
   activeMapInterior: MapInteriorSpec | undefined;
+  updateState: AppUpdateState;
   onClose: () => void;
   onUpdateLocationTracker: (next: LocationTrackerSettings) => void;
   onUpdateOverlays: (next: OverlaySettings) => void;
@@ -82,6 +87,8 @@ interface SettingsModalProps {
   onDisconnectBrowserDir: () => void;
   onApplyParsedLocation: (loc: PlayerLocation) => void;
   onClearPlayerLocation: () => void;
+  onCheckForUpdates: () => void;
+  onInstallUpdate: () => void;
 }
 
 function getFloorLabelKo(
@@ -116,6 +123,7 @@ export function SettingsModal({
   playerLocation,
   activeMapConfig,
   activeMapInterior,
+  updateState,
   onClose,
   onUpdateLocationTracker,
   onUpdateOverlays,
@@ -131,8 +139,12 @@ export function SettingsModal({
   onDisconnectBrowserDir,
   onApplyParsedLocation,
   onClearPlayerLocation,
+  onCheckForUpdates,
+  onInstallUpdate,
 }: SettingsModalProps) {
-  const [activeTab, setActiveTab] = useState<"location" | "questLogs" | "overlays">(initialTab);
+  const [activeTab, setActiveTab] = useState<"location" | "questLogs" | "overlays" | "updates">(
+    initialTab,
+  );
   const [pathDraft, setPathDraft] = useState(locationTracker.screenshotDir);
   const [logsPathDraft, setLogsPathDraft] = useState(questLogSync.logsDir);
   const [questLogBusy, setQuestLogBusy] = useState(false);
@@ -397,6 +409,19 @@ export function SettingsModal({
           >
             <SlidersHorizontal size={14} />
             <span>지도 표시 설정</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "updates"}
+            className={`settings-tab-btn ${activeTab === "updates" ? "active" : ""}`}
+            onClick={() => setActiveTab("updates")}
+          >
+            <Download size={14} />
+            <span>앱 업데이트</span>
+            {updateState.status === "available" && (
+              <span className="nav-update-dot" aria-hidden="true" />
+            )}
           </button>
         </div>
 
@@ -1103,7 +1128,7 @@ export function SettingsModal({
                 </div>
               )}
             </div>
-          ) : (
+          ) : activeTab === "overlays" ? (
             <div className="settings-stack">
               <div className="settings-card">
                 <div className="settings-section-label">핀 &amp; 라벨 표시</div>
@@ -1224,6 +1249,228 @@ export function SettingsModal({
                       }
                     />
                   </label>
+                </div>
+              </div>
+
+              <div className="settings-card">
+                <div className="settings-section-label">스폰 위치 레이어</div>
+                <div className="settings-checks-grid">
+                  <label className="overlay-check">
+                    <span className="overlay-check-left">
+                      <span className="overlay-swatch" style={{ background: "#38bdf8" }} />
+                      PMC 스폰 위치
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={overlays.pmcSpawns}
+                      onChange={(e) =>
+                        onUpdateOverlays({ ...overlays, pmcSpawns: e.target.checked })
+                      }
+                    />
+                  </label>
+
+                  <label className="overlay-check">
+                    <span className="overlay-check-left">
+                      <span className="overlay-swatch" style={{ background: "#f59e0b" }} />
+                      스캐브 주요 스폰
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={overlays.scavSpawns}
+                      onChange={(e) =>
+                        onUpdateOverlays({ ...overlays, scavSpawns: e.target.checked })
+                      }
+                    />
+                  </label>
+
+                  <label className="overlay-check">
+                    <span className="overlay-check-left">
+                      <span className="overlay-swatch" style={{ background: "#f43f5e" }} />
+                      저격 스캐브 스폰
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={overlays.sniperScavSpawns}
+                      onChange={(e) =>
+                        onUpdateOverlays({ ...overlays, sniperScavSpawns: e.target.checked })
+                      }
+                    />
+                  </label>
+
+                  <label className="overlay-check">
+                    <span className="overlay-check-left">
+                      <span className="overlay-swatch" style={{ background: "#c084fc" }} />
+                      보스 스폰 위치
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={overlays.bossSpawns}
+                      onChange={(e) =>
+                        onUpdateOverlays({ ...overlays, bossSpawns: e.target.checked })
+                      }
+                    />
+                  </label>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="settings-stack">
+              <div className="settings-info-callout">
+                <Download size={16} style={{ flexShrink: 0, marginTop: 2, color: "var(--pmc)" }} />
+                <div>
+                  <strong style={{ color: "var(--text-0)" }}>
+                    GitHub Releases 자동 업데이트 (서명 검증)
+                  </strong>
+                  <div style={{ marginTop: 3 }}>
+                    새 버전을 GitHub에 릴리즈하면 설치된 Windows·macOS 데스크톱 앱에서 바로 내려받아
+                    설치·재시작할 수 있습니다. (저장된 퀘스트·진행도·하이드아웃 설정은 유지됩니다.)
+                  </div>
+                </div>
+              </div>
+
+              <div className="settings-card update-status-card">
+                <div className="update-version-header">
+                  <div>
+                    <div className="settings-row-title">
+                      현재 설치 버전: <code>v{updateState.currentVersion}</code>
+                    </div>
+                    <div className="settings-row-sub">
+                      업데이트 서버: GitHub Releases (M3GU-1/Tarkov-Quest-Map)
+                    </div>
+                  </div>
+                  <a
+                    href={GITHUB_RELEASES_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-btn"
+                  >
+                    <span>GitHub Releases</span>
+                    <ExternalLink size={12} />
+                  </a>
+                </div>
+
+                <div
+                  className={`tracker-status-banner ${
+                    updateState.status === "available" || updateState.status === "up-to-date"
+                      ? "watching"
+                      : updateState.status === "error"
+                        ? "error"
+                        : "idle"
+                  }`}
+                >
+                  <div className="tracker-status-left">
+                    {updateState.status === "checking" && (
+                      <>
+                        <RefreshCw size={14} className="spin" />
+                        <span>GitHub에서 새 버전을 확인하는 중...</span>
+                      </>
+                    )}
+                    {updateState.status === "up-to-date" && (
+                      <>
+                        <CheckCircle2 size={14} color="var(--pmc)" />
+                        <span>
+                          현재 최신 버전(<strong>v{updateState.currentVersion}</strong>)을 사용 중입니다.
+                        </span>
+                      </>
+                    )}
+                    {updateState.status === "available" && (
+                      <>
+                        <Download size={14} color="var(--pmc)" />
+                        <span>
+                          새 버전 <strong>v{updateState.availableVersion}</strong>이(가) 출시되었습니다!
+                          {updateState.releaseDate ? ` (${updateState.releaseDate.slice(0, 10)})` : ""}
+                        </span>
+                      </>
+                    )}
+                    {updateState.status === "downloading" && (
+                      <>
+                        <RefreshCw size={14} className="spin" color="var(--accent-bright)" />
+                        <span>
+                          업데이트 다운로드 중...{" "}
+                          {updateState.totalBytes
+                            ? `${formatBytesCompact(updateState.downloadedBytes)} / ${formatBytesCompact(updateState.totalBytes)} (${updateState.progressPercent ?? 0}%)`
+                            : formatBytesCompact(updateState.downloadedBytes)}
+                        </span>
+                      </>
+                    )}
+                    {updateState.status === "installing" && (
+                      <>
+                        <RefreshCw size={14} className="spin" color="var(--pmc)" />
+                        <span>업데이트 설치 및 앱 재시작 준비 중...</span>
+                      </>
+                    )}
+                    {updateState.status === "error" && (
+                      <>
+                        <AlertCircle size={14} color="var(--danger)" />
+                        <span>업데이트 확인/설치 오류: {updateState.error}</span>
+                      </>
+                    )}
+                    {updateState.status === "unsupported" && (
+                      <>
+                        <AlertCircle size={14} color="var(--text-1)" />
+                        <span>
+                          웹 프리뷰에서는 인앱 자동 설치를 지원하지 않습니다. GitHub Releases에서
+                          설치 파일을 받아 실행하세요.
+                        </span>
+                      </>
+                    )}
+                    {updateState.status === "idle" && (
+                      <>
+                        <Download size={14} color="var(--text-1)" />
+                        <span>
+                          {isTauri
+                            ? "'업데이트 확인'을 누르면 최신 GitHub 릴리즈를 확인합니다."
+                            : "데스크톱 설치 앱(Tauri Desktop)에서 원클릭 자동 업데이트를 지원합니다."}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                {(updateState.status === "downloading" || updateState.status === "installing") && (
+                  <div className="update-progress-track" aria-label="업데이트 다운로드 진행률">
+                    <div
+                      className="update-progress-fill"
+                      style={{ width: `${updateState.progressPercent ?? 12}%` }}
+                    />
+                  </div>
+                )}
+
+                {updateState.releaseNotes && updateState.status === "available" && (
+                  <div className="update-notes-box">
+                    <div className="settings-section-label">릴리즈 노트</div>
+                    <pre>{updateState.releaseNotes}</pre>
+                  </div>
+                )}
+
+                <div className="update-actions-row">
+                  <button
+                    type="button"
+                    className="hud-pill-btn"
+                    disabled={
+                      updateState.status === "checking" ||
+                      updateState.status === "downloading" ||
+                      updateState.status === "installing"
+                    }
+                    onClick={onCheckForUpdates}
+                  >
+                    <RefreshCw
+                      size={13}
+                      className={updateState.status === "checking" ? "spin" : undefined}
+                    />
+                    <span>업데이트 확인</span>
+                  </button>
+
+                  {updateState.status === "available" && (
+                    <button
+                      type="button"
+                      className="hud-pill-btn accent"
+                      onClick={onInstallUpdate}
+                    >
+                      <Download size={13} />
+                      <span>지금 업데이트 및 재시작 (v{updateState.availableVersion})</span>
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

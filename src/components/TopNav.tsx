@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   CheckSquare,
   Crosshair,
+  Download,
   ListChecks,
   Map as MapIcon,
   Package,
@@ -10,6 +11,7 @@ import {
 } from "lucide-react";
 import type { MapConfigEntry, MarketGameMode } from "../types/tarkov";
 import { isTauriRuntime } from "../lib/persistence";
+import type { AppUpdateState } from "../lib/updater";
 
 export type AppView = "maps" | "items" | "market" | "progress";
 
@@ -23,10 +25,12 @@ interface TopNavProps {
   totalQuestCount: number;
   locationTrackingActive: boolean;
   hasPlayerLocation: boolean;
+  updateState: AppUpdateState;
   onSelectView: (view: AppView) => void;
   onBackToSelector: () => void;
   onOpenQuestDrawer: () => void;
   onOpenSettings: () => void;
+  onOpenUpdates: () => void;
 }
 
 export function TopNav({
@@ -39,12 +43,18 @@ export function TopNav({
   totalQuestCount,
   locationTrackingActive,
   hasPlayerLocation,
+  updateState,
   onSelectView,
   onBackToSelector,
   onOpenQuestDrawer,
   onOpenSettings,
+  onOpenUpdates,
 }: TopNavProps) {
   const isTauri = isTauriRuntime();
+  const showUpdatePill =
+    updateState.status === "available" ||
+    updateState.status === "downloading" ||
+    updateState.status === "installing";
 
   return (
     <header className="top-nav">
@@ -125,6 +135,24 @@ export function TopNav({
       </div>
 
       <div className="top-nav-right">
+        {showUpdatePill && (
+          <button
+            type="button"
+            className="update-nav-btn"
+            onClick={onOpenUpdates}
+            title={`새 버전 v${updateState.availableVersion ?? ""} 업데이트 가능`}
+          >
+            <Download size={14} />
+            <span>
+              {updateState.status === "downloading"
+                ? `업데이트 ${updateState.progressPercent ?? 0}%`
+                : updateState.status === "installing"
+                  ? "설치 중..."
+                  : `업데이트 v${updateState.availableVersion}`}
+            </span>
+          </button>
+        )}
+
         <button
           type="button"
           className="active-quest-trigger"
@@ -144,7 +172,7 @@ export function TopNav({
               ? "설정 · 내 위치 찾기 감시 중"
               : hasPlayerLocation
                 ? "설정 · 내 위치 표시 중"
-                : "설정 · 내 위치 찾기"
+                : "설정 · 내 위치 찾기 · 업데이트"
           }
         >
           <Settings size={15} />
@@ -157,8 +185,8 @@ export function TopNav({
           )}
         </button>
 
-        <span className="runtime-badge" title="실행 환경">
-          {isTauri ? "Tauri Desktop" : "Web Preview"}
+        <span className="runtime-badge" title={`실행 환경 · v${updateState.currentVersion}`}>
+          {isTauri ? `Desktop v${updateState.currentVersion}` : `Web Preview v${updateState.currentVersion}`}
         </span>
       </div>
     </header>

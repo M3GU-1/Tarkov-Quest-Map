@@ -17,6 +17,10 @@ export const DEFAULT_OVERLAYS: OverlaySettings = {
   labels: true,
   hazards: false,
   pinLabels: true,
+  pmcSpawns: false,
+  scavSpawns: false,
+  sniperScavSpawns: false,
+  bossSpawns: false,
 };
 
 export const DEFAULT_LOCATION_TRACKER: LocationTrackerSettings = {

@@ -38,6 +38,13 @@ import {
   fetchFleaMarketSnapshot,
   getCachedMarketSnapshot,
 } from "./lib/fleaMarket";
+import {
+  checkForAppUpdate,
+  downloadAndInstallPendingUpdate,
+  getCurrentAppVersion,
+  INITIAL_UPDATE_STATE,
+  type AppUpdateState,
+} from "./lib/updater";
 import { organizeQuests } from "./lib/questOrganization";
 import { TopNav, type AppView } from "./components/TopNav";
 import { ActiveQuestBar } from "./components/ActiveQuestBar";
@@ -73,7 +80,10 @@ export default function App() {
   const [selectedMapKey, setSelectedMapKey] = useState<string | null>(null);
   const [questDrawerOpen, setQuestDrawerOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [settingsTab, setSettingsTab] = useState<"location" | "questLogs" | "overlays">("location");
+  const [settingsTab, setSettingsTab] = useState<
+    "location" | "questLogs" | "overlays" | "updates"
+  >("location");
+  const [updateState, setUpdateState] = useState<AppUpdateState>(INITIAL_UPDATE_STATE);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [hiddenTaskIds, setHiddenTaskIds] = useState<Set<string>>(() => new Set());
   const [focusedTaskId, setFocusedTaskId] = useState<string | null>(null);
@@ -780,6 +790,112 @@ export default function App() {
     setFocusRequest({ ...req, nonce: focusNonceRef.current });
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    void getCurrentAppVersion().then((version) => {
+      if (active) {
+        setUpdateState((prev) => ({ ...prev, currentVersion: version }));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleCheckForUpdates = useCallback(async (silent = false) => {
+    if (!silent) {
+      setUpdateState((prev) => ({
+        ...prev,
+        status: "checking",
+        error: null,
+      }));
+    }
+    try {
+      const res = await checkForAppUpdate();
+      if (!res.supported) {
+        setUpdateState((prev) => ({
+          ...prev,
+          status: silent ? "idle" : "unsupported",
+          checkedAtMs: Date.now(),
+          error: null,
+        }));
+        return;
+      }
+      if (res.update) {
+        const found = res.update;
+        setUpdateState((prev) => ({
+          ...prev,
+          status: "available",
+          currentVersion: found.currentVersion || prev.currentVersion,
+          availableVersion: found.version,
+          releaseNotes: found.body,
+          releaseDate: found.date,
+          downloadedBytes: 0,
+          totalBytes: null,
+          progressPercent: null,
+          error: null,
+          checkedAtMs: Date.now(),
+        }));
+      } else {
+        setUpdateState((prev) => ({
+          ...prev,
+          status: silent ? prev.status : "up-to-date",
+          availableVersion: null,
+          releaseNotes: null,
+          releaseDate: null,
+          error: null,
+          checkedAtMs: Date.now(),
+        }));
+      }
+    } catch (err) {
+      if (silent) {
+        return;
+      }
+      setUpdateState((prev) => ({
+        ...prev,
+        status: "error",
+        error: err instanceof Error ? err.message : String(err),
+        checkedAtMs: Date.now(),
+      }));
+    }
+  }, []);
+
+  const handleInstallUpdate = useCallback(async () => {
+    setUpdateState((prev) => ({
+      ...prev,
+      status: "downloading",
+      downloadedBytes: 0,
+      totalBytes: null,
+      progressPercent: 0,
+      error: null,
+    }));
+    try {
+      await downloadAndInstallPendingUpdate((prog) => {
+        setUpdateState((prev) => ({
+          ...prev,
+          status: prog.phase,
+          downloadedBytes: prog.downloadedBytes,
+          totalBytes: prog.totalBytes,
+          progressPercent: prog.progressPercent,
+        }));
+      });
+    } catch (err) {
+      setUpdateState((prev) => ({
+        ...prev,
+        status: "error",
+        error: err instanceof Error ? err.message : String(err),
+      }));
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    const timer = window.setTimeout(() => {
+      void handleCheckForUpdates(true);
+    }, 3200);
+    return () => window.clearTimeout(timer);
+  }, [handleCheckForUpdates]);
+
   const handleOpenQuestDetail = useCallback((taskId: string) => {
     setQuestDetailHistory([taskId]);
   }, []);
@@ -949,6 +1065,7 @@ export default function App() {
           (isTauriRuntime() ? Boolean(watcherStatus?.watching) : Boolean(browserDirName || userState.locationTracker.screenshotDir.trim()))
         }
         hasPlayerLocation={Boolean(playerLocation)}
+        updateState={updateState}
         onSelectView={(v) => setActiveView(v)}
         onBackToSelector={() => {
           setActiveView("maps");
@@ -960,6 +1077,10 @@ export default function App() {
         onOpenQuestDrawer={() => setQuestDrawerOpen(true)}
         onOpenSettings={() => {
           setSettingsTab("location");
+          setSettingsOpen(true);
+        }}
+        onOpenUpdates={() => {
+          setSettingsTab("updates");
           setSettingsOpen(true);
         }}
       />
@@ -1089,6 +1210,7 @@ export default function App() {
             mapActiveTasks={mapActiveTasks}
             hiddenTaskIds={hiddenTaskIds}
             overlays={userState.overlays}
+            gameMode={userState.gameMode}
             onUpdateOverlays={handleUpdateOverlays}
             sidebarOpen={sidebarOpen}
             onToggleSidebar={() => setSidebarOpen((v) => !v)}
@@ -1187,6 +1309,7 @@ export default function App() {
         playerLocation={playerLocation}
         activeMapConfig={selectedMap}
         activeMapInterior={selectedMapInterior}
+        updateState={updateState}
         onClose={() => setSettingsOpen(false)}
         onUpdateLocationTracker={handleUpdateLocationTracker}
         onUpdateOverlays={handleUpdateOverlays}
@@ -1202,6 +1325,8 @@ export default function App() {
         onDisconnectBrowserDir={handleDisconnectBrowserDir}
         onApplyParsedLocation={handleIncomingPlayerLocation}
         onClearPlayerLocation={handleClearPlayerLocation}
+        onCheckForUpdates={() => void handleCheckForUpdates(false)}
+        onInstallUpdate={() => void handleInstallUpdate()}
       />
 
       <QuestDetailModal

@@ -185,6 +185,29 @@ def main() -> None:
         "chapterTitles": [c["nameEn"] for c in story_chapters],
     }
 
+    spawn_summary: dict[str, dict[str, Any]] = {}
+    for mk, poi in sorted(maps_poi.items()):
+        cfg_entry = maps_cfg.get(mk) or {}
+        if cfg_entry.get("isVariant"):
+            continue
+        pmc_list = poi.get("pmcSpawns") or []
+        scav_list = poi.get("scavSpawns") or []
+        sniper_list = poi.get("sniperScavSpawns") or []
+        boss_list = poi.get("bossSpawns") or []
+        roaming_list = poi.get("roamingBosses") or []
+        all_pts = pmc_list + scav_list + sniper_list + boss_list
+        in_b = sum(1 for item in all_pts if (item.get("projected") or {}).get("inBounds"))
+        spawn_summary[mk] = {
+            "pmcSpawns": len(pmc_list),
+            "scavSpawns": len(scav_list),
+            "sniperScavSpawns": len(sniper_list),
+            "bossSpawns": len(boss_list),
+            "roamingBosses": len(roaming_list),
+            "totalSpawnPins": len(all_pts),
+            "inBounds": in_b,
+        }
+    report["spawnLayerSummary"] = spawn_summary
+
     out_path = DATA_DIR / "verification_report.json"
     out_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -209,6 +232,14 @@ def main() -> None:
     print("\n=== 6. Quest Graph & Translations ===")
     print("  Graph:", report["questGraphChecks"])
     print("  Translations:", report["translationCoverage"])
+
+    print("\n=== 7. Per-Map Spawn Layer Counts ===")
+    for mk, st in spawn_summary.items():
+        print(
+            f"  {mk:20s} | PMC={st['pmcSpawns']:2d} | Scav={st['scavSpawns']:2d} | "
+            f"Sniper={st['sniperScavSpawns']:2d} | BossLocs={st['bossSpawns']:2d} | "
+            f"Roaming={st['roamingBosses']} | inBounds={st['inBounds']}/{st['totalSpawnPins']}"
+        )
     print(f"\nSaved full report to {out_path}")
 
 
