@@ -178,7 +178,10 @@ export function MapSidebar({
           questCardRefs.current[task.id] = el;
         }}
         className={`sidebar-quest-card ${isFocused ? "focused" : ""} ${isMapDone ? "map-done" : ""}`}
-        style={{ opacity: isHidden ? 0.55 : 1 }}
+        style={{
+          opacity: isHidden ? 0.55 : 1,
+          ["--quest-color" as string]: badge.color,
+        }}
       >
         <div className="sidebar-quest-head">
           <span className="quest-badge-num" style={{ background: badge.color }}>
@@ -470,7 +473,7 @@ export function MapSidebar({
           )}
         </div>
       ) : (
-        <div className="sidebar-body">
+        <div className="sidebar-body add-mode">
           <div className="search-input-wrap">
             <Search size={15} className="search-input-icon" />
             <input

@@ -15,6 +15,7 @@ pub struct OverlaySettings {
     pub pmc_extracts: bool,
     pub scav_extracts: bool,
     pub transits: bool,
+    pub btr_stops: bool,
     pub locks: bool,
     pub labels: bool,
     pub hazards: bool,
@@ -32,6 +33,7 @@ impl Default for OverlaySettings {
             pmc_extracts: true,
             scav_extracts: false,
             transits: false,
+            btr_stops: true,
             locks: false,
             labels: true,
             hazards: false,
@@ -75,6 +77,8 @@ pub struct QuestLogSyncSettings {
     pub auto_complete_finished: bool,
     pub auto_complete_prereqs: bool,
     pub game_mode_filter: String,
+    pub auto_switch_map: bool,
+    pub expiry_alerts_enabled: bool,
 }
 
 impl Default for QuestLogSyncSettings {
@@ -86,6 +90,8 @@ impl Default for QuestLogSyncSettings {
             auto_complete_finished: true,
             auto_complete_prereqs: false,
             game_mode_filter: "all".to_string(),
+            auto_switch_map: true,
+            expiry_alerts_enabled: true,
         }
     }
 }
@@ -101,6 +107,7 @@ pub struct UserState {
     pub location_tracker: LocationTrackerSettings,
     pub hideout_levels: HashMap<String, u32>,
     pub quest_log_sync: QuestLogSyncSettings,
+    pub dismissed_mail_ids: Vec<String>,
 }
 
 impl Default for UserState {
@@ -114,6 +121,7 @@ impl Default for UserState {
             location_tracker: LocationTrackerSettings::default(),
             hideout_levels: HashMap::new(),
             quest_log_sync: QuestLogSyncSettings::default(),
+            dismissed_mail_ids: vec![],
         }
     }
 }
@@ -188,6 +196,97 @@ pub struct QuestLogScanResult {
     pub events: Vec<QuestLogEvent>,
     pub detected_modes: Vec<String>,
     pub latest_event_at: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct RaidMapDetectedEvent {
+    pub map_key: String,
+    pub raw_location: String,
+    pub raid_mode: String,
+    pub game_mode: String,
+    pub is_transit: bool,
+    pub log_timestamp: String,
+    pub source_file: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RaidHistoryEntry {
+    pub id: String,
+    pub map_key: String,
+    pub raw_location: String,
+    pub game_mode: String,
+    pub raid_mode: String,
+    pub is_group: bool,
+    pub started_at: String,
+    pub ended_at: Option<String>,
+    pub duration_sec: Option<i64>,
+    pub loading_sec: Option<i64>,
+    pub server_host: Option<String>,
+    pub server_region: Option<String>,
+    pub short_id: Option<String>,
+    pub rtt_ms: Option<f64>,
+    pub packet_loss: Option<f64>,
+    pub transit_chain: Vec<String>,
+    pub session_folder: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MailExpiryAttachment {
+    pub tpl: String,
+    pub count: u64,
+    pub found_in_raid: bool,
+    pub durability: Option<f64>,
+    pub max_durability: Option<f64>,
+    pub slot_id: Option<String>,
+    pub parent_id: Option<String>,
+    pub item_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MailExpiryItem {
+    pub id: String,
+    pub message_type: u64,
+    pub category: String,
+    pub trader_id: String,
+    pub dt: u64,
+    pub max_storage_time: u64,
+    pub expires_at_ms: u64,
+    pub log_timestamp: String,
+    pub game_mode: String,
+    pub source_file: String,
+    pub task_id: Option<String>,
+    pub buyer_nickname: Option<String>,
+    pub sold_item_tpl: Option<String>,
+    pub sold_item_count: Option<u64>,
+    pub location_raw: Option<String>,
+    pub items: Vec<MailExpiryAttachment>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FleaRatingEvent {
+    pub id: String,
+    pub rating: f64,
+    pub is_rating_growing: bool,
+    pub log_timestamp: String,
+    pub game_mode: String,
+    pub source_file: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EftLogInsightsResult {
+    pub resolved_path: String,
+    pub sessions_scanned: usize,
+    pub raids: Vec<RaidHistoryEntry>,
+    pub mails: Vec<MailExpiryItem>,
+    pub flea_ratings: Vec<FleaRatingEvent>,
+    pub detected_modes: Vec<String>,
+    pub latest_raid_at: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Default)]
@@ -691,10 +790,18 @@ fn is_push_notifications_log_file(path: &Path) -> bool {
     lower.contains("push-notifications") && lower.ends_with(".log")
 }
 
-fn collect_push_notification_files(root: &Path) -> Vec<PathBuf> {
+fn is_application_log_file(path: &Path) -> bool {
+    let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+        return false;
+    };
+    let lower = name.to_ascii_lowercase();
+    lower.contains("application") && lower.ends_with(".log")
+}
+
+fn collect_log_files_by_predicate(root: &Path, pred: fn(&Path) -> bool) -> Vec<PathBuf> {
     let mut files = Vec::new();
     if root.is_file() {
-        if is_push_notifications_log_file(root) {
+        if pred(root) {
             files.push(root.to_path_buf());
         }
         return files;
@@ -708,7 +815,7 @@ fn collect_push_notification_files(root: &Path) -> Vec<PathBuf> {
         };
         let path = entry.path();
         if ft.is_file() {
-            if is_push_notifications_log_file(&path) {
+            if pred(&path) {
                 files.push(path);
             }
         } else if ft.is_dir() {
@@ -718,7 +825,7 @@ fn collect_push_notification_files(root: &Path) -> Vec<PathBuf> {
                         continue;
                     };
                     let sp = sub.path();
-                    if sft.is_file() && is_push_notifications_log_file(&sp) {
+                    if sft.is_file() && pred(&sp) {
                         files.push(sp);
                     }
                 }
@@ -729,12 +836,87 @@ fn collect_push_notification_files(root: &Path) -> Vec<PathBuf> {
     files
 }
 
+fn collect_push_notification_files(root: &Path) -> Vec<PathBuf> {
+    collect_log_files_by_predicate(root, is_push_notifications_log_file)
+}
+
+fn collect_application_log_files(root: &Path) -> Vec<PathBuf> {
+    collect_log_files_by_predicate(root, is_application_log_file)
+}
+
+#[derive(Default)]
+struct SessionLogFiles {
+    application: Vec<PathBuf>,
+    backend: Vec<PathBuf>,
+    network_connection: Vec<PathBuf>,
+    push_notifications: Vec<PathBuf>,
+}
+
+fn collect_session_log_files(root: &Path) -> Vec<(PathBuf, SessionLogFiles)> {
+    let mut by_dir: HashMap<PathBuf, SessionLogFiles> = HashMap::new();
+
+    let mut add_file = |path: PathBuf| {
+        let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+            return;
+        };
+        let lower = name.to_ascii_lowercase();
+        if !lower.ends_with(".log") {
+            return;
+        }
+        let Some(parent) = path.parent() else {
+            return;
+        };
+        let entry = by_dir.entry(parent.to_path_buf()).or_default();
+        if lower.contains("application") {
+            entry.application.push(path);
+        } else if lower.contains("backend_") {
+            entry.backend.push(path);
+        } else if lower.contains("network-connection") {
+            entry.network_connection.push(path);
+        } else if lower.contains("push-notifications") {
+            entry.push_notifications.push(path);
+        }
+    };
+
+    if root.is_file() {
+        add_file(root.to_path_buf());
+    } else if let Ok(entries) = fs::read_dir(root) {
+        for entry in entries.flatten() {
+            let Ok(ft) = entry.file_type() else {
+                continue;
+            };
+            let path = entry.path();
+            if ft.is_file() {
+                add_file(path);
+            } else if ft.is_dir() {
+                if let Ok(sub_entries) = fs::read_dir(&path) {
+                    for sub in sub_entries.flatten() {
+                        if sub.file_type().map(|t| t.is_file()).unwrap_or(false) {
+                            add_file(sub.path());
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let mut list: Vec<(PathBuf, SessionLogFiles)> = by_dir.into_iter().collect();
+    list.sort_by(|a, b| a.0.cmp(&b.0));
+    for (_, files) in &mut list {
+        files.application.sort();
+        files.backend.sort();
+        files.network_connection.sort();
+        files.push_notifications.sort();
+    }
+    list
+}
+
 fn detect_session_game_mode(dir: &Path) -> String {
     let Ok(entries) = fs::read_dir(dir) else {
         return "unknown".to_string();
     };
-    let mut pve_count = 0usize;
-    let mut pvp_count = 0usize;
+    let mut app_paths = Vec::new();
+    let mut backend_paths = Vec::new();
     for entry in entries.flatten() {
         let Ok(ft) = entry.file_type() else {
             continue;
@@ -743,10 +925,37 @@ fn detect_session_game_mode(dir: &Path) -> String {
             continue;
         }
         let name = entry.file_name().to_string_lossy().to_ascii_lowercase();
-        if !name.contains("backend_") || !name.ends_with(".log") {
+        if !name.ends_with(".log") {
             continue;
         }
-        if let Ok(text) = fs::read_to_string(entry.path()) {
+        if name.contains("application") {
+            app_paths.push(entry.path());
+        } else if name.contains("backend_") {
+            backend_paths.push(entry.path());
+        }
+    }
+
+    app_paths.sort();
+    for ap in app_paths {
+        if let Ok(text) = fs::read_to_string(ap) {
+            for line in text.lines() {
+                if let Some(idx) = line.find("Session mode:") {
+                    let mode_val = line[idx + "Session mode:".len()..].trim().to_ascii_lowercase();
+                    if mode_val == "pve" {
+                        return "pve".to_string();
+                    }
+                    if mode_val == "regular" || mode_val == "pvp" {
+                        return "pvp".to_string();
+                    }
+                }
+            }
+        }
+    }
+
+    let mut pve_count = 0usize;
+    let mut pvp_count = 0usize;
+    for bp in backend_paths {
+        if let Ok(text) = fs::read_to_string(bp) {
             pve_count += text.matches("gw-pve.escapefromtarkov.com").count();
             pvp_count += text.matches("gw-pvp.escapefromtarkov.com").count();
         }
@@ -758,6 +967,110 @@ fn detect_session_game_mode(dir: &Path) -> String {
     } else {
         "unknown".to_string()
     }
+}
+
+pub fn normalize_eft_map_key(raw: &str) -> Option<&'static str> {
+    let mut s = raw.trim().to_ascii_lowercase();
+    if let Some(idx) = s.rfind('/') {
+        s = s[idx + 1..].to_string();
+    }
+    if let Some(idx) = s.rfind('\\') {
+        s = s[idx + 1..].to_string();
+    }
+    for suffix in [".scenespreset.asset", ".bundle"] {
+        if let Some(stripped) = s.strip_suffix(suffix) {
+            s = stripped.to_string();
+        }
+    }
+    if let Some(stripped) = s.strip_suffix("_preset") {
+        s = stripped.to_string();
+    }
+    let clean = s.trim();
+    match clean {
+        "factory4_day" | "factory4_night" | "factory_day" | "factory_night" | "factory" => {
+            Some("factory")
+        }
+        "bigmap" | "customs" => Some("customs"),
+        "woods" => Some("woods"),
+        "lighthouse" => Some("lighthouse"),
+        "shoreline" => Some("shoreline"),
+        "rezervbase" | "rezerv_base" | "reserve" | "reserve_base" | "rezerv" => Some("reserve"),
+        "interchange" | "shopping_mall" => Some("interchange"),
+        "tarkovstreets" | "streets" | "city" | "streets-of-tarkov" => Some("streets-of-tarkov"),
+        "laboratory" | "lab" | "labs" | "the-lab" => Some("the-lab"),
+        "sandbox" | "sandbox_high" | "sandbox_start" | "sandbox_sl" | "ground-zero"
+        | "groundzero" => Some("ground-zero"),
+        "terminal" => Some("terminal"),
+        "labyrinth" | "the-labyrinth" => Some("the-labyrinth"),
+        "icebreaker" => Some("icebreaker"),
+        _ => None,
+    }
+}
+
+fn parse_server_region(sid: &str) -> (Option<String>, Option<String>) {
+    let trimmed = sid.trim();
+    if trimmed.is_empty() {
+        return (None, None);
+    }
+    let host = trimmed.split('_').next().unwrap_or("").trim();
+    if host.is_empty() {
+        return (None, None);
+    }
+    let lower = host.to_ascii_lowercase();
+    let region = if lower.starts_with("jp-tk") {
+        "JP Tokyo".to_string()
+    } else if lower.starts_with("jp-") {
+        "JP".to_string()
+    } else if lower.starts_with("kr-") {
+        "KR Seoul".to_string()
+    } else if lower.starts_with("sg-") {
+        "SG Singapore".to_string()
+    } else if lower.starts_with("hk-") {
+        "HK Hong Kong".to_string()
+    } else if lower.starts_with("us-") {
+        "US".to_string()
+    } else if lower.starts_with("eu-") {
+        "EU".to_string()
+    } else if lower.starts_with("ru-") {
+        "RU".to_string()
+    } else if lower.starts_with("au-") {
+        "AU".to_string()
+    } else if let Some(prefix) = lower.split('-').next() {
+        if !prefix.is_empty() && prefix.len() <= 4 {
+            prefix.to_ascii_uppercase()
+        } else {
+            host.to_string()
+        }
+    } else {
+        host.to_string()
+    };
+    (Some(host.to_string()), Some(region))
+}
+
+fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
+    let y = y - if m <= 2 { 1 } else { 0 };
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = y - era * 400;
+    let doy = (153 * (m + if m > 2 { -3 } else { 9 }) + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146097 + doe - 719468
+}
+
+fn parse_log_ts_secs(ts: &str) -> Option<i64> {
+    let trimmed = ts.trim();
+    if trimmed.len() < 19 {
+        return None;
+    }
+    let y: i64 = trimmed.get(0..4)?.parse().ok()?;
+    let m: i64 = trimmed.get(5..7)?.parse().ok()?;
+    let d: i64 = trimmed.get(8..10)?.parse().ok()?;
+    let hh: i64 = trimmed.get(11..13)?.parse().ok()?;
+    let mm: i64 = trimmed.get(14..16)?.parse().ok()?;
+    let ss: i64 = trimmed.get(17..19)?.parse().ok()?;
+    if !(1..=12).contains(&m) || !(1..=31).contains(&d) || hh > 23 || mm > 59 || ss > 59 {
+        return None;
+    }
+    Some(days_from_civil(y, m, d) * 86_400 + hh * 3600 + mm * 60 + ss)
 }
 
 fn advance_json_depth(
@@ -821,14 +1134,184 @@ fn split_lines_with_byte_ranges(content: &str) -> Vec<(&str, usize, usize, bool)
     out
 }
 
-fn parse_push_notifications_with_consumed(
+fn parse_mail_expiry_item(
+    val: &serde_json::Value,
+    msg: &serde_json::Map<String, serde_json::Value>,
+    log_timestamp: &str,
+    game_mode: &str,
+    source_file: &str,
+) -> Option<MailExpiryItem> {
+    let has_rewards = msg.get("hasRewards").and_then(|v| v.as_bool()).unwrap_or(false);
+    let dt = msg.get("dt").and_then(|v| v.as_u64()).unwrap_or(0);
+    let max_storage = msg.get("maxStorageTime").and_then(|v| v.as_u64()).unwrap_or(0);
+    let msg_type = msg.get("type").and_then(|v| v.as_u64()).unwrap_or(0);
+
+    // Ignore type == 2 (insurance dispatch / MIA-KIA proxy) and mails without rewards or expiry.
+    if !has_rewards || dt == 0 || max_storage == 0 || msg_type == 2 {
+        return None;
+    }
+
+    let tpl_str = msg
+        .get("templateId")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim();
+    let sys_data = msg.get("systemData").and_then(|v| v.as_object());
+
+    let category = match msg_type {
+        8 => "insurance",
+        4 => {
+            let has_sold_item = sys_data.and_then(|s| s.get("soldItem")).is_some();
+            if has_sold_item || tpl_str.starts_with("5bdabfb886f7743e152e867e") {
+                "flea_sale"
+            } else {
+                "flea_return"
+            }
+        }
+        10 | 12 => "quest_reward",
+        _ => "system",
+    };
+
+    let task_id = if category == "quest_reward" {
+        let first_tok = tpl_str.split_whitespace().next().unwrap_or("");
+        if is_hex24(first_tok) {
+            Some(first_tok.to_string())
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+
+    let mut items = Vec::new();
+    if let Some(arr) = msg
+        .get("items")
+        .and_then(|i| i.get("data"))
+        .and_then(|d| d.as_array())
+    {
+        for raw_item in arr {
+            let Some(obj) = raw_item.as_object() else {
+                continue;
+            };
+            let Some(tpl) = obj.get("_tpl").and_then(|v| v.as_str()) else {
+                continue;
+            };
+            if tpl.is_empty() {
+                continue;
+            }
+            let upd = obj.get("upd").and_then(|v| v.as_object());
+            let count = upd
+                .and_then(|u| u.get("StackObjectsCount"))
+                .and_then(|v| v.as_u64())
+                .unwrap_or(1);
+            let found_in_raid = upd
+                .and_then(|u| u.get("SpawnedInSession"))
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false);
+            let rep = upd
+                .and_then(|u| u.get("Repairable"))
+                .and_then(|v| v.as_object());
+            let durability = rep.and_then(|r| r.get("Durability")).and_then(|v| v.as_f64());
+            let max_durability = rep
+                .and_then(|r| r.get("MaxDurability"))
+                .and_then(|v| v.as_f64());
+            let slot_id = obj
+                .get("slotId")
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string());
+            let parent_id = obj
+                .get("parentId")
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string());
+            let item_id = obj
+                .get("_id")
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string());
+
+            items.push(MailExpiryAttachment {
+                tpl: tpl.to_string(),
+                count,
+                found_in_raid,
+                durability,
+                max_durability,
+                slot_id,
+                parent_id,
+                item_id,
+            });
+        }
+    }
+
+    let id = msg
+        .get("_id")
+        .and_then(|v| v.as_str())
+        .or_else(|| val.get("eventId").and_then(|v| v.as_str()))
+        .map(|s| s.to_string())
+        .unwrap_or_else(|| format!("{source_file}:{dt}:{msg_type}"));
+
+    let trader_id = msg
+        .get("uid")
+        .and_then(|v| v.as_str())
+        .or_else(|| val.get("dialogId").and_then(|v| v.as_str()))
+        .unwrap_or("")
+        .to_string();
+
+    let buyer_nickname = sys_data
+        .and_then(|s| s.get("buyerNickname"))
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string());
+    let sold_item_tpl = sys_data
+        .and_then(|s| s.get("soldItem"))
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string());
+    let sold_item_count = sys_data
+        .and_then(|s| s.get("itemCount"))
+        .and_then(|v| v.as_u64());
+    let location_raw = sys_data
+        .and_then(|s| s.get("location"))
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string());
+
+    let expires_at_ms = dt.saturating_add(max_storage).saturating_mul(1000);
+
+    Some(MailExpiryItem {
+        id,
+        message_type: msg_type,
+        category: category.to_string(),
+        trader_id,
+        dt,
+        max_storage_time: max_storage,
+        expires_at_ms,
+        log_timestamp: log_timestamp.to_string(),
+        game_mode: game_mode.to_string(),
+        source_file: source_file.to_string(),
+        task_id,
+        buyer_nickname,
+        sold_item_tpl,
+        sold_item_count,
+        location_raw,
+        items,
+    })
+}
+
+struct ParsedPushNotifications {
+    quests: Vec<QuestLogEvent>,
+    mails: Vec<MailExpiryItem>,
+    match_overs: Vec<(String, String)>,
+    flea_ratings: Vec<FleaRatingEvent>,
+    consumed_bytes: usize,
+}
+
+fn parse_push_notifications_extended_with_consumed(
     content: &str,
     game_mode: &str,
     source_file: &str,
-) -> (Vec<QuestLogEvent>, usize) {
+) -> ParsedPushNotifications {
     const MARKER: &str = "|push-notifications|Got notification |";
     let lines = split_lines_with_byte_ranges(content);
     let mut events = Vec::new();
+    let mut mails = Vec::new();
+    let mut match_overs = Vec::new();
+    let mut flea_ratings = Vec::new();
     let mut consumed_bytes = 0usize;
     let mut i = 0usize;
 
@@ -892,8 +1375,35 @@ fn parse_push_notifications_with_consumed(
         }
 
         if let Ok(val) = serde_json::from_str::<serde_json::Value>(&json_buf) {
-            let is_new_message = val.get("type").and_then(|v| v.as_str()) == Some("new_message");
-            if is_new_message {
+            let top_type = val.get("type").and_then(|v| v.as_str());
+            if top_type == Some("userMatchOver") {
+                if let Some(sid) = val.get("sid").and_then(|v| v.as_str()) {
+                    let sid_trimmed = sid.trim();
+                    if !sid_trimmed.is_empty() && !log_timestamp.is_empty() {
+                        match_overs.push((sid_trimmed.to_string(), log_timestamp.clone()));
+                    }
+                }
+            } else if top_type == Some("RagfairNewRating") {
+                if let Some(rating) = val.get("rating").and_then(|v| v.as_f64()) {
+                    let is_rating_growing = val
+                        .get("isRatingGrowing")
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or(true);
+                    let id = val
+                        .get("eventId")
+                        .and_then(|v| v.as_str())
+                        .map(|s| s.to_string())
+                        .unwrap_or_else(|| format!("{source_file}:{log_timestamp}:{rating}"));
+                    flea_ratings.push(FleaRatingEvent {
+                        id,
+                        rating,
+                        is_rating_growing,
+                        log_timestamp: log_timestamp.clone(),
+                        game_mode: game_mode.to_string(),
+                        source_file: source_file.to_string(),
+                    });
+                }
+            } else if top_type == Some("new_message") {
                 if let Some(msg) = val.get("message").and_then(|v| v.as_object()) {
                     let msg_type = msg.get("type").and_then(|v| v.as_u64());
                     let tpl = msg.get("templateId").and_then(|v| v.as_str());
@@ -910,7 +1420,7 @@ fn parse_push_notifications_with_consumed(
                                         task_id: task_id.to_string(),
                                         kind: kind.to_string(),
                                         dt,
-                                        log_timestamp,
+                                        log_timestamp: log_timestamp.clone(),
                                         game_mode: game_mode.to_string(),
                                         source_file: source_file.to_string(),
                                         template_id: trimmed_tpl.to_string(),
@@ -919,19 +1429,154 @@ fn parse_push_notifications_with_consumed(
                             }
                         }
                     }
+                    if let Some(mail) =
+                        parse_mail_expiry_item(&val, msg, &log_timestamp, game_mode, source_file)
+                    {
+                        mails.push(mail);
+                    }
                 }
             }
         }
 
-        if last_has_nl {
-            consumed_bytes = last_end;
-        } else {
-            consumed_bytes = last_end;
-        }
+        let _ = last_has_nl;
+        consumed_bytes = last_end;
         i = j;
     }
 
-    (events, consumed_bytes)
+    ParsedPushNotifications {
+        quests: events,
+        mails,
+        match_overs,
+        flea_ratings,
+        consumed_bytes,
+    }
+}
+
+fn parse_push_notifications_with_consumed(
+    content: &str,
+    game_mode: &str,
+    source_file: &str,
+) -> (Vec<QuestLogEvent>, usize) {
+    let parsed = parse_push_notifications_extended_with_consumed(content, game_mode, source_file);
+    (parsed.quests, parsed.consumed_bytes)
+}
+
+fn extract_after_key<'a>(s: &'a str, key: &str, delims: &[char]) -> Option<&'a str> {
+    let start = s.find(key)? + key.len();
+    let rest = s[start..].trim_start();
+    let end = rest
+        .find(|c: char| delims.contains(&c))
+        .unwrap_or(rest.len());
+    let val = rest[..end].trim();
+    if val.is_empty() {
+        None
+    } else {
+        Some(val)
+    }
+}
+
+fn split_log_body(line: &str) -> (&str, &str) {
+    let mut pipe_count = 0usize;
+    let mut first_pipe = None;
+    for (idx, ch) in line.char_indices() {
+        if ch == '|' {
+            if first_pipe.is_none() {
+                first_pipe = Some(idx);
+            }
+            pipe_count += 1;
+            if pipe_count == 4 {
+                let ts = first_pipe.map(|p| line[..p].trim()).unwrap_or("");
+                return (ts, line[idx + 1..].trim());
+            }
+        }
+    }
+    let ts = first_pipe.map(|p| line[..p].trim()).unwrap_or("");
+    (ts, line.trim())
+}
+
+fn parse_transit_locations(body: &str) -> Vec<String> {
+    let Some(idx) = body.find("Locations:") else {
+        return vec![];
+    };
+    let rest = body[idx + "Locations:".len()..].trim();
+    rest.split("->")
+        .map(|s| s.trim())
+        .filter(|s| !s.is_empty())
+        .map(|s| s.to_string())
+        .collect()
+}
+
+fn parse_application_map_events_with_consumed(
+    content: &str,
+    game_mode: &str,
+    source_file: &str,
+) -> (Vec<RaidMapDetectedEvent>, usize) {
+    let lines = split_lines_with_byte_ranges(content);
+    let mut events = Vec::new();
+    let mut consumed = 0usize;
+
+    for (line, _, line_end, has_newline) in lines {
+        if !has_newline {
+            break;
+        }
+        consumed = line_end;
+        let (ts_raw, body) = split_log_body(line);
+        let log_timestamp = ts_raw.to_string();
+
+        if body.contains("scene preset path:") {
+            let rcid = extract_after_key(body, "rcid:", &[' ', '\t']);
+            let bundle = extract_after_key(body, "scene preset path:", &[' ', '\t']);
+            let raw_loc = rcid.or(bundle).unwrap_or("");
+            if let Some(mk) = rcid
+                .and_then(normalize_eft_map_key)
+                .or_else(|| bundle.and_then(normalize_eft_map_key))
+            {
+                events.push(RaidMapDetectedEvent {
+                    map_key: mk.to_string(),
+                    raw_location: raw_loc.to_string(),
+                    raid_mode: "Local".to_string(),
+                    game_mode: game_mode.to_string(),
+                    is_transit: false,
+                    log_timestamp,
+                    source_file: source_file.to_string(),
+                });
+            }
+        } else if body.contains("TRACE-NetworkGameCreate profileStatus:") {
+            if let Some(loc) = extract_after_key(body, "Location:", &[',', '\'']) {
+                if let Some(mk) = normalize_eft_map_key(loc) {
+                    events.push(RaidMapDetectedEvent {
+                        map_key: mk.to_string(),
+                        raw_location: loc.to_string(),
+                        raid_mode: "Online".to_string(),
+                        game_mode: game_mode.to_string(),
+                        is_transit: false,
+                        log_timestamp,
+                        source_file: source_file.to_string(),
+                    });
+                }
+            }
+        } else if body.contains("[Transit] Flag:") && body.contains("Locations:") {
+            let count = extract_after_key(body, "Count:", &[',', ' '])
+                .and_then(|v| v.parse::<u32>().ok())
+                .unwrap_or(0);
+            let locs = parse_transit_locations(body);
+            if let Some(last_loc) = locs.last() {
+                if let Some(mk) = normalize_eft_map_key(last_loc) {
+                    events.push(RaidMapDetectedEvent {
+                        map_key: mk.to_string(),
+                        raw_location: last_loc.clone(),
+                        raid_mode: "Local".to_string(),
+                        game_mode: game_mode.to_string(),
+                        is_transit: count > 0 || locs.len() > 1,
+                        log_timestamp,
+                        source_file: source_file.to_string(),
+                    });
+                }
+            }
+        }
+    }
+
+    (events, consumed)
 }
 
 fn parse_push_notifications_str(
@@ -1081,6 +1726,411 @@ fn get_default_eft_logs_dir(app: AppHandle) -> String {
     }
 }
 
+struct PendingRaidParse {
+    load_epoch: Option<i64>,
+    map_key: Option<String>,
+    raw_location: String,
+    raid_mode: String,
+    is_group: bool,
+    addr: Option<String>,
+    sid: Option<String>,
+    short_id: Option<String>,
+    transit_chain: Vec<String>,
+}
+
+struct ParsedRaidRaw {
+    entry: RaidHistoryEntry,
+    started_epoch: i64,
+    fallback_end_epoch: Option<i64>,
+    fallback_end_str: Option<String>,
+    addr: Option<String>,
+    sid: Option<String>,
+}
+
+fn scan_eft_log_insights_path(
+    root: &Path,
+    mode_filter: &str,
+) -> Result<EftLogInsightsResult, String> {
+    if !root.exists() {
+        return Err(format!(
+            "로그 경로를 찾을 수 없습니다: {}",
+            root.to_string_lossy()
+        ));
+    }
+
+    let sessions = collect_session_log_files(root);
+    let mut sessions_scanned = 0usize;
+    let mut detected_modes = HashSet::new();
+    let mut all_raids: Vec<RaidHistoryEntry> = Vec::new();
+    let mut mails_by_id: HashMap<String, MailExpiryItem> = HashMap::new();
+    let mut ratings_by_id: HashMap<String, FleaRatingEvent> = HashMap::new();
+
+    for (dir_path, files) in sessions {
+        if files.application.is_empty() && files.push_notifications.is_empty() {
+            continue;
+        }
+        let game_mode = detect_session_game_mode(&dir_path);
+        if !mode_matches_filter(&game_mode, mode_filter) {
+            continue;
+        }
+        sessions_scanned += 1;
+        detected_modes.insert(game_mode.clone());
+        let session_folder = dir_path
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_else(|| "Logs".to_string());
+
+        // 1. Collect /client/match/local/end timestamps from backend logs
+        let mut local_ends: Vec<(i64, String)> = Vec::new();
+        for bp in &files.backend {
+            let Ok(bytes) = fs::read(bp) else {
+                continue;
+            };
+            let text = String::from_utf8_lossy(&bytes);
+            for line in text.lines() {
+                if line.contains("---> Request HTTPS") && line.contains("/client/match/local/end") {
+                    let ts_str = line.split('|').next().unwrap_or("").trim();
+                    if let Some(ep) = parse_log_ts_secs(ts_str) {
+                        local_ends.push((ep, ts_str.to_string()));
+                    }
+                }
+            }
+        }
+        local_ends.sort_by_key(|x| x.0);
+
+        // 2. Collect network-connection disconnect and RTT statistics per server addr
+        let mut nc_disconnects: HashMap<String, Vec<(i64, String)>> = HashMap::new();
+        let mut nc_stats: HashMap<String, Vec<(i64, f64, f64)>> = HashMap::new();
+        for np in &files.network_connection {
+            let Ok(bytes) = fs::read(np) else {
+                continue;
+            };
+            let text = String::from_utf8_lossy(&bytes);
+            for line in text.lines() {
+                let (ts_str, body) = split_log_body(line);
+                let Some(ep) = parse_log_ts_secs(ts_str) else {
+                    continue;
+                };
+                if body.starts_with("Statistics (") {
+                    if let Some(addr) = extract_after_key(body, "address:", &[',', ')']) {
+                        let rtt = extract_after_key(body, "rtt:", &[',', ')'])
+                            .and_then(|v| v.parse::<f64>().ok())
+                            .unwrap_or(0.0);
+                        let lose = extract_after_key(body, "lose:", &[',', ')'])
+                            .and_then(|v| v.parse::<f64>().ok())
+                            .map(|v| v.max(0.0))
+                            .unwrap_or(0.0);
+                        nc_stats
+                            .entry(addr.to_string())
+                            .or_default()
+                            .push((ep, rtt, lose));
+                    }
+                } else if body.starts_with("Disconnect (") {
+                    if let Some(addr) = extract_after_key(body, "address:", &[',', ')']) {
+                        nc_disconnects
+                            .entry(addr.to_string())
+                            .or_default()
+                            .push((ep, ts_str.to_string()));
+                    }
+                }
+            }
+        }
+        for v in nc_disconnects.values_mut() {
+            v.sort_by_key(|x| x.0);
+        }
+        for v in nc_stats.values_mut() {
+            v.sort_by_key(|x| x.0);
+        }
+
+        // 3. Collect push-notification mail expiry items, flea ratings, and userMatchOver timestamps
+        let mut match_overs: HashMap<String, Vec<(i64, String)>> = HashMap::new();
+        for pf in &files.push_notifications {
+            let Ok(bytes) = fs::read(pf) else {
+                continue;
+            };
+            let text = String::from_utf8_lossy(&bytes);
+            let label = format_source_label(pf);
+            let parsed_pn =
+                parse_push_notifications_extended_with_consumed(&text, &game_mode, &label);
+            for mail in parsed_pn.mails {
+                mails_by_id.insert(mail.id.clone(), mail);
+            }
+            for rating in parsed_pn.flea_ratings {
+                ratings_by_id.insert(rating.id.clone(), rating);
+            }
+            for (sid, ts_str) in parsed_pn.match_overs {
+                if let Some(ep) = parse_log_ts_secs(&ts_str) {
+                    match_overs.entry(sid).or_default().push((ep, ts_str));
+                }
+            }
+        }
+
+        // 4. Parse application logs sequentially for raids
+        let mut session_raids: Vec<ParsedRaidRaw> = Vec::new();
+        let mut pending: Option<PendingRaidParse> = None;
+        let mut group_active = false;
+
+        for ap in &files.application {
+            let Ok(bytes) = fs::read(ap) else {
+                continue;
+            };
+            let text = String::from_utf8_lossy(&bytes);
+            for line in text.lines() {
+                let (ts_str, body) = split_log_body(line);
+                let ts_ep = parse_log_ts_secs(ts_str);
+
+                if let Some(grp_val) = body.strip_prefix("Matching with group id:") {
+                    group_active = !grp_val.trim().is_empty();
+                    continue;
+                }
+
+                if body.contains("scene preset path:") {
+                    let rcid = extract_after_key(body, "rcid:", &[' ', '\t']);
+                    let bundle = extract_after_key(body, "scene preset path:", &[' ', '\t']);
+                    let map_key = rcid
+                        .and_then(normalize_eft_map_key)
+                        .or_else(|| bundle.and_then(normalize_eft_map_key))
+                        .map(|s| s.to_string());
+                    let raw_location = rcid.or(bundle).unwrap_or("").to_string();
+                    pending = Some(PendingRaidParse {
+                        load_epoch: ts_ep,
+                        map_key,
+                        raw_location,
+                        raid_mode: "Local".to_string(),
+                        is_group: group_active,
+                        addr: None,
+                        sid: None,
+                        short_id: None,
+                        transit_chain: Vec::new(),
+                    });
+                } else if let Some(ref mut cur) = pending {
+                    if body.contains("Network game matching cancelled")
+                        || body.contains("Local game matching cancelled")
+                        || body.contains("Network game matching aborted")
+                    {
+                        pending = None;
+                        group_active = false;
+                    } else if body.contains("TRACE-NetworkGameCreate profileStatus:") {
+                        cur.raid_mode = "Online".to_string();
+                        if let Some(loc) = extract_after_key(body, "Location:", &[',', '\'']) {
+                            cur.raw_location = loc.to_string();
+                            if let Some(mk) = normalize_eft_map_key(loc) {
+                                cur.map_key = Some(mk.to_string());
+                            }
+                        }
+                        if let (Some(ip), Some(port)) = (
+                            extract_after_key(body, "Ip:", &[',', '\'']),
+                            extract_after_key(body, "Port:", &[',', '\'']),
+                        ) {
+                            cur.addr = Some(format!("{ip}:{port}"));
+                        }
+                        if let Some(sid) = extract_after_key(body, "Sid:", &[',', '\'']) {
+                            cur.sid = Some(sid.to_string());
+                        }
+                        if let Some(sh) = extract_after_key(body, "shortId:", &[',', '\'']) {
+                            cur.short_id = Some(sh.to_string());
+                        }
+                    } else if body.contains("[Transit] Flag:") && body.contains("Locations:") {
+                        let locs = parse_transit_locations(body);
+                        let mut chain = Vec::new();
+                        for l in &locs {
+                            let mk = normalize_eft_map_key(l)
+                                .map(|s| s.to_string())
+                                .unwrap_or_else(|| l.clone());
+                            chain.push(mk);
+                        }
+                        if let Some(last_loc) = locs.last() {
+                            cur.raw_location = last_loc.clone();
+                            if let Some(mk) = normalize_eft_map_key(last_loc) {
+                                cur.map_key = Some(mk.to_string());
+                            }
+                        }
+                        if cur.raid_mode != "Online" {
+                            cur.raid_mode = "Local".to_string();
+                        }
+                        cur.transit_chain = chain;
+                    } else if body.starts_with("GameStarted:") {
+                        let cur = pending.take().unwrap();
+                        group_active = false;
+                        if let (Some(map_key), Some(start_ep)) = (cur.map_key, ts_ep) {
+                            let loading_sec = cur.load_epoch.and_then(|le| {
+                                let d = start_ep - le;
+                                if (0..=1800).contains(&d) {
+                                    Some(d)
+                                } else {
+                                    None
+                                }
+                            });
+                            let (server_host, server_region) = cur
+                                .sid
+                                .as_deref()
+                                .map(parse_server_region)
+                                .unwrap_or((None, None));
+                            let id = cur.sid.clone().unwrap_or_else(|| {
+                                format!("{session_folder}:{ts_str}:{map_key}")
+                            });
+                            session_raids.push(ParsedRaidRaw {
+                                entry: RaidHistoryEntry {
+                                    id,
+                                    map_key,
+                                    raw_location: cur.raw_location,
+                                    game_mode: game_mode.clone(),
+                                    raid_mode: cur.raid_mode,
+                                    is_group: cur.is_group,
+                                    started_at: ts_str.to_string(),
+                                    ended_at: None,
+                                    duration_sec: None,
+                                    loading_sec,
+                                    server_host,
+                                    server_region,
+                                    short_id: cur.short_id,
+                                    rtt_ms: None,
+                                    packet_loss: None,
+                                    transit_chain: cur.transit_chain,
+                                    session_folder: session_folder.clone(),
+                                },
+                                started_epoch: start_ep,
+                                fallback_end_epoch: None,
+                                fallback_end_str: None,
+                                addr: cur.addr,
+                                sid: cur.sid,
+                            });
+                        }
+                    }
+                }
+
+                if body.starts_with("PrepareSelectedProfileLocally") {
+                    if let (Some(last), Some(ep)) = (session_raids.last_mut(), ts_ep) {
+                        if last.fallback_end_epoch.is_none() && ep > last.started_epoch + 5 {
+                            last.fallback_end_epoch = Some(ep);
+                            last.fallback_end_str = Some(ts_str.to_string());
+                        }
+                    }
+                }
+            }
+        }
+
+        // 5. Refine end times and network stats cleanly bounded per raid
+        let mut used_local_end_idx = 0usize;
+        let len = session_raids.len();
+        for idx in 0..len {
+            let next_start = if idx + 1 < len {
+                Some(session_raids[idx + 1].started_epoch)
+            } else {
+                None
+            };
+            let r = &mut session_raids[idx];
+            let upper = next_start
+                .unwrap_or(r.started_epoch + 10_800)
+                .min(r.started_epoch + 10_800);
+
+            let mut resolved_end: Option<(i64, String)> = None;
+            if r.entry.raid_mode == "Local" {
+                while used_local_end_idx < local_ends.len()
+                    && local_ends[used_local_end_idx].0 < r.started_epoch
+                {
+                    used_local_end_idx += 1;
+                }
+                if used_local_end_idx < local_ends.len()
+                    && local_ends[used_local_end_idx].0 <= upper
+                {
+                    resolved_end = Some(local_ends[used_local_end_idx].clone());
+                    used_local_end_idx += 1;
+                }
+            } else {
+                if let Some(ref addr) = r.addr {
+                    if let Some(dcs) = nc_disconnects.get(addr) {
+                        resolved_end = dcs
+                            .iter()
+                            .find(|(ep, _)| *ep >= r.started_epoch && *ep <= upper)
+                            .cloned();
+                    }
+                    if let Some(stats) = nc_stats.get(addr) {
+                        if let Some((_, rtt, lose)) = stats
+                            .iter()
+                            .find(|(ep, _, _)| *ep >= r.started_epoch && *ep <= upper)
+                        {
+                            r.entry.rtt_ms = Some(*rtt);
+                            r.entry.packet_loss = Some(*lose);
+                        }
+                    }
+                }
+                if resolved_end.is_none() {
+                    if let Some(ref sid) = r.sid {
+                        if let Some(overs) = match_overs.get(sid) {
+                            resolved_end = overs
+                                .iter()
+                                .find(|(ep, _)| *ep >= r.started_epoch && *ep <= upper)
+                                .cloned();
+                        }
+                    }
+                }
+            }
+
+            if resolved_end.is_none() {
+                if let (Some(fe), Some(fs_str)) = (r.fallback_end_epoch, r.fallback_end_str.take())
+                {
+                    if fe >= r.started_epoch && fe <= upper {
+                        resolved_end = Some((fe, fs_str));
+                    }
+                }
+            }
+
+            if let Some((end_ep, end_str)) = resolved_end {
+                let dur = end_ep - r.started_epoch;
+                if dur > 0 && dur <= 10_800 {
+                    r.entry.ended_at = Some(end_str);
+                    r.entry.duration_sec = Some(dur);
+                }
+            }
+
+            all_raids.push(r.entry.clone());
+        }
+    }
+
+    all_raids.sort_by(|a, b| b.started_at.cmp(&a.started_at));
+    let mut mails: Vec<MailExpiryItem> = mails_by_id.into_values().collect();
+    mails.sort_by(|a, b| {
+        a.expires_at_ms
+            .cmp(&b.expires_at_ms)
+            .then_with(|| a.id.cmp(&b.id))
+    });
+    let mut flea_ratings: Vec<FleaRatingEvent> = ratings_by_id.into_values().collect();
+    flea_ratings.sort_by(|a, b| {
+        a.log_timestamp
+            .cmp(&b.log_timestamp)
+            .then_with(|| a.id.cmp(&b.id))
+    });
+
+    let mut modes_vec: Vec<String> = detected_modes.into_iter().collect();
+    modes_vec.sort();
+    let latest_raid_at = all_raids.first().map(|r| r.started_at.clone());
+
+    Ok(EftLogInsightsResult {
+        resolved_path: root.to_string_lossy().to_string(),
+        sessions_scanned,
+        raids: all_raids,
+        mails,
+        flea_ratings,
+        detected_modes: modes_vec,
+        latest_raid_at,
+    })
+}
+
+#[tauri::command]
+fn scan_eft_log_insights(
+    app: AppHandle,
+    path: String,
+    game_mode_filter: Option<String>,
+) -> Result<EftLogInsightsResult, String> {
+    if path.trim().is_empty() {
+        return Err("EFT Logs 폴더 경로를 입력해주세요.".to_string());
+    }
+    let resolved = resolve_user_path(&app, &path);
+    let filter = game_mode_filter.as_deref().unwrap_or("all");
+    scan_eft_log_insights_path(&resolved, filter)
+}
+
 #[tauri::command]
 fn scan_quest_logs(
     app: AppHandle,
@@ -1164,9 +2214,10 @@ fn start_quest_log_watcher(
         return Err(err_msg);
     }
 
-    let initial_files = collect_push_notification_files(&resolved);
+    let initial_push_files = collect_push_notification_files(&resolved);
+    let initial_app_files = collect_application_log_files(&resolved);
     let mut file_offsets: HashMap<PathBuf, u64> = HashMap::new();
-    for pf in &initial_files {
+    for pf in initial_push_files.iter().chain(initial_app_files.iter()) {
         let len = fs::metadata(pf).map(|m| m.len()).unwrap_or(0);
         file_offsets.insert(pf.clone(), len);
     }
@@ -1180,7 +2231,7 @@ fn start_quest_log_watcher(
         watching: true,
         path,
         resolved_path: resolved_str,
-        files_tracked: initial_files.len(),
+        files_tracked: initial_push_files.len() + initial_app_files.len(),
         last_error: None,
         latest_event: None,
     };
@@ -1195,6 +2246,7 @@ fn start_quest_log_watcher(
     }
 
     std::thread::spawn(move || {
+        let mut last_map_emit: Option<(String, std::time::Instant)> = None;
         while !thread_stop.load(Ordering::SeqCst) {
             std::thread::sleep(Duration::from_millis(1500));
             if thread_stop.load(Ordering::SeqCst) {
@@ -1211,11 +2263,16 @@ fn start_quest_log_watcher(
                 continue;
             }
 
-            let files = collect_push_notification_files(&thread_root);
-            let tracked_count = files.len();
+            let push_files = collect_push_notification_files(&thread_root);
+            let app_files = collect_application_log_files(&thread_root);
+            let tracked_count = push_files.len() + app_files.len();
             let mut new_events: Vec<QuestLogEvent> = Vec::new();
+            let mut new_mails: Vec<MailExpiryItem> = Vec::new();
+            let mut new_flea_ratings: Vec<FleaRatingEvent> = Vec::new();
+            let mut new_map_events: Vec<RaidMapDetectedEvent> = Vec::new();
+            let mut mode_cache: HashMap<PathBuf, String> = HashMap::new();
 
-            for pf in files {
+            for pf in push_files {
                 let Ok(meta) = fs::metadata(&pf) else {
                     continue;
                 };
@@ -1241,16 +2298,69 @@ fn start_quest_log_watcher(
                     continue;
                 }
                 let chunk = String::from_utf8_lossy(&buf);
-                let parent = pf.parent().unwrap_or(&thread_root);
-                let game_mode = detect_session_game_mode(parent);
+                let parent = pf.parent().unwrap_or(&thread_root).to_path_buf();
+                let game_mode = mode_cache
+                    .entry(parent.clone())
+                    .or_insert_with(|| detect_session_game_mode(&parent))
+                    .clone();
                 let label = format_source_label(&pf);
-                let (mut parsed, consumed) =
-                    parse_push_notifications_with_consumed(&chunk, &game_mode, &label);
+                let mut parsed_pn =
+                    parse_push_notifications_extended_with_consumed(&chunk, &game_mode, &label);
 
-                file_offsets.insert(pf, prev_offset + consumed as u64);
+                file_offsets.insert(pf, prev_offset + parsed_pn.consumed_bytes as u64);
 
-                if mode_matches_filter(&game_mode, &mode_filter) && !parsed.is_empty() {
-                    new_events.append(&mut parsed);
+                if mode_matches_filter(&game_mode, &mode_filter) {
+                    if !parsed_pn.quests.is_empty() {
+                        new_events.append(&mut parsed_pn.quests);
+                    }
+                    if !parsed_pn.mails.is_empty() {
+                        new_mails.append(&mut parsed_pn.mails);
+                    }
+                    if !parsed_pn.flea_ratings.is_empty() {
+                        new_flea_ratings.append(&mut parsed_pn.flea_ratings);
+                    }
+                }
+            }
+
+            for af in app_files {
+                let Ok(meta) = fs::metadata(&af) else {
+                    continue;
+                };
+                let len = meta.len();
+                let prev_offset = match file_offsets.get(&af).copied() {
+                    Some(off) if len < off => 0,
+                    Some(off) => off,
+                    None => 0,
+                };
+                if len <= prev_offset {
+                    file_offsets.entry(af).or_insert(len);
+                    continue;
+                }
+
+                let Ok(mut file) = fs::File::open(&af) else {
+                    continue;
+                };
+                if file.seek(SeekFrom::Start(prev_offset)).is_err() {
+                    continue;
+                }
+                let mut buf = Vec::new();
+                if file.read_to_end(&mut buf).is_err() {
+                    continue;
+                }
+                let chunk = String::from_utf8_lossy(&buf);
+                let parent = af.parent().unwrap_or(&thread_root).to_path_buf();
+                let game_mode = mode_cache
+                    .entry(parent.clone())
+                    .or_insert_with(|| detect_session_game_mode(&parent))
+                    .clone();
+                let label = format_source_label(&af);
+                let (mut parsed_maps, consumed) =
+                    parse_application_map_events_with_consumed(&chunk, &game_mode, &label);
+
+                file_offsets.insert(af, prev_offset + consumed as u64);
+
+                if mode_matches_filter(&game_mode, &mode_filter) && !parsed_maps.is_empty() {
+                    new_map_events.append(&mut parsed_maps);
                 }
             }
 
@@ -1275,6 +2385,30 @@ fn start_quest_log_watcher(
                 if let Ok(mut guard) = mgr.0.lock() {
                     guard.status.files_tracked = tracked_count;
                     guard.status.last_error = None;
+                }
+            }
+
+            if !new_mails.is_empty() {
+                let _ = app_clone.emit("mail-expiry-events", &new_mails);
+            }
+
+            if !new_flea_ratings.is_empty() {
+                let _ = app_clone.emit("flea-rating-events", &new_flea_ratings);
+            }
+
+            if let Some(latest_map) = new_map_events.pop() {
+                let now_inst = std::time::Instant::now();
+                let is_dup = match &last_map_emit {
+                    Some((prev_mk, prev_t)) => {
+                        *prev_mk == latest_map.map_key
+                            && !latest_map.is_transit
+                            && now_inst.duration_since(*prev_t) < Duration::from_secs(90)
+                    }
+                    None => false,
+                };
+                if !is_dup {
+                    last_map_emit = Some((latest_map.map_key.clone(), now_inst));
+                    let _ = app_clone.emit("raid-map-detected", &latest_map);
                 }
             }
         }
@@ -1306,6 +2440,7 @@ pub fn run() {
             scan_latest_screenshot,
             get_default_eft_logs_dir,
             scan_quest_logs,
+            scan_eft_log_insights,
             start_quest_log_watcher,
             stop_quest_log_watcher,
             get_quest_log_watcher_status
@@ -1339,6 +2474,7 @@ mod tests {
             serde_json::from_str(legacy_json).expect("legacy JSON should deserialize cleanly");
         assert_eq!(parsed.active_quest_ids, vec!["task-1"]);
         assert!(parsed.overlays.pin_labels);
+        assert!(parsed.overlays.btr_stops);
         assert!(!parsed.overlays.pmc_spawns);
         assert!(!parsed.overlays.scav_spawns);
         assert!(!parsed.overlays.sniper_scav_spawns);
@@ -1491,6 +2627,9 @@ mod tests {
         assert!(parsed.quest_log_sync.auto_complete_finished);
         assert!(!parsed.quest_log_sync.auto_complete_prereqs);
         assert_eq!(parsed.quest_log_sync.game_mode_filter, "all");
+        assert!(parsed.quest_log_sync.auto_switch_map);
+        assert!(parsed.quest_log_sync.expiry_alerts_enabled);
+        assert!(parsed.dismissed_mail_ids.is_empty());
     }
 
     #[test]
@@ -1600,6 +2739,152 @@ mod tests {
         let scan_pvp = scan_quest_logs_path(&root, "pvp").expect("scan pvp");
         assert_eq!(scan_pvp.files_scanned, 0);
         assert_eq!(scan_pvp.total_events, 0);
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn normalizes_eft_map_keys_and_parses_application_map_events() {
+        assert_eq!(normalize_eft_map_key("bigmap"), Some("customs"));
+        assert_eq!(
+            normalize_eft_map_key("maps/customs_preset.bundle"),
+            Some("customs")
+        );
+        assert_eq!(
+            normalize_eft_map_key("Shopping_Mall.ScenesPreset.asset"),
+            Some("interchange")
+        );
+        assert_eq!(normalize_eft_map_key("factory4_day"), Some("factory"));
+        assert_eq!(normalize_eft_map_key("Sandbox_SL.ScenesPreset.asset"), Some("ground-zero"));
+        assert_eq!(normalize_eft_map_key("TarkovStreets"), Some("streets-of-tarkov"));
+        assert_eq!(normalize_eft_map_key("RezervBase"), Some("reserve"));
+        assert_eq!(normalize_eft_map_key("laboratory"), Some("the-lab"));
+
+        let sample = concat!(
+            "2026-12-01 17:15:10.000|1.3.5.1|Info|application|scene preset path:maps/customs_preset.bundle rcid:bigmap.scenespreset.asset\n",
+            "2026-12-01 17:15:30.000|1.3.5.1|Debug|application|TRACE-NetworkGameCreate profileStatus: 'Profileid: abc, Status: Busy, RaidMode: Online, Ip: 1.2.3.4, Port: 17000, Location: TarkovStreets, Sid: jp-tk03_sid1, shortId: ABCD'\n",
+            "2026-12-01 17:25:00.000|1.3.5.1|Info|application|[Transit] Flag:Common, RaidId:r1, Count:1, Locations:TarkovStreets -> Interchange\n",
+            "2026-12-01 17:26:00.000|1.3.5.1|Info|application|incomplete trailing"
+        );
+        let (evs, consumed) =
+            parse_application_map_events_with_consumed(sample, "pve", "app_000.log");
+        assert_eq!(evs.len(), 3);
+        assert_eq!(evs[0].map_key, "customs");
+        assert!(!evs[0].is_transit);
+        assert_eq!(evs[1].map_key, "streets-of-tarkov");
+        assert_eq!(evs[1].raid_mode, "Online");
+        assert_eq!(evs[2].map_key, "interchange");
+        assert!(evs[2].is_transit);
+        assert!(consumed < sample.len());
+    }
+
+    #[test]
+    fn parses_mail_expiry_and_excludes_insurance_dispatch_type2() {
+        let sample = concat!(
+            "2026-12-04 19:27:40.429|1.3.5.1|Info|push-notifications|Got notification | Msg\n",
+            "{\"type\":\"new_message\",\"eventId\":\"ev2\",\"dialogId\":\"54cb50c76803fa8b248b4571\",\"message\":{\"_id\":\"m2\",\"uid\":\"54cb50c76803fa8b248b4571\",\"type\":2,\"dt\":1796380051,\"templateId\":\"5914450f86f7744bb83be8a2 1\",\"systemData\":{\"location\":\"Woods\"},\"hasRewards\":true,\"maxStorageTime\":604800}}\n",
+            "2026-12-09 21:16:19.675|1.3.5.1|Info|push-notifications|Got notification | Msg\n",
+            "{\"type\":\"new_message\",\"eventId\":\"ev4\",\"dialogId\":\"5ac3b934156ae10c4430e83c\",\"message\":{\"_id\":\"m4\",\"uid\":\"5ac3b934156ae10c4430e83c\",\"type\":4,\"dt\":1796818569,\"templateId\":\"5bdabfb886f7743e152e867e 0\",\"systemData\":{\"buyerNickname\":\"Buyer1\",\"soldItem\":\"59e7708286f7742cbd762753\",\"itemCount\":1},\"items\":{\"data\":[{\"_id\":\"i1\",\"_tpl\":\"5449016a4bdc2d6f028b456f\",\"upd\":{\"StackObjectsCount\":38000}}]},\"maxStorageTime\":604800,\"hasRewards\":true}}\n",
+            "2026-11-29 19:20:09.512|1.3.5.1|Info|push-notifications|Got notification | Msg\n",
+            "{\"type\":\"new_message\",\"eventId\":\"ev8\",\"dialogId\":\"54cb57776803fa99248b456e\",\"message\":{\"_id\":\"m8\",\"uid\":\"54cb57776803fa99248b456e\",\"type\":8,\"dt\":1795947605,\"templateId\":\"58fe0e3486f77471f772c3f2 4\",\"systemData\":{\"location\":\"bigmap\"},\"items\":{\"data\":[{\"_id\":\"h1\",\"_tpl\":\"5b432d215acfc4771e1c6624\",\"parentId\":\"stash1\",\"slotId\":\"main\",\"upd\":{\"Repairable\":{\"Durability\":18,\"MaxDurability\":18}}}]},\"maxStorageTime\":864000,\"hasRewards\":true}}\n",
+            "2026-11-29 18:44:37.889|1.3.5.1|Info|push-notifications|Got notification | Msg\n",
+            "{\"type\":\"new_message\",\"eventId\":\"ev12\",\"dialogId\":\"54cb57776803fa99248b456e\",\"message\":{\"_id\":\"m12\",\"uid\":\"54cb57776803fa99248b456e\",\"type\":12,\"dt\":1795945473,\"templateId\":\"657315ddab5a49b71f098853 successMessageText\",\"items\":{\"data\":[{\"_id\":\"r1\",\"_tpl\":\"5449016a4bdc2d6f028b456f\",\"upd\":{\"StackObjectsCount\":80000,\"SpawnedInSession\":true}}]},\"maxStorageTime\":172800,\"hasRewards\":true}}\n",
+            "2026-12-13 23:16:12.218|1.3.5.1|Info|push-notifications|Got notification | Msg\n",
+            "{\"type\":\"RagfairNewRating\",\"eventId\":\"evr1\",\"rating\":0.16,\"isRatingGrowing\":true}\n"
+        );
+
+        let parsed =
+            parse_push_notifications_extended_with_consumed(sample, "pve", "pn_000.log");
+        assert_eq!(parsed.quests.len(), 1);
+        assert_eq!(parsed.mails.len(), 3);
+        assert!(parsed.mails.iter().all(|m| m.message_type != 2));
+        assert_eq!(parsed.flea_ratings.len(), 1);
+        assert!((parsed.flea_ratings[0].rating - 0.16).abs() < 1e-6);
+        assert!(parsed.flea_ratings[0].is_rating_growing);
+
+        let flea = parsed.mails.iter().find(|m| m.id == "m4").expect("flea sale");
+        assert_eq!(flea.category, "flea_sale");
+        assert_eq!(flea.buyer_nickname.as_deref(), Some("Buyer1"));
+        assert_eq!(flea.items[0].count, 38000);
+        assert_eq!(flea.expires_at_ms, (1796818569 + 604800) * 1000);
+
+        let ins = parsed.mails.iter().find(|m| m.id == "m8").expect("insurance");
+        assert_eq!(ins.category, "insurance");
+        assert_eq!(ins.location_raw.as_deref(), Some("bigmap"));
+        assert_eq!(ins.items[0].durability, Some(18.0));
+
+        let q = parsed.mails.iter().find(|m| m.id == "m12").expect("quest reward");
+        assert_eq!(q.category, "quest_reward");
+        assert_eq!(q.task_id.as_deref(), Some("657315ddab5a49b71f098853"));
+        assert!(q.items[0].found_in_raid);
+    }
+
+    #[test]
+    fn scans_raid_history_with_local_and_online_durations_and_ignores_cancelled() {
+        let root = std::env::temp_dir().join(format!("tarkov_insights_test_{}", now_ms()));
+        let sess = root.join("log_2026.12.01_17-00-00_1.3.5.1");
+        fs::create_dir_all(&sess).expect("mkdir");
+
+        fs::write(
+            sess.join("2026.12.01_17-00-00 application_000.log"),
+            concat!(
+                "2026-12-01 17:00:05.000|1.3.5.1|Info|application|Session mode: Pve\n",
+                // Cancelled match should be ignored
+                "2026-12-01 17:01:00.000|1.3.5.1|Info|application|scene preset path:maps/woods_preset.bundle rcid:woods.scenespreset.asset\n",
+                "2026-12-01 17:01:20.000|1.3.5.1|Info|application|Network game matching cancelled.\n",
+                // Local raid on Customs
+                "2026-12-01 17:02:00.000|1.3.5.1|Info|application|scene preset path:maps/customs_preset.bundle rcid:bigmap.scenespreset.asset\n",
+                "2026-12-01 17:02:20.000|1.3.5.1|Info|application|[Transit] Flag:Common, RaidId:r_local, Count:0, Locations:bigmap -> \n",
+                "2026-12-01 17:02:45.000|1.3.5.1|Info|application|GameStarted:20.0 real:45.0 diff:25.0\n",
+                "2026-12-01 17:12:45.000|1.3.5.1|Info|application|PrepareSelectedProfileLocally ProfileId:p1 AccountId:1\n",
+                // Online group raid on Woods
+                "2026-12-01 17:15:00.000|1.3.5.1|Debug|application|Matching with group id: 1112506\n",
+                "2026-12-01 17:15:02.000|1.3.5.1|Info|application|scene preset path:maps/woods_preset.bundle rcid:woods.scenespreset.asset\n",
+                "2026-12-01 17:15:25.000|1.3.5.1|Debug|application|TRACE-NetworkGameCreate profileStatus: 'Profileid: p1, Status: Busy, RaidMode: Online, Ip: 178.249.213.225, Port: 17005, Location: Woods, Sid: jp-tk03lgs046_sid99_01.12.26, GameMode: deathmatch, shortId: MZWGH4'\n",
+                "2026-12-01 17:16:00.000|1.3.5.1|Info|application|GameStarted:40.0 real:58.0 diff:18.0\n"
+            ),
+        )
+        .unwrap();
+
+        fs::write(
+            sess.join("2026.12.01_17-00-00 backend_000.log"),
+            "2026-12-01 17:12:43.000|1.3.5.1|Info|backend|---> Request HTTPS, id [10]: URL: https://gw-pve.escapefromtarkov.com/client/match/local/end.\n",
+        )
+        .unwrap();
+
+        fs::write(
+            sess.join("2026.12.01_17-00-00 network-connection_000.log"),
+            concat!(
+                "2026-12-01 17:36:00.000|1.3.5.1|Info|network-connection|Statistics (address: 178.249.213.225:17005, rtt: 43.875, lose: -4.68E-08, sent: 100, received: 100)\n",
+                "2026-12-01 17:36:00.010|1.3.5.1|Info|network-connection|Disconnect (address: 178.249.213.225:17005)\n"
+            ),
+        )
+        .unwrap();
+
+        let insights = scan_eft_log_insights_path(&root, "all").expect("scan insights");
+        assert_eq!(insights.sessions_scanned, 1);
+        assert_eq!(insights.raids.len(), 2);
+
+        // Newest first (Online Woods)
+        let online = &insights.raids[0];
+        assert_eq!(online.map_key, "woods");
+        assert_eq!(online.raid_mode, "Online");
+        assert_eq!(online.game_mode, "pve");
+        assert!(online.is_group);
+        assert_eq!(online.duration_sec, Some(1200));
+        assert_eq!(online.loading_sec, Some(58));
+        assert_eq!(online.rtt_ms, Some(43.875));
+        assert_eq!(online.packet_loss, Some(0.0));
+        assert_eq!(online.server_region.as_deref(), Some("JP Tokyo"));
+        assert_eq!(online.short_id.as_deref(), Some("MZWGH4"));
+
+        // Older (Local Customs)
+        let local = &insights.raids[1];
+        assert_eq!(local.map_key, "customs");
+        assert_eq!(local.raid_mode, "Local");
+        assert!(!local.is_group);
+        assert_eq!(local.duration_sec, Some(598));
+        assert_eq!(local.loading_sec, Some(45));
 
         let _ = fs::remove_dir_all(&root);
     }

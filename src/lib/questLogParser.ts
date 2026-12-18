@@ -5,6 +5,7 @@ import type {
   QuestLogScanResult,
   TarkovTask,
 } from "../types/tarkov";
+import { detectGameModeFromApplicationText } from "./eftLogInsights";
 
 const HEX24_RE = /^[0-9a-f]{24}$/;
 const GOT_NOTIF_MARKER = "|push-notifications|Got notification |";
@@ -241,6 +242,7 @@ export async function parseUploadedLogFiles(
   const dirModeMap = new Map<string, "pve" | "pvp" | "unknown">();
   const pushFiles: { file: File; dirKey: string; label: string }[] = [];
   const backendFiles: { file: File; dirKey: string }[] = [];
+  const appFiles: { file: File; dirKey: string }[] = [];
 
   for (const file of files) {
     const lowerName = file.name.toLowerCase();
@@ -252,11 +254,23 @@ export async function parseUploadedLogFiles(
       pushFiles.push({ file, dirKey, label });
     } else if (lowerName.includes("backend_")) {
       backendFiles.push({ file, dirKey });
+    } else if (lowerName.includes("application")) {
+      appFiles.push({ file, dirKey });
+    }
+  }
+
+  for (const af of appFiles) {
+    if (dirModeMap.has(af.dirKey)) continue;
+    const text = await af.file.text();
+    const detected = detectGameModeFromApplicationText(text);
+    if (detected !== "unknown") {
+      dirModeMap.set(af.dirKey, detected);
     }
   }
 
   const dirCounts = new Map<string, { pve: number; pvp: number }>();
   for (const bf of backendFiles) {
+    if (dirModeMap.has(bf.dirKey)) continue;
     const text = await bf.file.text();
     const detected = detectGameModeFromBackendText(text);
     const acc = dirCounts.get(bf.dirKey) ?? { pve: 0, pvp: 0 };
@@ -266,6 +280,7 @@ export async function parseUploadedLogFiles(
   }
 
   for (const [dirKey, counts] of dirCounts.entries()) {
+    if (dirModeMap.has(dirKey)) continue;
     if (counts.pve > 0 && counts.pve >= counts.pvp) {
       dirModeMap.set(dirKey, "pve");
     } else if (counts.pvp > 0) {

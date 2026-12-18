@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
+  Bell,
   Camera,
   Check,
   CheckCircle2,
@@ -8,8 +9,10 @@ import {
   Download,
   ExternalLink,
   FolderOpen,
+  History,
   Layers,
   LocateFixed,
+  Map as MapIcon,
   RefreshCw,
   ScrollText,
   SlidersHorizontal,
@@ -20,6 +23,7 @@ import {
 import type { AppUpdateState } from "../lib/updater";
 import { formatBytesCompact, GITHUB_RELEASES_URL } from "../lib/updater";
 import type {
+  EftLogInsightsResult,
   LocationTrackerSettings,
   MapConfigEntry,
   MapInteriorSpec,
@@ -38,6 +42,7 @@ import {
   getCompassLabel,
   resolveWorldFloor,
 } from "../lib/coords";
+import { summarizeMailInbox } from "../lib/eftLogInsights";
 import { isTauriRuntime } from "../lib/persistence";
 import { summarizeScanAgainstDataset } from "../lib/questLogParser";
 import {
@@ -57,6 +62,8 @@ interface SettingsModalProps {
   questLogWatcherError: string | null;
   recentQuestLogEvents: QuestLogEvent[];
   lastQuestScanSummary: QuestLogScanResult | null;
+  logInsights: EftLogInsightsResult | null;
+  dismissedMailIds: Set<string>;
   tasksById: Record<string, TarkovTask>;
   browserDirName: string | null;
   supportsBrowserDirPicker: boolean;
@@ -83,6 +90,8 @@ interface SettingsModalProps {
     totalActive: number;
   };
   onOpenQuestDetail: (taskId: string) => void;
+  onOpenHistory: () => void;
+  onOpenExpiryInbox: () => void;
   onConnectBrowserDir: () => void;
   onDisconnectBrowserDir: () => void;
   onApplyParsedLocation: (loc: PlayerLocation) => void;
@@ -117,6 +126,8 @@ export function SettingsModal({
   questLogWatcherError,
   recentQuestLogEvents,
   lastQuestScanSummary,
+  logInsights,
+  dismissedMailIds,
   tasksById,
   browserDirName,
   supportsBrowserDirPicker,
@@ -135,6 +146,8 @@ export function SettingsModal({
   onParseUploadedQuestLogs,
   onApplyQuestLogScan,
   onOpenQuestDetail,
+  onOpenHistory,
+  onOpenExpiryInbox,
   onConnectBrowserDir,
   onDisconnectBrowserDir,
   onApplyParsedLocation,
@@ -178,11 +191,27 @@ export function SettingsModal({
     [lastQuestScanSummary, tasksById],
   );
 
+  const mailSummary = useMemo(
+    () =>
+      logInsights
+        ? summarizeMailInbox(logInsights.mails, dismissedMailIds, Date.now())
+        : null,
+    [logInsights, dismissedMailIds],
+  );
+
   if (!isOpen) return null;
 
-  const handleToggleQuestLogEnabled = async (nextEnabled: boolean) => {
+  const anyLogFeatureEnabled =
+    questLogSync.enabled ||
+    questLogSync.autoSwitchMap ||
+    questLogSync.expiryAlertsEnabled;
+
+  const handleToggleQuestLogOption = async (
+    field: "enabled" | "autoSwitchMap" | "expiryAlertsEnabled",
+    nextValue: boolean,
+  ) => {
     let nextDir = logsPathDraft.trim();
-    if (nextEnabled && !nextDir && isTauri) {
+    if (nextValue && !nextDir && isTauri) {
       const def = await onFillDefaultQuestLogsDir();
       if (def) {
         nextDir = def;
@@ -191,7 +220,7 @@ export function SettingsModal({
     }
     onUpdateQuestLogSync({
       ...questLogSync,
-      enabled: nextEnabled,
+      [field]: nextValue,
       logsDir: nextDir,
     });
   };
@@ -364,7 +393,7 @@ export function SettingsModal({
             <div>
               <h2 style={{ margin: 0, fontSize: 16 }}>설정</h2>
               <div style={{ fontSize: 11.5, color: "var(--text-1)" }}>
-                스크린샷 위치 추적 · EFT 퀘스트 로그 연동 · 지도 표시 옵션
+                스크린샷 위치 추적 · EFT 로그 연동 · 지도 표시 옵션
               </div>
             </div>
           </div>
@@ -398,7 +427,7 @@ export function SettingsModal({
             onClick={() => setActiveTab("questLogs")}
           >
             <ScrollText size={14} />
-            <span>퀘스트 로그 연동</span>
+            <span>로그 연동</span>
           </button>
           <button
             type="button"
@@ -755,25 +784,27 @@ export function SettingsModal({
                 <ScrollText size={16} style={{ flexShrink: 0, marginTop: 2, color: "var(--accent-bright)" }} />
                 <div>
                   <strong style={{ color: "var(--text-0)" }}>
-                    로컬 EFT 로그 읽기 전용 퀘스트 동기화 (메모리 비접근)
+                    로컬 EFT 로그 읽기 전용 통합 연동 (메모리 비접근)
                   </strong>
                   <div style={{ marginTop: 3 }}>
-                    타르코프가 PC의 <code>Logs/log_.../</code> 폴더에 저장하는{" "}
-                    <code>*push-notifications_*.log</code>(퀘스트 수락/완료 알림)과{" "}
-                    <code>*backend_*.log</code>(PvE/PvP 세션 판별)만 읽기 전용으로 분석합니다.
-                    이미 진행한 <strong>과거 로그 일괄 스캔</strong>과 게임 중{" "}
-                    <strong>실시간 자동 반영</strong>을 모두 지원합니다.
+                    타르코프 <code>Logs/log_.../</code> 폴더의{" "}
+                    <code>*push-notifications_*.log</code>(퀘스트·우편 만료),{" "}
+                    <code>*application_*.log</code>(레이드 맵 진입·모드),{" "}
+                    <code>*backend_*.log</code>·<code>*network-connection_*.log</code>(체류 시간·핑)를
+                    읽기 전용으로 분석합니다.
                   </div>
                 </div>
               </div>
 
-              {/* Live Watcher Toggle */}
+              {/* Log Features Toggles */}
               <div className="settings-card">
+                <div className="settings-section-label">로그 기반 자동화 · 알림 기능</div>
+
                 <label className="settings-toggle-row">
                   <div>
                     <div className="settings-row-title">실시간 퀘스트 로그 감시</div>
                     <div className="settings-row-sub">
-                      Windows PC에서 게임 중 퀘스트를 수락·완료하면 활성/완료 목록에 즉시 반영합니다
+                      게임 중 퀘스트를 수락·완료하면 활성/완료 목록에 즉시 반영합니다
                     </div>
                   </div>
                   <input
@@ -781,7 +812,53 @@ export function SettingsModal({
                     className="toggle-checkbox"
                     aria-label="실시간 퀘스트 로그 감시 활성화"
                     checked={questLogSync.enabled}
-                    onChange={(e) => void handleToggleQuestLogEnabled(e.target.checked)}
+                    onChange={(e) => void handleToggleQuestLogOption("enabled", e.target.checked)}
+                  />
+                </label>
+
+                <div className="settings-toggle-divider" />
+
+                <label className="settings-toggle-row">
+                  <div>
+                    <div className="settings-row-title" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <MapIcon size={14} color="var(--pmc)" />
+                      <span>레이드 맵 자동 전환</span>
+                    </div>
+                    <div className="settings-row-sub">
+                      인게임에서 맵 로딩이나 트랜짓(이동)이 시작되면 앱이 자동으로 해당 지도를 엽니다
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    className="toggle-checkbox"
+                    aria-label="레이드 맵 자동 전환 활성화"
+                    checked={questLogSync.autoSwitchMap}
+                    onChange={(e) =>
+                      void handleToggleQuestLogOption("autoSwitchMap", e.target.checked)
+                    }
+                  />
+                </label>
+
+                <div className="settings-toggle-divider" />
+
+                <label className="settings-toggle-row">
+                  <div>
+                    <div className="settings-row-title" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <Bell size={14} color="var(--accent-bright)" />
+                      <span>우편 만료 알림함 (보험 · 플리 · 보상)</span>
+                    </div>
+                    <div className="settings-row-sub">
+                      보험 회수·플리마켓 판매금·퀘스트 보상의 수령 만료 카운트다운 버튼을 상단 바에 표시합니다
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    className="toggle-checkbox"
+                    aria-label="우편 만료 알림함 활성화"
+                    checked={questLogSync.expiryAlertsEnabled}
+                    onChange={(e) =>
+                      void handleToggleQuestLogOption("expiryAlertsEnabled", e.target.checked)
+                    }
                   />
                 </label>
               </div>
@@ -832,7 +909,7 @@ export function SettingsModal({
 
                 <div
                   className={`tracker-status-banner ${
-                    questLogSync.enabled && isTauri && questLogWatcherStatus?.watching
+                    anyLogFeatureEnabled && isTauri && questLogWatcherStatus?.watching
                       ? "watching"
                       : questLogWatcherError
                         ? "error"
@@ -840,7 +917,7 @@ export function SettingsModal({
                   }`}
                 >
                   <div className="tracker-status-left">
-                    {questLogSync.enabled && isTauri && questLogWatcherStatus?.watching ? (
+                    {anyLogFeatureEnabled && isTauri && questLogWatcherStatus?.watching ? (
                       <CheckCircle2 size={14} color="var(--pmc)" />
                     ) : questLogWatcherError ? (
                       <AlertCircle size={14} color="var(--danger)" />
@@ -849,7 +926,7 @@ export function SettingsModal({
                     )}
                     <span>
                       {isTauri ? (
-                        questLogSync.enabled && questLogWatcherStatus?.watching ? (
+                        anyLogFeatureEnabled && questLogWatcherStatus?.watching ? (
                           <>
                             실시간 감시 중 ·{" "}
                             <strong>{questLogWatcherStatus.resolvedPath}</strong> (로그 파일{" "}
@@ -857,10 +934,10 @@ export function SettingsModal({
                           </>
                         ) : questLogWatcherError ? (
                           questLogWatcherError
-                        ) : questLogSync.enabled ? (
+                        ) : anyLogFeatureEnabled ? (
                           "Logs 폴더 경로를 입력하고 '경로 적용'을 누르면 감시를 시작합니다."
                         ) : (
-                          "비활성 상태 — '실시간 퀘스트 로그 감시'를 켜거나 '기존 로그 일괄 스캔'을 실행하세요."
+                          "비활성 상태 — 위 기능 중 하나 이상을 켜거나 '기존 로그 일괄 스캔'을 실행하세요."
                         )
                       ) : questLogWatcherError ? (
                         questLogWatcherError
@@ -997,6 +1074,53 @@ export function SettingsModal({
                       {questLogFeedback.text}
                     </div>
                   )}
+                </div>
+              )}
+
+              {logInsights && (
+                <div className="settings-card">
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+                    <div>
+                      <div className="settings-section-label">
+                        추가 로그 분석 현황 (레이드 · 만료 우편)
+                      </div>
+                      <div style={{ fontSize: 12, color: "var(--text-1)", marginTop: 4 }}>
+                        레이드 기록 <strong>{logInsights.raids.length}회</strong> · 수령 대기 만료 우편{" "}
+                        <strong>{mailSummary?.activeCount ?? 0}건</strong>
+                        {mailSummary && mailSummary.urgentCount > 0 && (
+                          <span style={{ color: "var(--danger)", marginLeft: 6 }}>
+                            (임박 {mailSummary.urgentCount}건)
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                      <button
+                        type="button"
+                        className="hud-pill-btn"
+                        onClick={() => {
+                          onClose();
+                          onOpenHistory();
+                        }}
+                      >
+                        <History size={13} />
+                        <span>History 보기</span>
+                      </button>
+                      {questLogSync.expiryAlertsEnabled && (
+                        <button
+                          type="button"
+                          className="hud-pill-btn"
+                          onClick={() => {
+                            onClose();
+                            onOpenExpiryInbox();
+                          }}
+                        >
+                          <Bell size={13} />
+                          <span>만료 알림함</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </div>
               )}
 
@@ -1218,6 +1342,20 @@ export function SettingsModal({
                       checked={overlays.transits}
                       onChange={(e) =>
                         onUpdateOverlays({ ...overlays, transits: e.target.checked })
+                      }
+                    />
+                  </label>
+
+                  <label className="overlay-check">
+                    <span className="overlay-check-left">
+                      <span className="overlay-swatch" style={{ background: "#a3e635" }} />
+                      BTR 정류장 (삼림 · 타르코프 시내)
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={overlays.btrStops}
+                      onChange={(e) =>
+                        onUpdateOverlays({ ...overlays, btrStops: e.target.checked })
                       }
                     />
                   </label>

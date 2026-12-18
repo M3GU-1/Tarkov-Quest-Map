@@ -1,8 +1,10 @@
 import {
   ArrowLeft,
+  Bell,
   CheckSquare,
   Crosshair,
   Download,
+  History,
   ListChecks,
   Map as MapIcon,
   Package,
@@ -10,10 +12,9 @@ import {
   TrendingUp,
 } from "lucide-react";
 import type { MapConfigEntry, MarketGameMode } from "../types/tarkov";
-import { isTauriRuntime } from "../lib/persistence";
 import type { AppUpdateState } from "../lib/updater";
 
-export type AppView = "maps" | "items" | "market" | "progress";
+export type AppView = "maps" | "items" | "market" | "progress" | "history";
 
 interface TopNavProps {
   activeView: AppView;
@@ -24,11 +25,17 @@ interface TopNavProps {
   completedQuestCount: number;
   totalQuestCount: number;
   locationTrackingActive: boolean;
+  logWatcherActive: boolean;
   hasPlayerLocation: boolean;
+  expiryAlertsEnabled: boolean;
+  activeMailCount: number;
+  urgentMailCount: number;
+  raidCount: number;
   updateState: AppUpdateState;
   onSelectView: (view: AppView) => void;
   onBackToSelector: () => void;
   onOpenQuestDrawer: () => void;
+  onOpenExpiryInbox: () => void;
   onOpenSettings: () => void;
   onOpenUpdates: () => void;
 }
@@ -42,19 +49,26 @@ export function TopNav({
   completedQuestCount,
   totalQuestCount,
   locationTrackingActive,
+  logWatcherActive,
   hasPlayerLocation,
+  expiryAlertsEnabled,
+  activeMailCount,
+  urgentMailCount,
+  raidCount,
   updateState,
   onSelectView,
   onBackToSelector,
   onOpenQuestDrawer,
+  onOpenExpiryInbox,
   onOpenSettings,
   onOpenUpdates,
 }: TopNavProps) {
-  const isTauri = isTauriRuntime();
   const showUpdatePill =
     updateState.status === "available" ||
     updateState.status === "downloading" ||
     updateState.status === "installing";
+
+  const hasLiveActivity = locationTrackingActive || logWatcherActive;
 
   return (
     <header className="top-nav">
@@ -163,31 +177,59 @@ export function TopNav({
           <span className="count-pill">{activeQuestCount}</span>
         </button>
 
+        {expiryAlertsEnabled && (
+          <button
+            type="button"
+            className={`nav-pill-btn expiry-trigger ${urgentMailCount > 0 ? "urgent" : ""}`}
+            onClick={onOpenExpiryInbox}
+            title={
+              urgentMailCount > 0
+                ? `우편 만료 알림함 · 24시간 내 만료 임박 ${urgentMailCount}건`
+                : `우편 만료 알림함 · 수령 대기 ${activeMailCount}건`
+            }
+          >
+            <Bell size={15} />
+            <span>만료 알림</span>
+            {activeMailCount > 0 && (
+              <span className={`nav-sub-pill ${urgentMailCount > 0 ? "urgent" : ""}`}>
+                {activeMailCount}
+              </span>
+            )}
+          </button>
+        )}
+
         <button
           type="button"
-          className={`nav-pill-btn settings-trigger ${locationTrackingActive ? "tracking" : ""}`}
+          className={`nav-pill-btn settings-trigger ${hasLiveActivity ? "tracking" : ""}`}
           onClick={onOpenSettings}
           title={
-            locationTrackingActive
-              ? "설정 · 내 위치 찾기 감시 중"
+            locationTrackingActive || logWatcherActive
+              ? "설정 · 실시간 위치/로그 감시 중"
               : hasPlayerLocation
                 ? "설정 · 내 위치 표시 중"
-                : "설정 · 내 위치 찾기 · 업데이트"
+                : "설정 · 위치 추적 · 로그 연동 · 업데이트"
           }
         >
           <Settings size={15} />
           <span>설정</span>
-          {(locationTrackingActive || hasPlayerLocation) && (
+          {(hasLiveActivity || hasPlayerLocation) && (
             <span
-              className={`nav-live-dot ${locationTrackingActive ? "live" : "pinned"}`}
+              className={`nav-live-dot ${hasLiveActivity ? "live" : "pinned"}`}
               aria-hidden="true"
             />
           )}
         </button>
 
-        <span className="runtime-badge" title={`실행 환경 · v${updateState.currentVersion}`}>
-          {isTauri ? `Desktop v${updateState.currentVersion}` : `Web Preview v${updateState.currentVersion}`}
-        </span>
+        <button
+          type="button"
+          className={`nav-pill-btn history-trigger ${activeView === "history" ? "active" : ""}`}
+          onClick={() => onSelectView("history")}
+          title="레이드 히스토리 및 통계"
+        >
+          <History size={15} />
+          <span>History</span>
+          {raidCount > 0 && <span className="nav-sub-pill">{raidCount}</span>}
+        </button>
       </div>
     </header>
   );

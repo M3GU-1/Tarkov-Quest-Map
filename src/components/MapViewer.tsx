@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ArrowRightLeft,
   Building2,
+  BusFront,
   Check,
   Crosshair,
   ExternalLink,
@@ -26,6 +27,7 @@ import {
 import type {
   BossSpawnMember,
   BossSpawnPoi,
+  BtrStopPoi,
   ExtractPoi,
   FloorLayerSpec,
   LocationTrackerSettings,
@@ -104,6 +106,11 @@ type SelectedDetail =
       kind: "transit";
       markerId: string;
       transit: TransitPoi;
+    }
+  | {
+      kind: "btrStop";
+      markerId: string;
+      stop: BtrStopPoi;
     }
   | {
       kind: "lock";
@@ -299,6 +306,29 @@ function TransitPinSvg({ stroke, bg }: { stroke: string; bg: string }) {
       <path d={diamond} stroke="#0b0e12" strokeWidth="3.6" strokeLinejoin="round" />
       <path
         d={diamond}
+        fill={bg}
+        stroke={stroke}
+        strokeWidth="1.9"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function BtrStopPinSvg({ stroke = "#a3e635", bg = "#18240c" }: { stroke?: string; bg?: string }) {
+  const plate = "M4.5 2.5 H21.5 L23.8 5.2 V17.2 L20.8 20.2 H15 L13 26.8 L11 20.2 H5.2 L2.2 17.2 V5.2 Z";
+  return (
+    <svg
+      width={26}
+      height={29}
+      viewBox="0 0 26 29"
+      fill="none"
+      aria-hidden="true"
+      style={{ display: "block" }}
+    >
+      <path d={plate} stroke="#141415" strokeWidth="3.6" strokeLinejoin="round" />
+      <path
+        d={plate}
         fill={bg}
         stroke={stroke}
         strokeWidth="1.9"
@@ -1142,6 +1172,27 @@ export function MapViewer({
       .filter((x): x is { transit: TransitPoi; cx: number; cy: number } => Boolean(x));
   }, [cal, mapPoi, overlays.transits, renderMode, activeRasterMeta]);
 
+  // BTR-82A Stop Locations
+  const plottedBtrStops = useMemo(() => {
+    if (!cal || !overlays.btrStops || !mapPoi?.btrStops?.length) return [];
+    return mapPoi.btrStops
+      .map((bs) => {
+        const pt = projectPointToCanvas(bs.projected, renderMode, cal, activeRasterMeta);
+        if (!pt) return null;
+        const floors = bs.floor?.length ? bs.floor : ["Ground Level"];
+        return {
+          stop: bs,
+          cx: pt.x,
+          cy: pt.y,
+          onCurrentFloor: floors.includes(activeFloorName),
+        };
+      })
+      .filter(
+        (x): x is { stop: BtrStopPoi; cx: number; cy: number; onCurrentFloor: boolean } =>
+          Boolean(x),
+      );
+  }, [cal, mapPoi, overlays.btrStops, renderMode, activeRasterMeta, activeFloorName]);
+
   // All Locked Doors overlay
   const plottedLocks = useMemo(() => {
     if (!cal || !mapPoi || !overlays.locks) return [];
@@ -1507,7 +1558,7 @@ export function MapViewer({
     if (e.button !== 0) return;
     if (
       (e.target as HTMLElement).closest(
-        ".map-pin-anchor, .player-pin-anchor, .player-oob-banner, .hud-panel, .hud-pill-btn, .marker-detail-card, .floor-btn, .provisional-banner",
+        ".map-pin-anchor, .player-pin-anchor, .player-oob-banner, .hud-panel, .hud-pill-btn, .marker-detail-card, .floor-btn, .provisional-banner, .map-statusbar",
       )
     ) {
       return;
@@ -2248,6 +2299,71 @@ export function MapViewer({
               );
             })}
 
+            {plottedBtrStops.map(({ stop, cx, cy, onCurrentFloor }) => {
+              const sx = cx * zoom + pan.x;
+              const sy = cy * zoom + pan.y;
+              if (!isOnScreen(sx, sy)) return null;
+              const markerId = stop.id;
+              const pinColor = "#a3e635";
+              const floorBadge = stop.floor?.[0] ? getShortFloorBadge(stop.floor[0]) : "";
+              const isSelected = selectedDetail?.markerId === markerId;
+              const isPinned = pinnedLabelIds.has(markerId);
+              const showLabel = overlays.pinLabels || isPinned;
+              const handleSelect = () => {
+                if (isSelected || (!overlays.pinLabels && isPinned && selectedDetail === null)) {
+                  closePinLabel(markerId);
+                  return;
+                }
+                openPinLabel(markerId);
+                setSelectedDetail({ kind: "btrStop", markerId, stop });
+              };
+
+              return (
+                <div
+                  key={markerId}
+                  className="map-pin-anchor"
+                  style={{
+                    left: sx,
+                    top: sy,
+                    zIndex: isSelected ? 40 : isPinned ? 34 : onCurrentFloor ? 21 : 12,
+                  }}
+                >
+                  {isSelected && (
+                    <span className="pin-pulse-ring" style={{ borderColor: pinColor }} />
+                  )}
+                  <span className="pin-exact-dot" style={{ background: pinColor }} />
+                  <button
+                    type="button"
+                    className={`pin-marker-btn btr-stop ${onCurrentFloor ? "" : "off-floor"} ${isSelected || isPinned ? "is-active" : ""}`}
+                    onClick={handleSelect}
+                    title={`BTR 정류장 #${stop.stopNumber}: ${stop.nameKo} (${stop.nameEn})`}
+                  >
+                    <BtrStopPinSvg stroke={pinColor} bg="#18240c" />
+                    <span className="pin-head-content btr-stop-head" style={{ color: pinColor }}>
+                      <BusFront size={11} />
+                    </span>
+                    {!onCurrentFloor && floorBadge && (
+                      <span className="pin-floor-tag">{floorBadge}</span>
+                    )}
+                  </button>
+
+                  {showLabel && (
+                    <PinFloatingLabel
+                      markerId={markerId}
+                      label={`BTR · ${stop.nameKo}`}
+                      borderColor={pinColor}
+                      variantClass="btr-stop"
+                      offFloor={!onCurrentFloor}
+                      floorBadge={floorBadge}
+                      showClose={!overlays.pinLabels && isPinned}
+                      onSelect={handleSelect}
+                      onClose={closePinLabel}
+                    />
+                  )}
+                </div>
+              );
+            })}
+
             {plottedLocks.map(({ id, lock, cx, cy, onCurrentFloor }) => {
               const sx = cx * zoom + pan.x;
               const sy = cy * zoom + pan.y;
@@ -2776,6 +2892,21 @@ export function MapViewer({
 
               <label className="overlay-check">
                 <span className="overlay-check-left">
+                  <span className="overlay-swatch" style={{ background: "#a3e635" }} />
+                  <span>BTR 정류장</span>
+                  <span className="overlay-count-badge">{mapPoi?.btrStops?.length ?? 0}</span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={overlays.btrStops}
+                  onChange={(e) =>
+                    onUpdateOverlays({ ...overlays, btrStops: e.target.checked })
+                  }
+                />
+              </label>
+
+              <label className="overlay-check">
+                <span className="overlay-check-left">
                   <span className="overlay-swatch" style={{ background: "var(--accent-bright)" }} />
                   전체 열쇠 잠금 문
                 </span>
@@ -3002,7 +3133,26 @@ export function MapViewer({
 
       {/* Selected Marker Detail Card */}
       {selectedDetail && (
-        <div className="hud-panel marker-detail-card">
+        <div
+          className="hud-panel marker-detail-card"
+          style={
+            selectedDetail.kind === "quest"
+              ? { borderLeft: `3px solid ${selectedDetail.color}` }
+              : selectedDetail.kind === "extract"
+                ? {
+                    borderLeft: `3px solid ${
+                      selectedDetail.extract.faction === "pmc"
+                        ? "var(--pmc)"
+                        : selectedDetail.extract.faction === "scav"
+                          ? "var(--scav)"
+                          : "var(--shared)"
+                    }`,
+                  }
+                : selectedDetail.kind === "btrStop"
+                  ? { borderLeft: "3px solid #a3e635" }
+                  : undefined
+          }
+        >
           <div className="marker-detail-head">
             <div>
               {selectedDetail.kind === "quest" && (
@@ -3047,6 +3197,19 @@ export function MapViewer({
                   <div style={{ fontSize: 11, color: "var(--text-1)", marginTop: 2 }}>
                     {selectedDetail.transit.descriptionEn} · 층:{" "}
                     {selectedDetail.transit.floor.join(", ")}
+                  </div>
+                </>
+              )}
+
+              {selectedDetail.kind === "btrStop" && (
+                <>
+                  <strong style={{ fontSize: 14, color: "#bef264" }}>
+                    BTR 정류장: {selectedDetail.stop.nameKo}
+                  </strong>
+                  <div style={{ fontSize: 11, color: "var(--text-1)", marginTop: 2 }}>
+                    {selectedDetail.stop.nameEn} · 정류장 #{selectedDetail.stop.stopNumber} · 층:{" "}
+                    {selectedDetail.stop.floor.join(", ")}
+                    {selectedDetail.stop.btrOnlyAccess ? " · BTR 전용 진입" : ""}
                   </div>
                 </>
               )}
@@ -3258,6 +3421,20 @@ export function MapViewer({
             </div>
           )}
 
+          {selectedDetail.kind === "btrStop" && (
+            <div className="marker-detail-body">
+              <div>
+                {selectedDetail.stop.noteKo ||
+                  "BTR-82A 장갑차가 정차하는 정류장입니다. 운전수 대화·보관함 은신처 전송·목적지 이동 서비스를 이용할 수 있습니다."}
+              </div>
+              <div style={{ fontSize: 11, color: "var(--text-2)" }}>
+                좌표: X {selectedDetail.stop.world.x.toFixed(1)}, Y{" "}
+                {selectedDetail.stop.world.y.toFixed(1)}, Z{" "}
+                {selectedDetail.stop.world.z.toFixed(1)}
+              </div>
+            </div>
+          )}
+
           {selectedDetail.kind === "bossSpawn" && (
             <div className="marker-detail-body">
               <div className="boss-detail-list">
@@ -3321,6 +3498,37 @@ export function MapViewer({
           )}
         </div>
       )}
+
+      {/* GIS Studio Status Bar */}
+      <div className="map-statusbar" aria-label="지도 상태 바">
+        <div className="map-statusbar-left">
+          <span>
+            MAP: {mapConfig.nameKo} ({mapConfig.nameEn})
+          </span>
+          <span className="statusbar-sep">·</span>
+          <span>
+            FLOOR:{" "}
+            {floorLayers.find((f) => f.nameEn === activeFloorName)?.nameKo ??
+              activeFloorName}
+          </span>
+          <span className="statusbar-sep">·</span>
+          <span>MODE: {renderMode.toUpperCase()}</span>
+        </div>
+        <div className="map-statusbar-right">
+          {plottedPlayer?.inBounds && playerLocation && (
+            <>
+              <span>
+                POS: X {playerLocation.x.toFixed(0)} Z{" "}
+                {playerLocation.z.toFixed(0)}
+              </span>
+              <span className="statusbar-sep">·</span>
+            </>
+          )}
+          <span>QUESTS: {mapActiveTasks.length} ACTIVE</span>
+          <span className="statusbar-sep">·</span>
+          <span>ZOOM: {Math.round(zoom * 100)}%</span>
+        </div>
+      </div>
     </div>
   );
 }

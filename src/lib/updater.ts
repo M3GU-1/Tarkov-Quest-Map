@@ -3,7 +3,7 @@ import { relaunch } from "@tauri-apps/plugin-process";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { isTauriRuntime } from "./persistence";
 
-export const APP_VERSION_FALLBACK = "0.2.1";
+export const APP_VERSION_FALLBACK = "0.2.2";
 export const GITHUB_RELEASES_URL =
   "https://github.com/M3GU-1/Tarkov-Quest-Map/releases";
 

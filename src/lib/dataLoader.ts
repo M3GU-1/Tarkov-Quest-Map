@@ -1,5 +1,6 @@
 import type {
   HideoutStationSpec,
+  ItemBrief,
   MapConfigEntry,
   MapInteriorSpec,
   MapPoiEntry,
@@ -49,6 +50,7 @@ export async function loadTarkovDataset(): Promise<TarkovDataset> {
     traders,
     hideoutStations,
     neededItemsById,
+    itemsLookupById,
   ] = await Promise.all([
     fetchJson<Record<string, MapConfigEntry>>("/data/maps/maps_config.json"),
     fetchJson<Record<string, MapPoiEntry>>("/data/maps/maps_poi.json"),
@@ -57,6 +59,9 @@ export async function loadTarkovDataset(): Promise<TarkovDataset> {
     fetchJson<TraderInfo[]>("/data/quests/traders.json"),
     fetchJson<HideoutStationSpec[]>("/data/hideout/hideout.json"),
     fetchJson<Record<string, NeededItemMeta>>("/data/items/needed_items.json"),
+    fetchJson<Record<string, ItemBrief>>("/data/quests/items_lookup.json").catch(
+      () => ({}) as Record<string, ItemBrief>,
+    ),
   ]);
 
   const canonicalMaps = Object.values(mapsConfig)
@@ -106,6 +111,7 @@ export async function loadTarkovDataset(): Promise<TarkovDataset> {
     hideoutStations,
     hideoutById,
     neededItemsById,
+    itemsLookupById,
   };
 }
 

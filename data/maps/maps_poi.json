@@ -2681,7 +2681,8 @@
         ]
       }
     ],
-    "roamingBosses": []
+    "roamingBosses": [],
+    "btrStops": []
   },
   "customs": {
     "id": "56f40101d2720b2a4d8b45d6",
@@ -11697,7 +11698,8 @@
         "locationChance": 1.0,
         "escorts": []
       }
-    ]
+    ],
+    "btrStops": []
   },
   "woods": {
     "id": "5704e3c2d2720bac5b8b4567",
@@ -26000,6 +26002,248 @@
         "spawnChancePve": 0.25,
         "locationChance": 1.0,
         "escorts": []
+      }
+    ],
+    "btrStops": [
+      {
+        "id": "woods:btr:1",
+        "rawKey": "Trading/Dialog/PlayerTaxi/Woods/p1/Name",
+        "stopNumber": 1,
+        "nameEn": "Scav Bunker",
+        "nameKo": "스캐브 벙커",
+        "btrOnlyAccess": false,
+        "noteKo": null,
+        "world": {
+          "x": 178.1,
+          "y": 23.95,
+          "z": -718.51
+        },
+        "floor": [
+          "Ground Level"
+        ],
+        "projected": {
+          "tilePxZ0": [
+            79.9125,
+            34.5664
+          ],
+          "normX": 0.332552,
+          "normY": 0.144167,
+          "boundsNormX": 0.332552,
+          "boundsNormY": 0.144167,
+          "inBounds": true,
+          "svgX": 489.779,
+          "svgY": 204.803
+        }
+      },
+      {
+        "id": "woods:btr:2",
+        "rawKey": "Trading/Dialog/PlayerTaxi/Woods/p2/Name",
+        "stopNumber": 2,
+        "nameEn": "Sunken Village",
+        "nameKo": "수몰 마을",
+        "btrOnlyAccess": false,
+        "noteKo": null,
+        "world": {
+          "x": -175.84,
+          "y": 12.32,
+          "z": -667.2
+        },
+        "floor": [
+          "Ground Level"
+        ],
+        "projected": {
+          "tilePxZ0": [
+            145.5683,
+            44.0844
+          ],
+          "normX": 0.584108,
+          "normY": 0.182006,
+          "boundsNormX": 0.584108,
+          "boundsNormY": 0.182006,
+          "inBounds": true,
+          "svgX": 860.27,
+          "svgY": 258.557
+        }
+      },
+      {
+        "id": "woods:btr:3",
+        "rawKey": "Trading/Dialog/PlayerTaxi/Woods/p3/Name",
+        "stopNumber": 3,
+        "nameEn": "Junction",
+        "nameKo": "삼거리 교차로",
+        "btrOnlyAccess": false,
+        "noteKo": null,
+        "world": {
+          "x": -94.28,
+          "y": 26.15,
+          "z": -389.26
+        },
+        "floor": [
+          "Ground Level"
+        ],
+        "projected": {
+          "tilePxZ0": [
+            130.4389,
+            95.6423
+          ],
+          "normX": 0.526141,
+          "normY": 0.386976,
+          "boundsNormX": 0.526141,
+          "boundsNormY": 0.386976,
+          "inBounds": true,
+          "svgX": 774.896,
+          "svgY": 549.738
+        }
+      },
+      {
+        "id": "woods:btr:4",
+        "rawKey": "Trading/Dialog/PlayerTaxi/Woods/p4/Name",
+        "stopNumber": 4,
+        "nameEn": "Sawmill",
+        "nameKo": "제재소",
+        "btrOnlyAccess": false,
+        "noteKo": null,
+        "world": {
+          "x": -2.15,
+          "y": 8.128,
+          "z": -139.15
+        },
+        "floor": [
+          "Ground Level"
+        ],
+        "projected": {
+          "tilePxZ0": [
+            113.3488,
+            142.0377
+          ],
+          "normX": 0.460661,
+          "normY": 0.571423,
+          "boundsNormX": 0.460661,
+          "boundsNormY": 0.571423,
+          "inBounds": true,
+          "svgX": 678.458,
+          "svgY": 811.764
+        }
+      },
+      {
+        "id": "woods:btr:5",
+        "rawKey": "Trading/Dialog/PlayerTaxi/Woods/p5/Name",
+        "stopNumber": 5,
+        "nameEn": "USEC Checkpoint",
+        "nameKo": "USEC 검문소",
+        "btrOnlyAccess": false,
+        "noteKo": null,
+        "world": {
+          "x": 240.12,
+          "y": -2.088,
+          "z": -65.14
+        },
+        "floor": [
+          "Ground Level"
+        ],
+        "projected": {
+          "tilePxZ0": [
+            68.4077,
+            155.7665
+          ],
+          "normX": 0.288472,
+          "normY": 0.626003,
+          "boundsNormX": 0.288472,
+          "boundsNormY": 0.626003,
+          "inBounds": true,
+          "svgX": 424.859,
+          "svgY": 889.299
+        }
+      },
+      {
+        "id": "woods:btr:6",
+        "rawKey": "Trading/Dialog/PlayerTaxi/Woods/p6/Name",
+        "stopNumber": 6,
+        "nameEn": "Emercom Base",
+        "nameKo": "EMERCOM 기지",
+        "btrOnlyAccess": false,
+        "noteKo": null,
+        "world": {
+          "x": -138.877,
+          "y": -6.755,
+          "z": 243.119
+        },
+        "floor": [
+          "Ground Level"
+        ],
+        "projected": {
+          "tilePxZ0": [
+            138.7117,
+            212.9486
+          ],
+          "normX": 0.557837,
+          "normY": 0.853333,
+          "boundsNormX": 0.557837,
+          "boundsNormY": 0.853333,
+          "inBounds": true,
+          "svgX": 821.579,
+          "svgY": 1212.244
+        }
+      },
+      {
+        "id": "woods:btr:7",
+        "rawKey": "Trading/Dialog/PlayerTaxi/Woods/p7/Name",
+        "stopNumber": 7,
+        "nameEn": "Old Sawmill",
+        "nameKo": "구 제재소",
+        "btrOnlyAccess": false,
+        "noteKo": null,
+        "world": {
+          "x": -495.36,
+          "y": 21.834,
+          "z": -262.64
+        },
+        "floor": [
+          "Ground Level"
+        ],
+        "projected": {
+          "tilePxZ0": [
+            204.8393,
+            119.1303
+          ],
+          "normX": 0.811201,
+          "normY": 0.480354,
+          "boundsNormX": 0.811201,
+          "boundsNormY": 0.480354,
+          "inBounds": true,
+          "svgX": 1194.731,
+          "svgY": 682.391
+        }
+      },
+      {
+        "id": "woods:btr:8",
+        "rawKey": "Trading/Dialog/PlayerTaxi/Woods/p8/Name",
+        "stopNumber": 8,
+        "nameEn": "Train Depot",
+        "nameKo": "열차 차량기지",
+        "btrOnlyAccess": true,
+        "noteKo": "BTR 탑승으로만 안전하게 진입 가능한 특수 구역(Train Depot) 정류장입니다. 도보 진입 시 저격·지뢰 위험이 있습니다.",
+        "world": {
+          "x": -633.21,
+          "y": 8.19,
+          "z": 141.54
+        },
+        "floor": [
+          "Ground Level"
+        ],
+        "projected": {
+          "tilePxZ0": [
+            230.4105,
+            194.1057
+          ],
+          "normX": 0.909176,
+          "normY": 0.778422,
+          "boundsNormX": 0.909176,
+          "boundsNormY": 0.778422,
+          "inBounds": true,
+          "svgX": 1339.027,
+          "svgY": 1105.826
+        }
       }
     ]
   },
@@ -44152,7 +44396,8 @@
         "locationChance": 1.0,
         "escorts": []
       }
-    ]
+    ],
+    "btrStops": []
   },
   "shoreline": {
     "id": "5704e554d2720bac5b8b456e",
@@ -55519,7 +55764,8 @@
         "locationChance": 1.0,
         "escorts": []
       }
-    ]
+    ],
+    "btrStops": []
   },
   "reserve": {
     "id": "5704e5fad2720bc05b8b4567",
@@ -61427,7 +61673,8 @@
         ]
       }
     ],
-    "roamingBosses": []
+    "roamingBosses": [],
+    "btrStops": []
   },
   "interchange": {
     "id": "5714dbc024597771384a510d",
@@ -69214,7 +69461,8 @@
         ]
       }
     ],
-    "roamingBosses": []
+    "roamingBosses": [],
+    "btrStops": []
   },
   "streets-of-tarkov": {
     "id": "5714dc692459777137212e12",
@@ -85001,7 +85249,189 @@
         ]
       }
     ],
-    "roamingBosses": []
+    "roamingBosses": [],
+    "btrStops": [
+      {
+        "id": "streets-of-tarkov:btr:1",
+        "rawKey": "Trading/Dialog/PlayerTaxi/TarkovStreets/p1/Name",
+        "stopNumber": 1,
+        "nameEn": "Rodina Cinema",
+        "nameKo": "로디나 영화관",
+        "btrOnlyAccess": false,
+        "noteKo": null,
+        "world": {
+          "x": -146.502,
+          "y": 2.122,
+          "z": 402.771
+        },
+        "floor": [
+          "Ground Level"
+        ],
+        "projected": {
+          "tilePxZ0": [
+            55.6708,
+            153.053
+          ],
+          "normX": 0.77861,
+          "normY": 0.843738,
+          "boundsNormX": 0.77861,
+          "boundsNormY": 0.843738,
+          "inBounds": true,
+          "svgX": 471.311,
+          "svgY": 701.633
+        }
+      },
+      {
+        "id": "streets-of-tarkov:btr:2",
+        "rawKey": "Trading/Dialog/PlayerTaxi/TarkovStreets/p2/Name",
+        "stopNumber": 2,
+        "nameEn": "Tram",
+        "nameKo": "트램",
+        "btrOnlyAccess": false,
+        "noteKo": null,
+        "world": {
+          "x": -225.285,
+          "y": 2.135,
+          "z": 236.344
+        },
+        "floor": [
+          "Ground Level"
+        ],
+        "projected": {
+          "tilePxZ0": [
+            85.6083,
+            89.8107
+          ],
+          "normX": 0.909262,
+          "normY": 0.642496,
+          "boundsNormX": 0.909262,
+          "boundsNormY": 0.642496,
+          "inBounds": true,
+          "svgX": 550.398,
+          "svgY": 534.285
+        }
+      },
+      {
+        "id": "streets-of-tarkov:btr:3",
+        "rawKey": "Trading/Dialog/PlayerTaxi/TarkovStreets/p3/Name",
+        "stopNumber": 3,
+        "nameEn": "City Center",
+        "nameKo": "도심 중앙",
+        "btrOnlyAccess": false,
+        "noteKo": null,
+        "world": {
+          "x": -4.03,
+          "y": 2.189,
+          "z": 202.88
+        },
+        "floor": [
+          "Ground Level"
+        ],
+        "projected": {
+          "tilePxZ0": [
+            1.5314,
+            77.0944
+          ],
+          "normX": 0.542338,
+          "normY": 0.602031,
+          "boundsNormX": 0.542338,
+          "boundsNormY": 0.602031,
+          "inBounds": true,
+          "svgX": 328.29,
+          "svgY": 500.636
+        }
+      },
+      {
+        "id": "streets-of-tarkov:btr:4",
+        "rawKey": "Trading/Dialog/PlayerTaxi/TarkovStreets/p4/Name",
+        "stopNumber": 4,
+        "nameEn": "Collapsed Crane",
+        "nameKo": "무너진 크레인",
+        "btrOnlyAccess": false,
+        "noteKo": null,
+        "world": {
+          "x": 207.25,
+          "y": 3.2,
+          "z": 248.83
+        },
+        "floor": [
+          "Ground Level"
+        ],
+        "projected": {
+          "tilePxZ0": [
+            -78.755,
+            94.5554
+          ],
+          "normX": 0.191957,
+          "normY": 0.657594,
+          "boundsNormX": 0.191957,
+          "boundsNormY": 0.657594,
+          "inBounds": true,
+          "svgX": 116.196,
+          "svgY": 546.84
+        }
+      },
+      {
+        "id": "streets-of-tarkov:btr:5",
+        "rawKey": "Trading/Dialog/PlayerTaxi/TarkovStreets/p5/Name",
+        "stopNumber": 5,
+        "nameEn": "Old Scav Checkpoint",
+        "nameKo": "구 스캐브 검문소",
+        "btrOnlyAccess": false,
+        "noteKo": null,
+        "world": {
+          "x": 126.23,
+          "y": -2.559,
+          "z": 35.47
+        },
+        "floor": [
+          "Ground Level"
+        ],
+        "projected": {
+          "tilePxZ0": [
+            -47.9674,
+            13.4786
+          ],
+          "normX": 0.326318,
+          "normY": 0.399601,
+          "boundsNormX": 0.326318,
+          "boundsNormY": 0.399601,
+          "inBounds": true,
+          "svgX": 197.528,
+          "svgY": 332.299
+        }
+      },
+      {
+        "id": "streets-of-tarkov:btr:6",
+        "rawKey": "Trading/Dialog/PlayerTaxi/TarkovStreets/p6/Name",
+        "stopNumber": 6,
+        "nameEn": "Pinewood Hotel",
+        "nameKo": "파인우드 호텔",
+        "btrOnlyAccess": false,
+        "noteKo": null,
+        "world": {
+          "x": -125.01,
+          "y": 0.737,
+          "z": 72.014
+        },
+        "floor": [
+          "Ground Level"
+        ],
+        "projected": {
+          "tilePxZ0": [
+            47.5038,
+            27.3653
+          ],
+          "normX": 0.742968,
+          "normY": 0.44379,
+          "boundsNormX": 0.742968,
+          "boundsNormY": 0.44379,
+          "inBounds": true,
+          "svgX": 449.737,
+          "svgY": 369.045
+        }
+      }
+    ]
   },
   "night-factory": {
     "id": "59fc81d786f774390775787e",
@@ -90415,7 +90845,8 @@
         ]
       }
     ],
-    "roamingBosses": []
+    "roamingBosses": [],
+    "btrStops": []
   },
   "ground-zero": {
     "id": "653e6760052c01c1c805532f",
@@ -94951,7 +95382,8 @@
       }
     ],
     "bossSpawns": [],
-    "roamingBosses": []
+    "roamingBosses": [],
+    "btrStops": []
   },
   "ground-zero-21": {
     "id": "65b8d6f5cdde2479cb2a3125",
@@ -101473,7 +101905,8 @@
         ]
       }
     ],
-    "roamingBosses": []
+    "roamingBosses": [],
+    "btrStops": []
   },
   "the-labyrinth": {
     "id": "6733700029c367a3d40b02af",
@@ -104489,7 +104922,8 @@
         ]
       }
     ],
-    "roamingBosses": []
+    "roamingBosses": [],
+    "btrStops": []
   },
   "ground-zero-tutorial": {
     "id": "68236e8153654e8c1200798a",
@@ -107010,7 +107444,8 @@
         ]
       }
     ],
-    "roamingBosses": []
+    "roamingBosses": [],
+    "btrStops": []
   },
   "the-lab-dark": {
     "id": "6a294a5b5eb5f9a1700417b7",

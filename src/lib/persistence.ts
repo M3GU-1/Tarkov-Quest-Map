@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
+  EftLogInsightsResult,
   LocationTrackerSettings,
   OverlaySettings,
   QuestLogSyncSettings,
@@ -7,12 +8,14 @@ import type {
 } from "../types/tarkov";
 
 const LOCAL_STORAGE_KEY = "tarkov_quest_map_state_v1";
+const LOG_INSIGHTS_STORAGE_KEY = "tarkov_quest_map_log_insights_v1";
 
 export const DEFAULT_OVERLAYS: OverlaySettings = {
   quests: true,
   pmcExtracts: true,
   scavExtracts: false,
   transits: false,
+  btrStops: true,
   locks: false,
   labels: true,
   hazards: false,
@@ -38,6 +41,8 @@ export const DEFAULT_QUEST_LOG_SYNC: QuestLogSyncSettings = {
   autoCompleteFinished: true,
   autoCompletePrereqs: false,
   gameModeFilter: "all",
+  autoSwitchMap: true,
+  expiryAlertsEnabled: true,
 };
 
 export const DEFAULT_USER_STATE: UserState = {
@@ -49,6 +54,7 @@ export const DEFAULT_USER_STATE: UserState = {
   locationTracker: { ...DEFAULT_LOCATION_TRACKER },
   hideoutLevels: {},
   questLogSync: { ...DEFAULT_QUEST_LOG_SYNC },
+  dismissedMailIds: [],
 };
 
 export function isTauriRuntime(): boolean {
@@ -68,6 +74,19 @@ function normalizeHideoutLevels(raw: unknown): Record<string, number> {
   return out;
 }
 
+function normalizeDismissedMailIds(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const v of raw) {
+    if (typeof v === "string" && v && !seen.has(v)) {
+      seen.add(v);
+      out.push(v);
+    }
+  }
+  return out;
+}
+
 function normalizeUserState(raw: Partial<UserState> | null | undefined): UserState {
   if (!raw || typeof raw !== "object") {
     return {
@@ -76,6 +95,7 @@ function normalizeUserState(raw: Partial<UserState> | null | undefined): UserSta
       locationTracker: { ...DEFAULT_LOCATION_TRACKER },
       hideoutLevels: {},
       questLogSync: { ...DEFAULT_QUEST_LOG_SYNC },
+      dismissedMailIds: [],
     };
   }
   return {
@@ -100,6 +120,7 @@ function normalizeUserState(raw: Partial<UserState> | null | undefined): UserSta
       ...DEFAULT_QUEST_LOG_SYNC,
       ...(raw.questLogSync && typeof raw.questLogSync === "object" ? raw.questLogSync : {}),
     },
+    dismissedMailIds: normalizeDismissedMailIds(raw.dismissedMailIds),
   };
 }
 
@@ -157,5 +178,39 @@ export async function saveUserState(state: UserState): Promise<void> {
     await invoke("save_user_state", { state: normalized });
   } catch (err) {
     console.warn("Failed to save state via Tauri backend:", err);
+  }
+}
+
+export function loadLogInsightsCache(): EftLogInsightsResult | null {
+  try {
+    const raw = window.localStorage.getItem(LOG_INSIGHTS_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<EftLogInsightsResult>;
+    if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.raids) || !Array.isArray(parsed.mails)) {
+      return null;
+    }
+    return {
+      resolvedPath: typeof parsed.resolvedPath === "string" ? parsed.resolvedPath : "",
+      sessionsScanned: typeof parsed.sessionsScanned === "number" ? parsed.sessionsScanned : 0,
+      raids: parsed.raids,
+      mails: parsed.mails,
+      fleaRatings: Array.isArray(parsed.fleaRatings) ? parsed.fleaRatings : [],
+      detectedModes: Array.isArray(parsed.detectedModes) ? parsed.detectedModes : [],
+      latestRaidAt: typeof parsed.latestRaidAt === "string" ? parsed.latestRaidAt : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveLogInsightsCache(data: EftLogInsightsResult | null): void {
+  try {
+    if (!data) {
+      window.localStorage.removeItem(LOG_INSIGHTS_STORAGE_KEY);
+      return;
+    }
+    window.localStorage.setItem(LOG_INSIGHTS_STORAGE_KEY, JSON.stringify(data));
+  } catch (err) {
+    console.warn("Failed to persist log insights cache:", err);
   }
 }

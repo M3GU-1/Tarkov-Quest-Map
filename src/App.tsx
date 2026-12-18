@@ -3,8 +3,11 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { X } from "lucide-react";
 import type {
+  EftLogInsightsResult,
   FleaMarketSnapshot,
+  FleaRatingEvent,
   LocationTrackerSettings,
+  MailExpiryItem,
   MarketGameMode,
   OverlaySettings,
   PlayerLocation,
@@ -12,6 +15,7 @@ import type {
   QuestLogScanResult,
   QuestLogSyncSettings,
   QuestLogWatcherStatus,
+  RaidMapDetectedEvent,
   TarkovDataset,
   TarkovTask,
   UserState,
@@ -21,7 +25,9 @@ import { loadTarkovDataset } from "./lib/dataLoader";
 import {
   DEFAULT_USER_STATE,
   isTauriRuntime,
+  loadLogInsightsCache,
   loadUserState,
+  saveLogInsightsCache,
   saveUserState,
 } from "./lib/persistence";
 import { parseTarkovScreenshotFilename } from "./lib/screenshotParser";
@@ -29,6 +35,12 @@ import {
   parseUploadedLogFiles,
   summarizeScanAgainstDataset,
 } from "./lib/questLogParser";
+import {
+  mergeFleaRatings,
+  mergeMailItems,
+  parseUploadedLogInsights,
+  summarizeMailInbox,
+} from "./lib/eftLogInsights";
 import {
   aggregateNeededItems,
   collectPrerequisiteChainIds,
@@ -56,6 +68,8 @@ import { SettingsModal } from "./components/SettingsModal";
 import { NeededItemsView } from "./components/NeededItemsView";
 import { ProgressView } from "./components/ProgressView";
 import { FleaMarketView } from "./components/FleaMarketView";
+import { HistoryView } from "./components/HistoryView";
+import { ExpiryInboxModal } from "./components/ExpiryInboxModal";
 import { QuestDetailModal } from "./components/QuestDetailModal";
 
 interface BrowserFileEntry {
@@ -109,6 +123,20 @@ export default function App() {
   const [lastQuestScanSummary, setLastQuestScanSummary] = useState<QuestLogScanResult | null>(
     null,
   );
+  const [logInsights, setLogInsights] = useState<EftLogInsightsResult | null>(() =>
+    loadLogInsightsCache(),
+  );
+  const [logInsightsLoading, setLogInsightsLoading] = useState(false);
+  const [logInsightsError, setLogInsightsError] = useState<string | null>(null);
+  const [expiryInboxOpen, setExpiryInboxOpen] = useState(false);
+  const [autoSwitchToast, setAutoSwitchToast] = useState<{
+    mapKey: string;
+    mapNameKo: string;
+    raidMode: string;
+    isTransit: boolean;
+    nonce: number;
+  } | null>(null);
+  const [clockNowMs, setClockNowMs] = useState(() => Date.now());
 
   const [marketSnapshot, setMarketSnapshot] = useState<FleaMarketSnapshot | null>(null);
   const [marketLoading, setMarketLoading] = useState(false);
@@ -119,6 +147,12 @@ export default function App() {
   const marketReqSeqRef = useRef(0);
   const browserDirHandleRef = useRef<BrowserDirectoryHandle | null>(null);
   const browserSeenFilesRef = useRef<Set<string>>(new Set());
+  const autoSwitchEnabledRef = useRef(userState.questLogSync.autoSwitchMap);
+  const selectedMapKeyRef = useRef<string | null>(selectedMapKey);
+  const initialInsightsFetchedRef = useRef(false);
+
+  autoSwitchEnabledRef.current = userState.questLogSync.autoSwitchMap;
+  selectedMapKeyRef.current = selectedMapKey;
 
   const supportsBrowserDirPicker =
     typeof window !== "undefined" &&
@@ -436,24 +470,61 @@ export default function App() {
     }
   }, []);
 
+  const updateLogInsights = useCallback((next: EftLogInsightsResult) => {
+    setLogInsights(next);
+    saveLogInsightsCache(next);
+  }, []);
+
+  const handleRefreshLogInsights = useCallback(
+    async (overridePath?: string): Promise<EftLogInsightsResult | null> => {
+      const targetPath = (overridePath ?? userState.questLogSync.logsDir).trim();
+      if (!isTauriRuntime() || !targetPath) return null;
+      setLogInsightsLoading(true);
+      setLogInsightsError(null);
+      try {
+        const res = await invoke<EftLogInsightsResult>("scan_eft_log_insights", {
+          path: targetPath,
+          gameModeFilter: userState.questLogSync.gameModeFilter,
+        });
+        updateLogInsights(res);
+        return res;
+      } catch (err) {
+        setLogInsightsError(err instanceof Error ? err.message : String(err));
+        return null;
+      } finally {
+        setLogInsightsLoading(false);
+      }
+    },
+    [userState.questLogSync.logsDir, userState.questLogSync.gameModeFilter, updateLogInsights],
+  );
+
   const handleScanQuestLogs = useCallback(
     async (overridePath?: string): Promise<QuestLogScanResult | null> => {
       const targetPath = (overridePath ?? userState.questLogSync.logsDir).trim();
       if (!isTauriRuntime()) return null;
       try {
         setQuestLogWatcherError(null);
-        const res = await invoke<QuestLogScanResult>("scan_quest_logs", {
-          path: targetPath,
-          gameModeFilter: userState.questLogSync.gameModeFilter,
-        });
+        const [res, insightsRes] = await Promise.all([
+          invoke<QuestLogScanResult>("scan_quest_logs", {
+            path: targetPath,
+            gameModeFilter: userState.questLogSync.gameModeFilter,
+          }),
+          invoke<EftLogInsightsResult>("scan_eft_log_insights", {
+            path: targetPath,
+            gameModeFilter: userState.questLogSync.gameModeFilter,
+          }).catch(() => null),
+        ]);
         setLastQuestScanSummary(res);
+        if (insightsRes) {
+          updateLogInsights(insightsRes);
+        }
         return res;
       } catch (err) {
         setQuestLogWatcherError(err instanceof Error ? err.message : String(err));
         return null;
       }
     },
-    [userState.questLogSync.logsDir, userState.questLogSync.gameModeFilter],
+    [userState.questLogSync.logsDir, userState.questLogSync.gameModeFilter, updateLogInsights],
   );
 
   const handleParseUploadedQuestLogs = useCallback(
@@ -461,16 +532,54 @@ export default function App() {
       if (files.length === 0) return null;
       try {
         setQuestLogWatcherError(null);
-        const res = await parseUploadedLogFiles(files, userState.questLogSync.gameModeFilter);
+        setLogInsightsLoading(true);
+        setLogInsightsError(null);
+        const [res, insightsRes] = await Promise.all([
+          parseUploadedLogFiles(files, userState.questLogSync.gameModeFilter),
+          parseUploadedLogInsights(files, userState.questLogSync.gameModeFilter),
+        ]);
         setLastQuestScanSummary(res);
+        updateLogInsights(insightsRes);
         return res;
       } catch (err) {
-        setQuestLogWatcherError(err instanceof Error ? err.message : String(err));
+        const msg = err instanceof Error ? err.message : String(err);
+        setQuestLogWatcherError(msg);
+        setLogInsightsError(msg);
         return null;
+      } finally {
+        setLogInsightsLoading(false);
       }
     },
-    [userState.questLogSync.gameModeFilter],
+    [userState.questLogSync.gameModeFilter, updateLogInsights],
   );
+
+  const handleDismissMailIds = useCallback((ids: string[]) => {
+    if (ids.length === 0) return;
+    setUserState((prev) => {
+      const set = new Set(prev.dismissedMailIds);
+      let changed = false;
+      for (const id of ids) {
+        if (!set.has(id)) {
+          set.add(id);
+          changed = true;
+        }
+      }
+      return changed ? { ...prev, dismissedMailIds: Array.from(set) } : prev;
+    });
+  }, []);
+
+  const handleRestoreMailIds = useCallback((ids: string[]) => {
+    if (ids.length === 0) return;
+    const removeSet = new Set(ids);
+    setUserState((prev) => ({
+      ...prev,
+      dismissedMailIds: prev.dismissedMailIds.filter((id) => !removeSet.has(id)),
+    }));
+  }, []);
+
+  const handleClearDismissedMails = useCallback(() => {
+    setUserState((prev) => ({ ...prev, dismissedMailIds: [] }));
+  }, []);
 
   const handleApplyQuestLogScan = useCallback(
     (
@@ -566,6 +675,7 @@ export default function App() {
       });
 
       setUserState((prev) => {
+        if (!prev.questLogSync.enabled) return prev;
         const { autoAddStarted, autoCompleteFinished, autoCompletePrereqs } = prev.questLogSync;
         if (!autoAddStarted && !autoCompleteFinished) return prev;
 
@@ -722,10 +832,13 @@ export default function App() {
     userState.locationTracker.screenshotDir,
   ]);
 
-  // Tauri native quest log live watcher event listener + lifecycle
+  // Tauri native quest + map + mail live watcher event listeners & lifecycle
   useEffect(() => {
     if (!isTauriRuntime()) return;
-    let unlisten: UnlistenFn | null = null;
+    let unlistenQuest: UnlistenFn | null = null;
+    let unlistenMap: UnlistenFn | null = null;
+    let unlistenMail: UnlistenFn | null = null;
+    let unlistenRating: UnlistenFn | null = null;
     let cancelled = false;
 
     listen<QuestLogEvent[]>("quest-log-events", (event) => {
@@ -735,23 +848,129 @@ export default function App() {
     })
       .then((fn) => {
         if (cancelled) fn();
-        else unlisten = fn;
+        else unlistenQuest = fn;
       })
       .catch((err) => {
         console.warn("Failed to listen quest-log-events:", err);
       });
 
+    listen<MailExpiryItem[]>("mail-expiry-events", (event) => {
+      if (cancelled || !Array.isArray(event.payload) || event.payload.length === 0) return;
+      setLogInsights((prev) => {
+        const base: EftLogInsightsResult = prev ?? {
+          resolvedPath: userState.questLogSync.logsDir || "",
+          sessionsScanned: 1,
+          raids: [],
+          mails: [],
+          fleaRatings: [],
+          detectedModes: [],
+          latestRaidAt: null,
+        };
+        const next: EftLogInsightsResult = {
+          ...base,
+          mails: mergeMailItems(base.mails, event.payload),
+        };
+        saveLogInsightsCache(next);
+        return next;
+      });
+    })
+      .then((fn) => {
+        if (cancelled) fn();
+        else unlistenMail = fn;
+      })
+      .catch((err) => {
+        console.warn("Failed to listen mail-expiry-events:", err);
+      });
+
+    listen<FleaRatingEvent[]>("flea-rating-events", (event) => {
+      if (cancelled || !Array.isArray(event.payload) || event.payload.length === 0) return;
+      setLogInsights((prev) => {
+        const base: EftLogInsightsResult = prev ?? {
+          resolvedPath: userState.questLogSync.logsDir || "",
+          sessionsScanned: 1,
+          raids: [],
+          mails: [],
+          fleaRatings: [],
+          detectedModes: [],
+          latestRaidAt: null,
+        };
+        const next: EftLogInsightsResult = {
+          ...base,
+          fleaRatings: mergeFleaRatings(base.fleaRatings, event.payload),
+        };
+        saveLogInsightsCache(next);
+        return next;
+      });
+    })
+      .then((fn) => {
+        if (cancelled) fn();
+        else unlistenRating = fn;
+      })
+      .catch((err) => {
+        console.warn("Failed to listen flea-rating-events:", err);
+      });
+
+    listen<RaidMapDetectedEvent>("raid-map-detected", (event) => {
+      if (cancelled || !event.payload || !autoSwitchEnabledRef.current || !dataset) return;
+      const mapCfg = dataset.mapsConfig[event.payload.mapKey];
+      if (!mapCfg) return;
+
+      const targetKey = mapCfg.canonicalMapKey || event.payload.mapKey;
+      const isDifferentMap = selectedMapKeyRef.current !== targetKey;
+      setActiveView("maps");
+      setSelectedMapKey(targetKey);
+      if (isDifferentMap) {
+        setFocusedTaskId(null);
+        setFocusRequest(null);
+        setCutawayModalState({ open: false });
+        handleClearPlayerLocation();
+      }
+      setAutoSwitchToast({
+        mapKey: targetKey,
+        mapNameKo: mapCfg.nameKo,
+        raidMode: event.payload.raidMode,
+        isTransit: event.payload.isTransit,
+        nonce: Date.now(),
+      });
+      window.setTimeout(() => {
+        void handleRefreshLogInsights();
+      }, 1500);
+    })
+      .then((fn) => {
+        if (cancelled) fn();
+        else unlistenMap = fn;
+      })
+      .catch((err) => {
+        console.warn("Failed to listen raid-map-detected:", err);
+      });
+
     return () => {
       cancelled = true;
-      if (unlisten) unlisten();
+      if (unlistenQuest) unlistenQuest();
+      if (unlistenMail) unlistenMail();
+      if (unlistenRating) unlistenRating();
+      if (unlistenMap) unlistenMap();
     };
-  }, [handleIncomingQuestLogEvents]);
+  }, [
+    dataset,
+    handleIncomingQuestLogEvents,
+    handleClearPlayerLocation,
+    handleRefreshLogInsights,
+    userState.questLogSync.logsDir,
+  ]);
 
   useEffect(() => {
     if (!stateLoaded || !isTauriRuntime()) return;
-    const { enabled, logsDir, gameModeFilter } = userState.questLogSync;
+    const {
+      enabled,
+      autoSwitchMap,
+      expiryAlertsEnabled,
+      logsDir,
+      gameModeFilter,
+    } = userState.questLogSync;
+    const anyEnabled = enabled || autoSwitchMap || expiryAlertsEnabled;
 
-    if (!enabled || !logsDir.trim()) {
+    if (!anyEnabled || !logsDir.trim()) {
       void invoke<QuestLogWatcherStatus>("stop_quest_log_watcher")
         .then((st) => {
           setQuestLogWatcherStatus(st);
@@ -783,9 +1002,32 @@ export default function App() {
   }, [
     stateLoaded,
     userState.questLogSync.enabled,
+    userState.questLogSync.autoSwitchMap,
+    userState.questLogSync.expiryAlertsEnabled,
     userState.questLogSync.logsDir,
     userState.questLogSync.gameModeFilter,
   ]);
+
+  // Initial background log insights scan when Tauri logsDir is configured
+  useEffect(() => {
+    if (!stateLoaded || !isTauriRuntime()) return;
+    if (!userState.questLogSync.logsDir.trim() || initialInsightsFetchedRef.current) return;
+    initialInsightsFetchedRef.current = true;
+    void handleRefreshLogInsights();
+  }, [stateLoaded, userState.questLogSync.logsDir, handleRefreshLogInsights]);
+
+  // Refresh clock ticker for mail expiration badge counts every 60s
+  useEffect(() => {
+    const timer = window.setInterval(() => setClockNowMs(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  // Auto-hide auto-map-switch toast
+  useEffect(() => {
+    if (!autoSwitchToast) return;
+    const timer = window.setTimeout(() => setAutoSwitchToast(null), 5500);
+    return () => window.clearTimeout(timer);
+  }, [autoSwitchToast]);
 
   // Flea Market live fetch when viewing market or items tab
   useEffect(() => {
@@ -1042,6 +1284,14 @@ export default function App() {
     () => new Set(userState.completedObjectiveIds),
     [userState.completedObjectiveIds],
   );
+  const dismissedMailSet = useMemo(
+    () => new Set(userState.dismissedMailIds),
+    [userState.dismissedMailIds],
+  );
+  const inboxSummary = useMemo(
+    () => summarizeMailInbox(logInsights?.mails ?? [], dismissedMailSet, clockNowMs),
+    [logInsights?.mails, dismissedMailSet, clockNowMs],
+  );
   const currentDetailTaskId =
     questDetailHistory.length > 0
       ? questDetailHistory[questDetailHistory.length - 1]
@@ -1151,7 +1401,18 @@ export default function App() {
           userState.locationTracker.enabled &&
           (isTauriRuntime() ? Boolean(watcherStatus?.watching) : Boolean(browserDirName || userState.locationTracker.screenshotDir.trim()))
         }
+        logWatcherActive={
+          (userState.questLogSync.enabled ||
+            userState.questLogSync.autoSwitchMap ||
+            userState.questLogSync.expiryAlertsEnabled) &&
+          isTauriRuntime() &&
+          Boolean(questLogWatcherStatus?.watching)
+        }
         hasPlayerLocation={Boolean(playerLocation)}
+        expiryAlertsEnabled={userState.questLogSync.expiryAlertsEnabled}
+        activeMailCount={inboxSummary.activeCount}
+        urgentMailCount={inboxSummary.urgentCount}
+        raidCount={logInsights?.raids.length ?? 0}
         updateState={updateState}
         onSelectView={(v) => setActiveView(v)}
         onBackToSelector={() => {
@@ -1162,6 +1423,7 @@ export default function App() {
           setCutawayModalState({ open: false });
         }}
         onOpenQuestDrawer={() => setQuestDrawerOpen(true)}
+        onOpenExpiryInbox={() => setExpiryInboxOpen(true)}
         onOpenSettings={() => {
           setSettingsTab("location");
           setSettingsOpen(true);
@@ -1172,7 +1434,30 @@ export default function App() {
         }}
       />
 
-      {activeView === "items" ? (
+      {activeView === "history" ? (
+        <HistoryView
+          insights={logInsights}
+          loading={logInsightsLoading}
+          error={logInsightsError}
+          logsDir={userState.questLogSync.logsDir}
+          mapsConfig={dataset.mapsConfig}
+          itemsLookupById={dataset.itemsLookupById}
+          neededItemsById={dataset.neededItemsById}
+          onRefreshFromDisk={() => void handleRefreshLogInsights()}
+          onUploadLogFiles={(files) => void handleParseUploadedQuestLogs(files)}
+          onOpenMap={(mk) => {
+            setActiveView("maps");
+            setSelectedMapKey(mk);
+            setFocusedTaskId(null);
+            setFocusRequest(null);
+            setCutawayModalState({ open: false });
+          }}
+          onOpenLogSettings={() => {
+            setSettingsTab("questLogs");
+            setSettingsOpen(true);
+          }}
+        />
+      ) : activeView === "items" ? (
         <NeededItemsView
           tasks={dataset.tasks}
           hideoutStations={dataset.hideoutStations}
@@ -1401,6 +1686,8 @@ export default function App() {
         questLogWatcherError={questLogWatcherError}
         recentQuestLogEvents={recentQuestLogEvents}
         lastQuestScanSummary={lastQuestScanSummary}
+        logInsights={logInsights}
+        dismissedMailIds={dismissedMailSet}
         tasksById={dataset.tasksById}
         browserDirName={browserDirName}
         supportsBrowserDirPicker={supportsBrowserDirPicker}
@@ -1419,6 +1706,8 @@ export default function App() {
         onParseUploadedQuestLogs={handleParseUploadedQuestLogs}
         onApplyQuestLogScan={handleApplyQuestLogScan}
         onOpenQuestDetail={handleOpenQuestDetail}
+        onOpenHistory={() => setActiveView("history")}
+        onOpenExpiryInbox={() => setExpiryInboxOpen(true)}
         onConnectBrowserDir={handleConnectBrowserDir}
         onDisconnectBrowserDir={handleDisconnectBrowserDir}
         onApplyParsedLocation={handleIncomingPlayerLocation}
@@ -1426,6 +1715,55 @@ export default function App() {
         onCheckForUpdates={() => void handleCheckForUpdates(false)}
         onInstallUpdate={() => void handleInstallUpdate()}
       />
+
+      <ExpiryInboxModal
+        isOpen={expiryInboxOpen}
+        mails={logInsights?.mails ?? []}
+        dismissedIds={dismissedMailSet}
+        itemsLookupById={dataset.itemsLookupById}
+        neededItemsById={dataset.neededItemsById}
+        tradersById={dataset.tradersById}
+        tasksById={dataset.tasksById}
+        mapsConfig={dataset.mapsConfig}
+        logsDir={userState.questLogSync.logsDir}
+        loading={logInsightsLoading}
+        onClose={() => setExpiryInboxOpen(false)}
+        onDismissIds={handleDismissMailIds}
+        onRestoreIds={handleRestoreMailIds}
+        onClearDismissed={handleClearDismissedMails}
+        onRefreshFromDisk={() => void handleRefreshLogInsights()}
+        onUploadLogFiles={(files) => void handleParseUploadedQuestLogs(files)}
+        onOpenQuestDetail={(taskId) => {
+          setExpiryInboxOpen(false);
+          handleOpenQuestDetail(taskId);
+        }}
+        onOpenLogSettings={() => {
+          setSettingsTab("questLogs");
+          setSettingsOpen(true);
+        }}
+      />
+
+      {autoSwitchToast && (
+        <div className="auto-switch-toast" role="status" aria-live="polite">
+          <div>
+            <div style={{ fontSize: 12.5, fontWeight: 800, color: "var(--text-0)" }}>
+              {autoSwitchToast.isTransit ? "트랜짓 맵 자동 전환" : "레이드 맵 자동 전환"}:{" "}
+              <span style={{ color: "var(--pmc)" }}>{autoSwitchToast.mapNameKo}</span>
+            </div>
+            <div style={{ fontSize: 11, color: "var(--text-1)" }}>
+              {autoSwitchToast.raidMode === "Online" ? "온라인 매칭" : "로컬 세션"} 감지됨
+            </div>
+          </div>
+          <button
+            type="button"
+            className="icon-btn-sm"
+            onClick={() => setAutoSwitchToast(null)}
+            aria-label="알림 닫기"
+          >
+            <X size={13} />
+          </button>
+        </div>
+      )}
 
       <QuestDetailModal
         task={questDetailTask}

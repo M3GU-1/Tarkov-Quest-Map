@@ -227,6 +227,19 @@ export interface BossSpawnPoi {
   bosses: BossSpawnMember[];
 }
 
+export interface BtrStopPoi {
+  id: string;
+  rawKey: string;
+  stopNumber: number;
+  nameEn: string;
+  nameKo: string;
+  btrOnlyAccess?: boolean;
+  noteKo?: string | null;
+  world: WorldPos;
+  floor: string[];
+  projected: ProjectedPoint | null;
+}
+
 export interface MapPoiEntry {
   id: string;
   normalizedName: string;
@@ -242,6 +255,7 @@ export interface MapPoiEntry {
   sniperScavSpawns?: SniperScavSpawnPoi[];
   bossSpawns?: BossSpawnPoi[];
   roamingBosses?: BossSpawnMember[];
+  btrStops?: BtrStopPoi[];
 }
 
 export interface FloorLayerSpec {
@@ -462,6 +476,7 @@ export interface OverlaySettings {
   pmcExtracts: boolean;
   scavExtracts: boolean;
   transits: boolean;
+  btrStops: boolean;
   locks: boolean;
   labels: boolean;
   hazards: boolean;
@@ -561,6 +576,94 @@ export interface QuestLogSyncSettings {
   autoCompleteFinished: boolean;
   autoCompletePrereqs: boolean;
   gameModeFilter: QuestLogModeFilter;
+  autoSwitchMap: boolean;
+  expiryAlertsEnabled: boolean;
+}
+
+export interface RaidMapDetectedEvent {
+  mapKey: string;
+  rawLocation: string;
+  raidMode: "Local" | "Online" | string;
+  gameMode: string;
+  isTransit: boolean;
+  logTimestamp: string;
+  sourceFile: string;
+}
+
+export interface RaidHistoryEntry {
+  id: string;
+  mapKey: string;
+  rawLocation: string;
+  gameMode: "pve" | "pvp" | "unknown" | string;
+  raidMode: "Local" | "Online" | string;
+  isGroup: boolean;
+  startedAt: string;
+  endedAt?: string | null;
+  durationSec?: number | null;
+  loadingSec?: number | null;
+  serverHost?: string | null;
+  serverRegion?: string | null;
+  shortId?: string | null;
+  rttMs?: number | null;
+  packetLoss?: number | null;
+  transitChain: string[];
+  sessionFolder: string;
+}
+
+export type MailExpiryCategory =
+  | "insurance"
+  | "flea_sale"
+  | "flea_return"
+  | "quest_reward"
+  | "system";
+
+export interface MailExpiryAttachment {
+  tpl: string;
+  count: number;
+  foundInRaid: boolean;
+  durability?: number | null;
+  maxDurability?: number | null;
+  slotId?: string | null;
+  parentId?: string | null;
+  itemId?: string | null;
+}
+
+export interface MailExpiryItem {
+  id: string;
+  messageType: number;
+  category: MailExpiryCategory;
+  traderId: string;
+  dt: number;
+  maxStorageTime: number;
+  expiresAtMs: number;
+  logTimestamp: string;
+  gameMode: string;
+  sourceFile: string;
+  taskId?: string | null;
+  buyerNickname?: string | null;
+  soldItemTpl?: string | null;
+  soldItemCount?: number | null;
+  locationRaw?: string | null;
+  items: MailExpiryAttachment[];
+}
+
+export interface FleaRatingEvent {
+  id: string;
+  rating: number;
+  isRatingGrowing: boolean;
+  logTimestamp: string;
+  gameMode: string;
+  sourceFile: string;
+}
+
+export interface EftLogInsightsResult {
+  resolvedPath: string;
+  sessionsScanned: number;
+  raids: RaidHistoryEntry[];
+  mails: MailExpiryItem[];
+  fleaRatings: FleaRatingEvent[];
+  detectedModes: string[];
+  latestRaidAt?: string | null;
 }
 
 export type QuestLogEventKind = "started" | "completed" | "failed";
@@ -656,6 +759,7 @@ export interface UserState {
   locationTracker: LocationTrackerSettings;
   hideoutLevels: Record<string, number>;
   questLogSync: QuestLogSyncSettings;
+  dismissedMailIds: string[];
 }
 
 export interface TarkovDataset {
@@ -670,4 +774,5 @@ export interface TarkovDataset {
   hideoutStations: HideoutStationSpec[];
   hideoutById: Record<string, HideoutStationSpec>;
   neededItemsById: Record<string, NeededItemMeta>;
+  itemsLookupById: Record<string, ItemBrief>;
 }

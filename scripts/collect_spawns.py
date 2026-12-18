@@ -12,6 +12,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import math
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -460,6 +461,30 @@ def is_sniper_spawn(
         if math.hypot(float(pos["x"]) - (-215.8), float(pos["z"]) - 178.4) <= 35.0 and float(pos["y"]) >= -33.0:
             return True
     return False
+
+
+BTR_STOP_META: dict[str, tuple[str, str, int, bool, str | None]] = {
+    "Trading/Dialog/PlayerTaxi/Woods/p1/Name": ("스캐브 벙커", "Scav Bunker", 1, False, None),
+    "Trading/Dialog/PlayerTaxi/Woods/p2/Name": ("수몰 마을", "Sunken Village", 2, False, None),
+    "Trading/Dialog/PlayerTaxi/Woods/p3/Name": ("삼거리 교차로", "Junction", 3, False, None),
+    "Trading/Dialog/PlayerTaxi/Woods/p4/Name": ("제재소", "Sawmill", 4, False, None),
+    "Trading/Dialog/PlayerTaxi/Woods/p5/Name": ("USEC 검문소", "USEC Checkpoint", 5, False, None),
+    "Trading/Dialog/PlayerTaxi/Woods/p6/Name": ("EMERCOM 기지", "Emercom Base", 6, False, None),
+    "Trading/Dialog/PlayerTaxi/Woods/p7/Name": ("구 제재소", "Old Sawmill", 7, False, None),
+    "Trading/Dialog/PlayerTaxi/Woods/p8/Name": (
+        "열차 차량기지",
+        "Train Depot",
+        8,
+        True,
+        "BTR 탑승으로만 안전하게 진입 가능한 특수 구역(Train Depot) 정류장입니다. 도보 진입 시 저격·지뢰 위험이 있습니다.",
+    ),
+    "Trading/Dialog/PlayerTaxi/TarkovStreets/p1/Name": ("로디나 영화관", "Rodina Cinema", 1, False, None),
+    "Trading/Dialog/PlayerTaxi/TarkovStreets/p2/Name": ("트램", "Tram", 2, False, None),
+    "Trading/Dialog/PlayerTaxi/TarkovStreets/p3/Name": ("도심 중앙", "City Center", 3, False, None),
+    "Trading/Dialog/PlayerTaxi/TarkovStreets/p4/Name": ("무너진 크레인", "Collapsed Crane", 4, False, None),
+    "Trading/Dialog/PlayerTaxi/TarkovStreets/p5/Name": ("구 스캐브 검문소", "Old Scav Checkpoint", 5, False, None),
+    "Trading/Dialog/PlayerTaxi/TarkovStreets/p6/Name": ("파인우드 호텔", "Pinewood Hotel", 6, False, None),
+}
 
 
 def main() -> None:
@@ -911,16 +936,56 @@ def main() -> None:
                 "escorts": sb["escorts"],
             })
 
+        # ------------------------------------------------------------------
+        # 5. BTR-82A Stop Locations
+        # ------------------------------------------------------------------
+        btr_stops: list[dict[str, Any]] = []
+        for idx, bs in enumerate(raw_reg.get("btrStops") or [], start=1):
+            bx = bs.get("x")
+            by = bs.get("y")
+            bz = bs.get("z")
+            if bx is None or by is None or bz is None:
+                continue
+            w = {"x": round(float(bx), 3), "y": round(float(by), 3), "z": round(float(bz), 3)}
+            proj = project_world_point(w, cal)
+            if not is_reasonable_bounds(proj):
+                continue
+            raw_key = str(bs.get("name") or f"{map_key}:btr:{idx}")
+            meta = BTR_STOP_META.get(raw_key)
+            if meta:
+                name_ko, name_en, stop_num, btr_only, note_ko = meta
+            else:
+                name_en = str(maps_en.get(raw_key, raw_key))
+                name_ko = str(maps_ko.get(raw_key, name_en))
+                m_num = re.search(r"/p(\d+)/", raw_key)
+                stop_num = int(m_num.group(1)) if m_num else idx
+                btr_only = False
+                note_ko = None
+            btr_stops.append({
+                "id": f"{map_key}:btr:{stop_num}",
+                "rawKey": raw_key,
+                "stopNumber": stop_num,
+                "nameEn": name_en,
+                "nameKo": name_ko,
+                "btrOnlyAccess": btr_only,
+                "noteKo": note_ko,
+                "world": w,
+                "floor": resolve_floor_layers(w, cal),
+                "projected": proj,
+            })
+        btr_stops.sort(key=lambda s: (s["stopNumber"], s["nameEn"]))
+
         poi_entry["pmcSpawns"] = pmc_spawns
         poi_entry["scavSpawns"] = scav_spawns
         poi_entry["sniperScavSpawns"] = sniper_spawns
         poi_entry["bossSpawns"] = boss_spawns
         poi_entry["roamingBosses"] = roaming_bosses
+        poi_entry["btrStops"] = btr_stops
         poi_entry["bosses"] = clean_bosses_summary
 
         summary_rows.append(
             f"  {map_key:18s} | PMC={len(pmc_spawns):2d} | Scav={len(scav_spawns):2d} | "
-            f"Sniper={len(sniper_spawns):2d} | BossLocs={len(boss_spawns):2d} | Roaming={len(roaming_bosses)}"
+            f"Sniper={len(sniper_spawns):2d} | BossLocs={len(boss_spawns):2d} | Roaming={len(roaming_bosses)} | BTR={len(btr_stops)}"
         )
 
     print("[3/4] Spawn collection summary across canonical maps:")
