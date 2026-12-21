@@ -240,6 +240,15 @@ export interface BtrStopPoi {
   projected: ProjectedPoint | null;
 }
 
+export interface SwitchPoi {
+  id: string;
+  nameEn: string;
+  nameKo: string;
+  world: WorldPos;
+  floor: string[];
+  projected: ProjectedPoint | null;
+}
+
 export interface MapPoiEntry {
   id: string;
   normalizedName: string;
@@ -249,6 +258,7 @@ export interface MapPoiEntry {
   extracts: ExtractPoi[];
   transits: TransitPoi[];
   locks: LockPoi[];
+  switches?: SwitchPoi[];
   hazards: HazardPoi[];
   pmcSpawns?: PmcSpawnPoi[];
   scavSpawns?: ScavSpawnPoi[];
@@ -477,6 +487,7 @@ export interface OverlaySettings {
   scavExtracts: boolean;
   transits: boolean;
   btrStops: boolean;
+  switches: boolean;
   locks: boolean;
   labels: boolean;
   hazards: boolean;
@@ -578,6 +589,11 @@ export interface QuestLogSyncSettings {
   gameModeFilter: QuestLogModeFilter;
   autoSwitchMap: boolean;
   expiryAlertsEnabled: boolean;
+  autoSwitchProfileByLog: boolean;
+  raidTimerEnabled: boolean;
+  liveTradeAlertsEnabled: boolean;
+  audioAlertsEnabled: boolean;
+  audioVolume: number;
 }
 
 export interface RaidMapDetectedEvent {
@@ -588,6 +604,59 @@ export interface RaidMapDetectedEvent {
   isTransit: boolean;
   logTimestamp: string;
   sourceFile: string;
+}
+
+export interface FleaOfferSoldEvent {
+  id: string;
+  offerId: string;
+  handbookId: string;
+  count: number;
+  logTimestamp: string;
+  gameMode: string;
+  sourceFile: string;
+}
+
+export interface RaidLifecycleEvent {
+  phase: "matching" | "loading" | "matched" | "deployed" | "ended" | "cancelled" | string;
+  mapKey?: string | null;
+  rawLocation?: string | null;
+  raidMode?: string | null;
+  gameMode: string;
+  isTransit: boolean;
+  timeVariant?: string | null;
+  logTimestamp: string;
+  sourceFile: string;
+}
+
+export interface SessionModeDetectedEvent {
+  gameMode: MarketGameMode | string;
+  logTimestamp: string;
+  sourceFile: string;
+}
+
+export interface ModeProfileState {
+  activeQuestIds: string[];
+  completedQuestIds: string[];
+  completedObjectiveIds: string[];
+  hideoutLevels: Record<string, number>;
+  dismissedMailIds: string[];
+}
+
+export interface ModeProfiles {
+  regular: ModeProfileState;
+  pve: ModeProfileState;
+}
+
+export interface HideoutTimerEntry {
+  id: string;
+  kind: "craft" | "cultist" | "scav_case" | "custom" | string;
+  label: string;
+  stationNameKo?: string | null;
+  iconLink?: string | null;
+  startedAtMs: number;
+  endsAtMs: number;
+  gameMode: MarketGameMode | string;
+  notified: boolean;
 }
 
 export interface RaidHistoryEntry {
@@ -615,6 +684,7 @@ export type MailExpiryCategory =
   | "flea_sale"
   | "flea_return"
   | "quest_reward"
+  | "btr_delivery"
   | "system";
 
 export interface MailExpiryAttachment {
@@ -709,6 +779,16 @@ export interface TraderSellOffer {
   currency: string;
 }
 
+export interface TraderBuyOffer {
+  traderId: string;
+  price: number;
+  priceRUB: number;
+  currency: string;
+  minTraderLevel: number;
+  taskUnlock?: string | null;
+  buyLimit?: number | null;
+}
+
 export interface FleaMarketItem {
   id: string;
   normalizedName: string;
@@ -735,6 +815,8 @@ export interface FleaMarketItem {
   lastScan?: string | null;
   sellToTrader: TraderSellOffer[];
   bestTraderOffer: TraderSellOffer | null;
+  buyFromTrader: TraderBuyOffer[];
+  bestTraderBuyOffer: TraderBuyOffer | null;
 }
 
 export interface FleaMarketSnapshot {
@@ -760,6 +842,8 @@ export interface UserState {
   hideoutLevels: Record<string, number>;
   questLogSync: QuestLogSyncSettings;
   dismissedMailIds: string[];
+  profiles: ModeProfiles;
+  hideoutTimers: HideoutTimerEntry[];
 }
 
 export interface TarkovDataset {

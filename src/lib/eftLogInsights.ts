@@ -314,6 +314,11 @@ function parsePushNotificationsForInsights(
           ? (msg.systemData as Record<string, unknown>)
           : null;
 
+      const traderId =
+        (typeof msg.uid === "string" && msg.uid) ||
+        (typeof parsed.dialogId === "string" && parsed.dialogId) ||
+        "";
+
       let category: MailExpiryCategory = "system";
       if (msgType === 8) category = "insurance";
       else if (msgType === 4) {
@@ -322,6 +327,8 @@ function parsePushNotificationsForInsights(
           hasSold || tplStr.startsWith("5bdabfb886f7743e152e867e") ? "flea_sale" : "flea_return";
       } else if (msgType === 10 || msgType === 12) {
         category = "quest_reward";
+      } else if (msgType === 15 || traderId === "656f0f98d80a697f855d34b1") {
+        category = "btr_delivery";
       }
 
       let taskId: string | null = null;
@@ -368,10 +375,6 @@ function parsePushNotificationsForInsights(
         (typeof msg._id === "string" && msg._id) ||
         (typeof parsed.eventId === "string" && parsed.eventId) ||
         `${sourceFile}:${dt}:${msgType}`;
-      const traderId =
-        (typeof msg.uid === "string" && msg.uid) ||
-        (typeof parsed.dialogId === "string" && parsed.dialogId) ||
-        "";
 
       mails.push({
         id,

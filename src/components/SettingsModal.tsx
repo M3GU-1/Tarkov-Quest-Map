@@ -16,12 +16,15 @@ import {
   RefreshCw,
   ScrollText,
   SlidersHorizontal,
+  Timer,
   Trash2,
   Upload,
+  Volume2,
   X,
 } from "lucide-react";
 import type { AppUpdateState } from "../lib/updater";
 import { formatBytesCompact, GITHUB_RELEASES_URL } from "../lib/updater";
+import { playAlertSound } from "../lib/audioAlerts";
 import type {
   EftLogInsightsResult,
   LocationTrackerSettings,
@@ -207,11 +210,28 @@ export function SettingsModal({
     questLogSync.expiryAlertsEnabled;
 
   const handleToggleQuestLogOption = async (
-    field: "enabled" | "autoSwitchMap" | "expiryAlertsEnabled",
+    field:
+      | "enabled"
+      | "autoSwitchMap"
+      | "expiryAlertsEnabled"
+      | "autoSwitchProfileByLog"
+      | "raidTimerEnabled"
+      | "liveTradeAlertsEnabled"
+      | "audioAlertsEnabled",
     nextValue: boolean,
   ) => {
     let nextDir = logsPathDraft.trim();
-    if (nextValue && !nextDir && isTauri) {
+    if (
+      nextValue &&
+      !nextDir &&
+      isTauri &&
+      (field === "enabled" ||
+        field === "autoSwitchMap" ||
+        field === "expiryAlertsEnabled" ||
+        field === "autoSwitchProfileByLog" ||
+        field === "raidTimerEnabled" ||
+        field === "liveTradeAlertsEnabled")
+    ) {
       const def = await onFillDefaultQuestLogsDir();
       if (def) {
         nextDir = def;
@@ -861,6 +881,113 @@ export function SettingsModal({
                     }
                   />
                 </label>
+
+                <div className="settings-toggle-divider" />
+
+                <label className="settings-toggle-row">
+                  <div>
+                    <div className="settings-row-title">PvP / PvE 세션 자동 프로필 전환</div>
+                    <div className="settings-row-sub">
+                      로그의 Session mode 변경이 감지되면 해당 모드의 퀘스트·하이드아웃 프로필로 자동 전환합니다
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    className="toggle-checkbox"
+                    checked={questLogSync.autoSwitchProfileByLog}
+                    onChange={(e) =>
+                      void handleToggleQuestLogOption("autoSwitchProfileByLog", e.target.checked)
+                    }
+                  />
+                </label>
+
+                <div className="settings-toggle-divider" />
+
+                <label className="settings-toggle-row">
+                  <div>
+                    <div className="settings-row-title" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <Timer size={14} color="var(--pmc)" />
+                      <span>인앱 레이드 타이머 · 런스루 7분 카운트다운</span>
+                    </div>
+                    <div className="settings-row-sub">
+                      매칭/로딩/출격 상태를 앱 상단 바에만 표시하고 런스루 7분 통과 시 알려줍니다 (인게임 오버레이 미사용)
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    className="toggle-checkbox"
+                    checked={questLogSync.raidTimerEnabled}
+                    onChange={(e) =>
+                      void handleToggleQuestLogOption("raidTimerEnabled", e.target.checked)
+                    }
+                  />
+                </label>
+
+                <div className="settings-toggle-divider" />
+
+                <label className="settings-toggle-row">
+                  <div>
+                    <div className="settings-row-title">실시간 플리 판매 · BTR 배송 도착 알림</div>
+                    <div className="settings-row-sub">
+                      레이드 중 플리마켓 물건 판매나 BTR 택배 도착이 로그에 찍히면 인앱 토스트로 알립니다
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    className="toggle-checkbox"
+                    checked={questLogSync.liveTradeAlertsEnabled}
+                    onChange={(e) =>
+                      void handleToggleQuestLogOption("liveTradeAlertsEnabled", e.target.checked)
+                    }
+                  />
+                </label>
+
+                <div className="settings-toggle-divider" />
+
+                <div className="settings-toggle-row" style={{ gap: 12, flexWrap: "wrap" }}>
+                  <div>
+                    <div className="settings-row-title" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <Volume2 size={14} color="var(--accent-bright)" />
+                      <span>알림음 (Web Audio)</span>
+                    </div>
+                    <div className="settings-row-sub">
+                      매칭 완료 · 출격 · 런스루 통과 · 판매 · 타이머 완료 시 짧은 알림음 재생
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={questLogSync.audioVolume}
+                      disabled={!questLogSync.audioAlertsEnabled}
+                      onChange={(e) =>
+                        onUpdateQuestLogSync({
+                          ...questLogSync,
+                          audioVolume: Number(e.target.value),
+                        })
+                      }
+                      aria-label="알림음 볼륨"
+                      style={{ width: 96 }}
+                    />
+                    <button
+                      type="button"
+                      className="text-btn"
+                      onClick={() => playAlertSound("match_found", questLogSync.audioVolume)}
+                    >
+                      테스트
+                    </button>
+                    <input
+                      type="checkbox"
+                      className="toggle-checkbox"
+                      aria-label="오디오 알림 활성화"
+                      checked={questLogSync.audioAlertsEnabled}
+                      onChange={(e) =>
+                        void handleToggleQuestLogOption("audioAlertsEnabled", e.target.checked)
+                      }
+                    />
+                  </div>
+                </div>
               </div>
 
               {/* Logs Folder Path Configuration */}
@@ -1356,6 +1483,20 @@ export function SettingsModal({
                       checked={overlays.btrStops}
                       onChange={(e) =>
                         onUpdateOverlays({ ...overlays, btrStops: e.target.checked })
+                      }
+                    />
+                  </label>
+
+                  <label className="overlay-check">
+                    <span className="overlay-check-left">
+                      <span className="overlay-swatch" style={{ background: "#facc15" }} />
+                      전력 스위치 (탈출구 · 전원 연동)
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={overlays.switches}
+                      onChange={(e) =>
+                        onUpdateOverlays({ ...overlays, switches: e.target.checked })
                       }
                     />
                   </label>

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlertTriangle,
+  Backpack,
   Check,
   CheckCircle2,
   Crosshair,
@@ -9,20 +11,25 @@ import {
   KeyRound,
   MapPin,
   Plus,
+  RotateCcw,
   Search,
   X,
+  Zap,
 } from "lucide-react";
 import type {
+  FleaMarketItem,
   MapConfigEntry,
   MapInteriorSpec,
   ProjectedPoint,
   TarkovTask,
 } from "../types/tarkov";
 import { getQuestColor } from "../lib/colors";
+import { formatRub } from "../lib/fleaMarket";
 import {
   getTaskMapRemainingState,
   getTaskObjectiveProgress,
 } from "../lib/objectiveProgress";
+import { buildMapRaidPrep } from "../lib/raidPrep";
 import { searchTasks } from "../lib/search";
 
 export interface FocusRequest {
@@ -47,6 +54,7 @@ interface MapSidebarProps {
   focusedTaskId: string | null;
   focusedTaskNonce?: number;
   interiorSpec: MapInteriorSpec | undefined;
+  marketItemsById?: Record<string, FleaMarketItem>;
   onToggleQuest: (taskId: string) => void;
   onToggleObjective: (objectiveId: string) => void;
   onCompleteQuest: (taskId: string) => void;
@@ -67,6 +75,7 @@ export function MapSidebar({
   focusedTaskId,
   focusedTaskNonce = 0,
   interiorSpec,
+  marketItemsById,
   onToggleQuest,
   onToggleObjective,
   onCompleteQuest,
@@ -74,11 +83,30 @@ export function MapSidebar({
   onFocusLocation,
   onOpenQuestDetail,
 }: MapSidebarProps) {
-  const [tab, setTab] = useState<"active" | "add">("active");
+  const [tab, setTab] = useState<"active" | "prep" | "add">("active");
   const [addQuery, setAddQuery] = useState("");
+  const [prepCheckedIds, setPrepCheckedIds] = useState<Set<string>>(() => new Set());
   const sidebarBodyRef = useRef<HTMLDivElement | null>(null);
   const questCardRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const lastScrolledNonceRef = useRef<number>(0);
+
+  useEffect(() => {
+    setPrepCheckedIds(new Set());
+  }, [mapKey]);
+
+  const raidPrep = useMemo(
+    () => buildMapRaidPrep(mapKey, mapActiveTasks, completedObjectiveSet, marketItemsById),
+    [mapKey, mapActiveTasks, completedObjectiveSet, marketItemsById],
+  );
+
+  const togglePrepChecked = (id: string) => {
+    setPrepCheckedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (!focusedTaskId || !focusedTaskNonce || focusedTaskNonce === lastScrolledNonceRef.current) {
@@ -414,14 +442,22 @@ export function MapSidebar({
           className={`sidebar-tab ${tab === "active" ? "active" : ""}`}
           onClick={() => setTab("active")}
         >
-          활성 퀘스트 ({mapActiveTasks.length})
+          퀘스트 ({mapActiveTasks.length})
+        </button>
+        <button
+          type="button"
+          className={`sidebar-tab ${tab === "prep" ? "active" : ""}`}
+          onClick={() => setTab("prep")}
+        >
+          <Backpack size={12} style={{ marginRight: 3, verticalAlign: "-1px" }} />
+          출격 준비 ({raidPrep.totalChecklistItems})
         </button>
         <button
           type="button"
           className={`sidebar-tab ${tab === "add" ? "active" : ""}`}
           onClick={() => setTab("add")}
         >
-          + {mapNameKo} 퀘스트 추가
+          + 추가
         </button>
       </div>
 
@@ -468,6 +504,149 @@ export function MapSidebar({
                   </div>
                   {globalOnly.map(renderQuestCard)}
                 </>
+              )}
+            </>
+          )}
+        </div>
+      ) : tab === "prep" ? (
+        <div className="sidebar-body raid-prep-body">
+          <div className="raid-prep-header">
+            <span>{mapNameKo} 출격 전 체크리스트</span>
+            {prepCheckedIds.size > 0 && (
+              <button
+                type="button"
+                className="text-btn"
+                onClick={() => setPrepCheckedIds(new Set())}
+              >
+                <RotateCcw size={11} />
+                <span>체크 초기화</span>
+              </button>
+            )}
+          </div>
+
+          {raidPrep.keys.length === 0 &&
+          raidPrep.bringItems.length === 0 &&
+          raidPrep.conditions.length === 0 ? (
+            <div className="raid-prep-empty">
+              현재 {mapNameKo} 활성 퀘스트에 필요한 열쇠·설치 마커·특수 조건이 없습니다.
+            </div>
+          ) : (
+            <>
+              {raidPrep.keys.length > 0 && (
+                <div className="raid-prep-section">
+                  <div className="sidebar-section-label">
+                    <KeyRound size={11} style={{ verticalAlign: "-1px", marginRight: 4 }} />
+                    챙겨야 할 열쇠 ({raidPrep.keys.length})
+                  </div>
+                  {raidPrep.keys.map((k) => {
+                    const checkId = `key:${k.keyId}`;
+                    const checked = prepCheckedIds.has(checkId);
+                    const firstLock = k.lockLocations[0];
+                    return (
+                      <div key={k.keyId} className={`prep-item-card ${checked ? "is-checked" : ""}`}>
+                        <label className="prep-item-main">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => togglePrepChecked(checkId)}
+                          />
+                          {k.iconLink && <img src={k.iconLink} alt="" className="prep-item-icon" />}
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <div className="prep-item-title">{k.nameKo}</div>
+                            <div className="prep-item-sub">
+                              {k.questNames.join(", ")}
+                              {k.fleaPriceRub ? ` · 플리 ${formatRub(k.fleaPriceRub)}` : ""}
+                            </div>
+                          </div>
+                        </label>
+                        <div className="prep-item-actions">
+                          {k.needsPower && (
+                            <span className="prep-power-badge">
+                              <Zap size={10} /> 전력 필요
+                            </span>
+                          )}
+                          {firstLock?.projected && (
+                            <button
+                              type="button"
+                              className="text-btn"
+                              onClick={() =>
+                                onFocusLocation({
+                                  keyId: k.keyId,
+                                  floor: firstLock.floor?.[0],
+                                  projected: firstLock.projected,
+                                  label: k.nameKo,
+                                })
+                              }
+                            >
+                              <MapPin size={11} />
+                              <span>문 위치 보기</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {raidPrep.bringItems.length > 0 && (
+                <div className="raid-prep-section">
+                  <div className="sidebar-section-label">
+                    <Backpack size={11} style={{ verticalAlign: "-1px", marginRight: 4 }} />
+                    마커 · 반입 / 회수 아이템 ({raidPrep.bringItems.length})
+                  </div>
+                  {raidPrep.bringItems.map((it) => {
+                    const checkId = `item:${it.kind}:${it.itemId}`;
+                    const checked = prepCheckedIds.has(checkId);
+                    return (
+                      <div key={checkId} className={`prep-item-card ${checked ? "is-checked" : ""}`}>
+                        <label className="prep-item-main">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => togglePrepChecked(checkId)}
+                          />
+                          {it.iconLink && <img src={it.iconLink} alt="" className="prep-item-icon" />}
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <div className="prep-item-title">
+                              {it.nameKo} ×{it.count}{" "}
+                              <span className={`prep-kind-tag ${it.kind}`}>
+                                {it.kind === "marker"
+                                  ? "마커"
+                                  : it.kind === "plant"
+                                    ? "반입 설치"
+                                    : "인레이드 회수"}
+                              </span>
+                            </div>
+                            <div className="prep-item-sub">{it.questNames.join(", ")}</div>
+                          </div>
+                        </label>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {raidPrep.conditions.length > 0 && (
+                <div className="raid-prep-section">
+                  <div className="sidebar-section-label">
+                    <AlertTriangle size={11} style={{ verticalAlign: "-1px", marginRight: 4 }} />
+                    주의 조건 ({raidPrep.conditions.length})
+                  </div>
+                  <div className="prep-cond-list">
+                    {raidPrep.conditions.map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        className={`prep-cond-chip ${c.category}`}
+                        onClick={() => onOpenQuestDetail?.(c.taskId)}
+                      >
+                        <strong>{c.labelKo}</strong>
+                        <span>{c.questNameKo}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
               )}
             </>
           )}

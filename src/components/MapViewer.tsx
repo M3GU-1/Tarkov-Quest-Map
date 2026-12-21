@@ -21,6 +21,7 @@ import {
   User,
   Users,
   X,
+  Zap,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -42,6 +43,7 @@ import type {
   RasterLayerMeta,
   ScavSpawnPoi,
   SniperScavSpawnPoi,
+  SwitchPoi,
   TarkovTask,
   TaskCoordinate,
   TaskObjective,
@@ -111,6 +113,12 @@ type SelectedDetail =
       kind: "btrStop";
       markerId: string;
       stop: BtrStopPoi;
+    }
+  | {
+      kind: "switch";
+      markerId: string;
+      sw: SwitchPoi;
+      linkedExtracts: string[];
     }
   | {
       kind: "lock";
@@ -332,6 +340,29 @@ function BtrStopPinSvg({ stroke = "#a3e635", bg = "#18240c" }: { stroke?: string
         fill={bg}
         stroke={stroke}
         strokeWidth="1.9"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function SwitchPinSvg({ stroke = "#facc15", bg = "#261f09" }: { stroke?: string; bg?: string }) {
+  const oct = "M8 2 H18 L23 7 V15 L18 20 H15 L13 26.5 L11 20 H8 L3 15 V7 Z";
+  return (
+    <svg
+      width={24}
+      height={27}
+      viewBox="0 0 26 29"
+      fill="none"
+      aria-hidden="true"
+      style={{ display: "block" }}
+    >
+      <path d={oct} stroke="#0b0e12" strokeWidth="3.6" strokeLinejoin="round" />
+      <path
+        d={oct}
+        fill={bg}
+        stroke={stroke}
+        strokeWidth="1.8"
         strokeLinejoin="round"
       />
     </svg>
@@ -1192,6 +1223,38 @@ export function MapViewer({
           Boolean(x),
       );
   }, [cal, mapPoi, overlays.btrStops, renderMode, activeRasterMeta, activeFloorName]);
+
+  // Power Switches overlay
+  const plottedSwitches = useMemo(() => {
+    if (!cal || !overlays.switches || !mapPoi?.switches?.length) return [];
+    return mapPoi.switches
+      .map((sw) => {
+        const pt = projectPointToCanvas(sw.projected, renderMode, cal, activeRasterMeta);
+        if (!pt) return null;
+        const floors = sw.floor?.length ? sw.floor : ["Ground Level"];
+        const linkedExtracts = mapPoi.extracts
+          .filter((ex) => (ex.switches ?? []).includes(sw.id))
+          .map((ex) => ex.nameKo || ex.nameEn);
+        return {
+          sw,
+          cx: pt.x,
+          cy: pt.y,
+          onCurrentFloor: floors.includes(activeFloorName),
+          linkedExtracts,
+        };
+      })
+      .filter(
+        (
+          x,
+        ): x is {
+          sw: SwitchPoi;
+          cx: number;
+          cy: number;
+          onCurrentFloor: boolean;
+          linkedExtracts: string[];
+        } => Boolean(x),
+      );
+  }, [cal, mapPoi, overlays.switches, renderMode, activeRasterMeta, activeFloorName]);
 
   // All Locked Doors overlay
   const plottedLocks = useMemo(() => {
@@ -2364,6 +2427,71 @@ export function MapViewer({
               );
             })}
 
+            {plottedSwitches.map(({ sw, cx, cy, onCurrentFloor, linkedExtracts }) => {
+              const sx = cx * zoom + pan.x;
+              const sy = cy * zoom + pan.y;
+              if (!isOnScreen(sx, sy)) return null;
+              const markerId = `switch:${sw.id}`;
+              const pinColor = "#facc15";
+              const floorBadge = sw.floor?.[0] ? getShortFloorBadge(sw.floor[0]) : "";
+              const isSelected = selectedDetail?.markerId === markerId;
+              const isPinned = pinnedLabelIds.has(markerId);
+              const showLabel = overlays.pinLabels || isPinned;
+              const handleSelect = () => {
+                if (isSelected || (!overlays.pinLabels && isPinned && selectedDetail === null)) {
+                  closePinLabel(markerId);
+                  return;
+                }
+                openPinLabel(markerId);
+                setSelectedDetail({ kind: "switch", markerId, sw, linkedExtracts });
+              };
+
+              return (
+                <div
+                  key={markerId}
+                  className="map-pin-anchor"
+                  style={{
+                    left: sx,
+                    top: sy,
+                    zIndex: isSelected ? 40 : isPinned ? 34 : onCurrentFloor ? 20 : 12,
+                  }}
+                >
+                  {isSelected && (
+                    <span className="pin-pulse-ring" style={{ borderColor: pinColor }} />
+                  )}
+                  <span className="pin-exact-dot" style={{ background: pinColor }} />
+                  <button
+                    type="button"
+                    className={`pin-marker-btn power-switch ${onCurrentFloor ? "" : "off-floor"} ${isSelected || isPinned ? "is-active" : ""}`}
+                    onClick={handleSelect}
+                    title={`전력 스위치: ${sw.nameKo || sw.nameEn}`}
+                  >
+                    <SwitchPinSvg stroke={pinColor} bg="#261f09" />
+                    <span className="pin-head-content power-switch-head" style={{ color: pinColor }}>
+                      <Zap size={11} />
+                    </span>
+                    {!onCurrentFloor && floorBadge && (
+                      <span className="pin-floor-tag">{floorBadge}</span>
+                    )}
+                  </button>
+
+                  {showLabel && (
+                    <PinFloatingLabel
+                      markerId={markerId}
+                      label={`전력 · ${sw.nameKo || sw.nameEn}`}
+                      borderColor={pinColor}
+                      variantClass="power-switch"
+                      offFloor={!onCurrentFloor}
+                      floorBadge={floorBadge}
+                      showClose={!overlays.pinLabels && isPinned}
+                      onSelect={handleSelect}
+                      onClose={closePinLabel}
+                    />
+                  )}
+                </div>
+              );
+            })}
+
             {plottedLocks.map(({ id, lock, cx, cy, onCurrentFloor }) => {
               const sx = cx * zoom + pan.x;
               const sy = cy * zoom + pan.y;
@@ -2907,6 +3035,21 @@ export function MapViewer({
 
               <label className="overlay-check">
                 <span className="overlay-check-left">
+                  <span className="overlay-swatch" style={{ background: "#facc15" }} />
+                  <span>전력 스위치</span>
+                  <span className="overlay-count-badge">{mapPoi?.switches?.length ?? 0}</span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={overlays.switches}
+                  onChange={(e) =>
+                    onUpdateOverlays({ ...overlays, switches: e.target.checked })
+                  }
+                />
+              </label>
+
+              <label className="overlay-check">
+                <span className="overlay-check-left">
                   <span className="overlay-swatch" style={{ background: "var(--accent-bright)" }} />
                   전체 열쇠 잠금 문
                 </span>
@@ -3150,7 +3293,9 @@ export function MapViewer({
                   }
                 : selectedDetail.kind === "btrStop"
                   ? { borderLeft: "3px solid #a3e635" }
-                  : undefined
+                  : selectedDetail.kind === "switch"
+                    ? { borderLeft: "3px solid #facc15" }
+                    : undefined
           }
         >
           <div className="marker-detail-head">
@@ -3210,6 +3355,21 @@ export function MapViewer({
                     {selectedDetail.stop.nameEn} · 정류장 #{selectedDetail.stop.stopNumber} · 층:{" "}
                     {selectedDetail.stop.floor.join(", ")}
                     {selectedDetail.stop.btrOnlyAccess ? " · BTR 전용 진입" : ""}
+                  </div>
+                </>
+              )}
+
+              {selectedDetail.kind === "switch" && (
+                <>
+                  <strong style={{ fontSize: 14, color: "#fde047" }}>
+                    전력 스위치: {selectedDetail.sw.nameKo || selectedDetail.sw.nameEn}
+                  </strong>
+                  <div style={{ fontSize: 11, color: "var(--text-1)", marginTop: 2 }}>
+                    {selectedDetail.sw.nameEn} · 층:{" "}
+                    {(selectedDetail.sw.floor?.length
+                      ? selectedDetail.sw.floor
+                      : ["Ground Level"]
+                    ).join(", ")}
                   </div>
                 </>
               )}
@@ -3431,6 +3591,26 @@ export function MapViewer({
                 좌표: X {selectedDetail.stop.world.x.toFixed(1)}, Y{" "}
                 {selectedDetail.stop.world.y.toFixed(1)}, Z{" "}
                 {selectedDetail.stop.world.z.toFixed(1)}
+              </div>
+            </div>
+          )}
+
+          {selectedDetail.kind === "switch" && (
+            <div className="marker-detail-body">
+              {selectedDetail.linkedExtracts.length > 0 ? (
+                <div>
+                  연동 탈출구:{" "}
+                  <strong style={{ color: "var(--pmc)" }}>
+                    {selectedDetail.linkedExtracts.join(" · ")}
+                  </strong>
+                </div>
+              ) : (
+                <div>전력 공급 또는 문/탈출구 활성화를 위한 스위치입니다.</div>
+              )}
+              <div style={{ fontSize: 11, color: "var(--text-2)" }}>
+                좌표: X {selectedDetail.sw.world.x.toFixed(1)}, Y{" "}
+                {selectedDetail.sw.world.y.toFixed(1)}, Z{" "}
+                {selectedDetail.sw.world.z.toFixed(1)}
               </div>
             </div>
           )}

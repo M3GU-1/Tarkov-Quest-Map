@@ -5,7 +5,9 @@ import { X } from "lucide-react";
 import type {
   EftLogInsightsResult,
   FleaMarketSnapshot,
+  FleaOfferSoldEvent,
   FleaRatingEvent,
+  HideoutTimerEntry,
   LocationTrackerSettings,
   MailExpiryItem,
   MarketGameMode,
@@ -15,7 +17,9 @@ import type {
   QuestLogScanResult,
   QuestLogSyncSettings,
   QuestLogWatcherStatus,
+  RaidLifecycleEvent,
   RaidMapDetectedEvent,
+  SessionModeDetectedEvent,
   TarkovDataset,
   TarkovTask,
   UserState,
@@ -29,7 +33,15 @@ import {
   loadUserState,
   saveLogInsightsCache,
   saveUserState,
+  switchUserProfileMode,
+  updateProfileSlice,
 } from "./lib/persistence";
+import { playAlertSound, type AlertSoundKind } from "./lib/audioAlerts";
+import {
+  fetchEconomyCatalog,
+  getCachedEconomyCatalog,
+  type EconomyCatalog,
+} from "./lib/economyData";
 import { parseTarkovScreenshotFilename } from "./lib/screenshotParser";
 import {
   parseUploadedLogFiles,
@@ -58,7 +70,7 @@ import {
   type AppUpdateState,
 } from "./lib/updater";
 import { organizeQuests } from "./lib/questOrganization";
-import { TopNav, type AppView } from "./components/TopNav";
+import { TopNav, type AppView, type LiveRaidBadgeState } from "./components/TopNav";
 import { ActiveQuestBar } from "./components/ActiveQuestBar";
 import { MapSelectorGrid } from "./components/MapSelectorGrid";
 import { MapSidebar, type FocusRequest } from "./components/MapSidebar";
@@ -68,9 +80,20 @@ import { SettingsModal } from "./components/SettingsModal";
 import { NeededItemsView } from "./components/NeededItemsView";
 import { ProgressView } from "./components/ProgressView";
 import { FleaMarketView } from "./components/FleaMarketView";
+import { EconomyToolsView } from "./components/EconomyToolsView";
+import { HideoutTimersModal } from "./components/HideoutTimersModal";
 import { HistoryView } from "./components/HistoryView";
 import { ExpiryInboxModal } from "./components/ExpiryInboxModal";
 import { QuestDetailModal } from "./components/QuestDetailModal";
+
+interface InAppToastItem {
+  id: string;
+  tone: "info" | "success" | "accent" | "warn";
+  title: string;
+  detail?: string;
+}
+
+const RUN_THROUGH_MS = 7 * 60 * 1000;
 
 interface BrowserFileEntry {
   kind: string;
@@ -142,17 +165,56 @@ export default function App() {
   const [marketLoading, setMarketLoading] = useState(false);
   const [marketError, setMarketError] = useState<string | null>(null);
   const [marketAutoRefresh, setMarketAutoRefresh] = useState(true);
+  const [economyCatalog, setEconomyCatalog] = useState<EconomyCatalog | null>(null);
+  const [economyLoading, setEconomyLoading] = useState(false);
+  const [economyError, setEconomyError] = useState<string | null>(null);
+  const [timersModalOpen, setTimersModalOpen] = useState(false);
+  const [liveRaid, setLiveRaid] = useState<LiveRaidBadgeState | null>(null);
+  const [toasts, setToasts] = useState<InAppToastItem[]>([]);
 
   const focusNonceRef = useRef(0);
   const marketReqSeqRef = useRef(0);
+  const economyReqSeqRef = useRef(0);
+  const runThroughNotifiedRef = useRef<number | null>(null);
   const browserDirHandleRef = useRef<BrowserDirectoryHandle | null>(null);
   const browserSeenFilesRef = useRef<Set<string>>(new Set());
   const autoSwitchEnabledRef = useRef(userState.questLogSync.autoSwitchMap);
+  const autoSwitchProfileRef = useRef(userState.questLogSync.autoSwitchProfileByLog);
+  const raidTimerEnabledRef = useRef(userState.questLogSync.raidTimerEnabled);
+  const liveTradeAlertsRef = useRef(userState.questLogSync.liveTradeAlertsEnabled);
+  const audioAlertsRef = useRef({
+    enabled: userState.questLogSync.audioAlertsEnabled,
+    volume: userState.questLogSync.audioVolume,
+  });
   const selectedMapKeyRef = useRef<string | null>(selectedMapKey);
   const initialInsightsFetchedRef = useRef(false);
 
   autoSwitchEnabledRef.current = userState.questLogSync.autoSwitchMap;
+  autoSwitchProfileRef.current = userState.questLogSync.autoSwitchProfileByLog;
+  raidTimerEnabledRef.current = userState.questLogSync.raidTimerEnabled;
+  liveTradeAlertsRef.current = userState.questLogSync.liveTradeAlertsEnabled;
+  audioAlertsRef.current = {
+    enabled: userState.questLogSync.audioAlertsEnabled,
+    volume: userState.questLogSync.audioVolume,
+  };
   selectedMapKeyRef.current = selectedMapKey;
+
+  const pushToast = useCallback(
+    (
+      toast: Omit<InAppToastItem, "id">,
+      soundKind?: AlertSoundKind,
+    ) => {
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      setToasts((prev) => [{ id, ...toast }, ...prev].slice(0, 4));
+      if (soundKind && audioAlertsRef.current.enabled) {
+        playAlertSound(soundKind, audioAlertsRef.current.volume);
+      }
+      window.setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, 6000);
+    },
+    [],
+  );
 
   const supportsBrowserDirPicker =
     typeof window !== "undefined" &&
@@ -181,26 +243,40 @@ export default function App() {
     void saveUserState(userState);
   }, [userState, stateLoaded]);
 
+  const activeModeRef = useRef<MarketGameMode>(userState.gameMode === "pve" ? "pve" : "regular");
+  activeModeRef.current = userState.gameMode === "pve" ? "pve" : "regular";
+
   const handleToggleQuest = useCallback((taskId: string) => {
     setUserState((prev) => {
-      const exists = prev.activeQuestIds.includes(taskId);
-      const nextIds = exists
-        ? prev.activeQuestIds.filter((id) => id !== taskId)
-        : [...prev.activeQuestIds, taskId];
-      return { ...prev, activeQuestIds: nextIds };
+      const mode: MarketGameMode = prev.gameMode === "pve" ? "pve" : "regular";
+      return updateProfileSlice(prev, mode, (p) => {
+        const exists = p.activeQuestIds.includes(taskId);
+        return {
+          ...p,
+          activeQuestIds: exists
+            ? p.activeQuestIds.filter((id) => id !== taskId)
+            : [...p.activeQuestIds, taskId],
+        };
+      });
     });
   }, []);
 
   const handleAddQuestIds = useCallback((taskIds: string[]) => {
     setUserState((prev) => {
-      const set = new Set(prev.activeQuestIds);
-      for (const id of taskIds) set.add(id);
-      return { ...prev, activeQuestIds: Array.from(set) };
+      const mode: MarketGameMode = prev.gameMode === "pve" ? "pve" : "regular";
+      return updateProfileSlice(prev, mode, (p) => {
+        const set = new Set(p.activeQuestIds);
+        for (const id of taskIds) set.add(id);
+        return { ...p, activeQuestIds: Array.from(set) };
+      });
     });
   }, []);
 
   const handleClearQuests = useCallback(() => {
-    setUserState((prev) => ({ ...prev, activeQuestIds: [] }));
+    setUserState((prev) => {
+      const mode: MarketGameMode = prev.gameMode === "pve" ? "pve" : "regular";
+      return updateProfileSlice(prev, mode, (p) => ({ ...p, activeQuestIds: [] }));
+    });
     setHiddenTaskIds(new Set());
     setFocusedTaskId(null);
   }, []);
@@ -224,11 +300,16 @@ export default function App() {
 
   const handleToggleObjective = useCallback((objectiveId: string) => {
     setUserState((prev) => {
-      const exists = prev.completedObjectiveIds.includes(objectiveId);
-      const next = exists
-        ? prev.completedObjectiveIds.filter((id) => id !== objectiveId)
-        : [...prev.completedObjectiveIds, objectiveId];
-      return { ...prev, completedObjectiveIds: next };
+      const mode: MarketGameMode = prev.gameMode === "pve" ? "pve" : "regular";
+      return updateProfileSlice(prev, mode, (p) => {
+        const exists = p.completedObjectiveIds.includes(objectiveId);
+        return {
+          ...p,
+          completedObjectiveIds: exists
+            ? p.completedObjectiveIds.filter((id) => id !== objectiveId)
+            : [...p.completedObjectiveIds, objectiveId],
+        };
+      });
     });
   }, []);
 
@@ -237,19 +318,22 @@ export default function App() {
       if (objectiveIds.length === 0) return;
       const targetSet = new Set(objectiveIds);
       setUserState((prev) => {
-        const curr = new Set(prev.completedObjectiveIds);
-        let changed = false;
-        for (const oid of targetSet) {
-          if (completed) {
-            if (!curr.has(oid)) {
-              curr.add(oid);
+        const mode: MarketGameMode = prev.gameMode === "pve" ? "pve" : "regular";
+        return updateProfileSlice(prev, mode, (p) => {
+          const curr = new Set(p.completedObjectiveIds);
+          let changed = false;
+          for (const oid of targetSet) {
+            if (completed) {
+              if (!curr.has(oid)) {
+                curr.add(oid);
+                changed = true;
+              }
+            } else if (curr.delete(oid)) {
               changed = true;
             }
-          } else if (curr.delete(oid)) {
-            changed = true;
           }
-        }
-        return changed ? { ...prev, completedObjectiveIds: Array.from(curr) } : prev;
+          return changed ? { ...p, completedObjectiveIds: Array.from(curr) } : p;
+        });
       });
     },
     [],
@@ -258,17 +342,15 @@ export default function App() {
   const handleCompleteQuest = useCallback(
     (taskId: string) => {
       setUserState((prev) => {
-        const completed = prev.completedQuestIds.includes(taskId)
-          ? prev.completedQuestIds
-          : [...prev.completedQuestIds, taskId];
-        const active = prev.activeQuestIds.filter((id) => id !== taskId);
-        const prunedObjs = pruneObjectivesForTasks(prev.completedObjectiveIds, [taskId]);
-        return {
-          ...prev,
-          completedQuestIds: completed,
-          activeQuestIds: active,
-          completedObjectiveIds: prunedObjs,
-        };
+        const mode: MarketGameMode = prev.gameMode === "pve" ? "pve" : "regular";
+        return updateProfileSlice(prev, mode, (p) => ({
+          ...p,
+          completedQuestIds: p.completedQuestIds.includes(taskId)
+            ? p.completedQuestIds
+            : [...p.completedQuestIds, taskId],
+          activeQuestIds: p.activeQuestIds.filter((id) => id !== taskId),
+          completedObjectiveIds: pruneObjectivesForTasks(p.completedObjectiveIds, [taskId]),
+        }));
       });
       setFocusedTaskId((prev) => (prev === taskId ? null : prev));
     },
@@ -278,22 +360,22 @@ export default function App() {
   const handleToggleCompletedQuest = useCallback(
     (taskId: string) => {
       setUserState((prev) => {
-        const exists = prev.completedQuestIds.includes(taskId);
-        const nextCompleted = exists
-          ? prev.completedQuestIds.filter((id) => id !== taskId)
-          : [...prev.completedQuestIds, taskId];
-        const nextActive = exists
-          ? prev.activeQuestIds
-          : prev.activeQuestIds.filter((id) => id !== taskId);
-        const nextObjs = exists
-          ? prev.completedObjectiveIds
-          : pruneObjectivesForTasks(prev.completedObjectiveIds, [taskId]);
-        return {
-          ...prev,
-          completedQuestIds: nextCompleted,
-          activeQuestIds: nextActive,
-          completedObjectiveIds: nextObjs,
-        };
+        const mode: MarketGameMode = prev.gameMode === "pve" ? "pve" : "regular";
+        return updateProfileSlice(prev, mode, (p) => {
+          const exists = p.completedQuestIds.includes(taskId);
+          return {
+            ...p,
+            completedQuestIds: exists
+              ? p.completedQuestIds.filter((id) => id !== taskId)
+              : [...p.completedQuestIds, taskId],
+            activeQuestIds: exists
+              ? p.activeQuestIds
+              : p.activeQuestIds.filter((id) => id !== taskId),
+            completedObjectiveIds: exists
+              ? p.completedObjectiveIds
+              : pruneObjectivesForTasks(p.completedObjectiveIds, [taskId]),
+          };
+        });
       });
     },
     [pruneObjectivesForTasks],
@@ -305,14 +387,17 @@ export default function App() {
       const chain = collectPrerequisiteChainIds(taskId, dataset.tasksById);
       const chainSet = new Set(chain);
       setUserState((prev) => {
-        const compSet = new Set(prev.completedQuestIds);
-        for (const id of chain) compSet.add(id);
-        return {
-          ...prev,
-          completedQuestIds: Array.from(compSet),
-          activeQuestIds: prev.activeQuestIds.filter((id) => !chainSet.has(id)),
-          completedObjectiveIds: pruneObjectivesForTasks(prev.completedObjectiveIds, chain),
-        };
+        const mode: MarketGameMode = prev.gameMode === "pve" ? "pve" : "regular";
+        return updateProfileSlice(prev, mode, (p) => {
+          const compSet = new Set(p.completedQuestIds);
+          for (const id of chain) compSet.add(id);
+          return {
+            ...p,
+            completedQuestIds: Array.from(compSet),
+            activeQuestIds: p.activeQuestIds.filter((id) => !chainSet.has(id)),
+            completedObjectiveIds: pruneObjectivesForTasks(p.completedObjectiveIds, chain),
+          };
+        });
       });
     },
     [dataset, pruneObjectivesForTasks],
@@ -323,37 +408,49 @@ export default function App() {
       if (taskIds.length === 0) return;
       const idSet = new Set(taskIds);
       setUserState((prev) => {
-        const compSet = new Set(prev.completedQuestIds);
-        for (const id of taskIds) compSet.add(id);
-        return {
-          ...prev,
-          completedQuestIds: Array.from(compSet),
-          activeQuestIds: prev.activeQuestIds.filter((id) => !idSet.has(id)),
-          completedObjectiveIds: pruneObjectivesForTasks(prev.completedObjectiveIds, taskIds),
-        };
+        const mode: MarketGameMode = prev.gameMode === "pve" ? "pve" : "regular";
+        return updateProfileSlice(prev, mode, (p) => {
+          const compSet = new Set(p.completedQuestIds);
+          for (const id of taskIds) compSet.add(id);
+          return {
+            ...p,
+            completedQuestIds: Array.from(compSet),
+            activeQuestIds: p.activeQuestIds.filter((id) => !idSet.has(id)),
+            completedObjectiveIds: pruneObjectivesForTasks(p.completedObjectiveIds, taskIds),
+          };
+        });
       });
     },
     [pruneObjectivesForTasks],
   );
 
   const handleResetCompletedQuests = useCallback(() => {
-    setUserState((prev) => ({ ...prev, completedQuestIds: [] }));
+    setUserState((prev) => {
+      const mode: MarketGameMode = prev.gameMode === "pve" ? "pve" : "regular";
+      return updateProfileSlice(prev, mode, (p) => ({ ...p, completedQuestIds: [] }));
+    });
   }, []);
 
   const handleSetHideoutLevel = useCallback((stationId: string, level: number) => {
     setUserState((prev) => {
-      const next = { ...prev.hideoutLevels };
-      if (level <= 0) {
-        delete next[stationId];
-      } else {
-        next[stationId] = Math.floor(level);
-      }
-      return { ...prev, hideoutLevels: next };
+      const mode: MarketGameMode = prev.gameMode === "pve" ? "pve" : "regular";
+      return updateProfileSlice(prev, mode, (p) => {
+        const next = { ...p.hideoutLevels };
+        if (level <= 0) {
+          delete next[stationId];
+        } else {
+          next[stationId] = Math.floor(level);
+        }
+        return { ...p, hideoutLevels: next };
+      });
     });
   }, []);
 
   const handleResetHideoutLevels = useCallback(() => {
-    setUserState((prev) => ({ ...prev, hideoutLevels: {} }));
+    setUserState((prev) => {
+      const mode: MarketGameMode = prev.gameMode === "pve" ? "pve" : "regular";
+      return updateProfileSlice(prev, mode, (p) => ({ ...p, hideoutLevels: {} }));
+    });
   }, []);
 
   const handleUpdateOverlays = useCallback((overlays: OverlaySettings) => {
@@ -374,8 +471,84 @@ export default function App() {
   const marketMode: MarketGameMode = userState.gameMode === "pve" ? "pve" : "regular";
 
   const handleChangeMarketMode = useCallback((mode: MarketGameMode) => {
-    setUserState((prev) => ({ ...prev, gameMode: mode }));
+    setUserState((prev) => switchUserProfileMode(prev, mode));
+    setFocusedTaskId(null);
+    setHiddenTaskIds(new Set());
   }, []);
+
+  const handleAddHideoutTimer = useCallback(
+    (entry: {
+      kind: HideoutTimerEntry["kind"];
+      label: string;
+      durationSec: number;
+      stationNameKo?: string | null;
+      iconLink?: string | null;
+    }) => {
+      const now = Date.now();
+      const newTimer: HideoutTimerEntry = {
+        id: `timer-${now}-${Math.random().toString(36).slice(2, 6)}`,
+        kind: entry.kind,
+        label: entry.label,
+        stationNameKo: entry.stationNameKo ?? null,
+        iconLink: entry.iconLink ?? null,
+        startedAtMs: now,
+        endsAtMs: now + Math.max(10, entry.durationSec) * 1000,
+        gameMode: activeModeRef.current,
+        notified: false,
+      };
+      setUserState((prev) => ({
+        ...prev,
+        hideoutTimers: [...prev.hideoutTimers, newTimer],
+      }));
+      pushToast({
+        tone: "info",
+        title: `타이머 시작: ${entry.label}`,
+      });
+    },
+    [pushToast],
+  );
+
+  const handleRemoveHideoutTimer = useCallback((id: string) => {
+    setUserState((prev) => ({
+      ...prev,
+      hideoutTimers: prev.hideoutTimers.filter((t) => t.id !== id),
+    }));
+  }, []);
+
+  const handleClearFinishedTimers = useCallback(() => {
+    const now = Date.now();
+    setUserState((prev) => ({
+      ...prev,
+      hideoutTimers: prev.hideoutTimers.filter((t) => t.endsAtMs > now),
+    }));
+  }, []);
+
+  const refreshEconomyCatalog = useCallback(
+    async (mode: MarketGameMode, force = false) => {
+      const seq = ++economyReqSeqRef.current;
+      const cached = getCachedEconomyCatalog(mode);
+      if (cached) {
+        setEconomyCatalog(cached);
+      }
+      setEconomyLoading(true);
+      setEconomyError(null);
+      try {
+        const cat = await fetchEconomyCatalog(mode, { force });
+        if (economyReqSeqRef.current === seq) {
+          setEconomyCatalog(cat);
+        }
+      } catch (err) {
+        if (economyReqSeqRef.current === seq) {
+          setEconomyError(err instanceof Error ? err.message : String(err));
+        }
+      } finally {
+        if (economyReqSeqRef.current === seq) {
+          setEconomyLoading(false);
+        }
+      }
+    },
+    [],
+  );
 
   const refreshMarket = useCallback(
     async (mode: MarketGameMode, force = false) => {
@@ -556,29 +729,38 @@ export default function App() {
   const handleDismissMailIds = useCallback((ids: string[]) => {
     if (ids.length === 0) return;
     setUserState((prev) => {
-      const set = new Set(prev.dismissedMailIds);
-      let changed = false;
-      for (const id of ids) {
-        if (!set.has(id)) {
-          set.add(id);
-          changed = true;
+      const mode: MarketGameMode = prev.gameMode === "pve" ? "pve" : "regular";
+      return updateProfileSlice(prev, mode, (p) => {
+        const set = new Set(p.dismissedMailIds);
+        let changed = false;
+        for (const id of ids) {
+          if (!set.has(id)) {
+            set.add(id);
+            changed = true;
+          }
         }
-      }
-      return changed ? { ...prev, dismissedMailIds: Array.from(set) } : prev;
+        return changed ? { ...p, dismissedMailIds: Array.from(set) } : p;
+      });
     });
   }, []);
 
   const handleRestoreMailIds = useCallback((ids: string[]) => {
     if (ids.length === 0) return;
     const removeSet = new Set(ids);
-    setUserState((prev) => ({
-      ...prev,
-      dismissedMailIds: prev.dismissedMailIds.filter((id) => !removeSet.has(id)),
-    }));
+    setUserState((prev) => {
+      const mode: MarketGameMode = prev.gameMode === "pve" ? "pve" : "regular";
+      return updateProfileSlice(prev, mode, (p) => ({
+        ...p,
+        dismissedMailIds: p.dismissedMailIds.filter((id) => !removeSet.has(id)),
+      }));
+    });
   }, []);
 
   const handleClearDismissedMails = useCallback(() => {
-    setUserState((prev) => ({ ...prev, dismissedMailIds: [] }));
+    setUserState((prev) => {
+      const mode: MarketGameMode = prev.gameMode === "pve" ? "pve" : "regular";
+      return updateProfileSlice(prev, mode, (p) => ({ ...p, dismissedMailIds: [] }));
+    });
   }, []);
 
   const handleApplyQuestLogScan = useCallback(
@@ -639,12 +821,15 @@ export default function App() {
       const addedCompleted = nextCompletedIds.filter((id) => !prevCompletedSet.has(id)).length;
       const addedActive = nextActiveIds.filter((id) => !prevActiveSet.has(id)).length;
 
-      setUserState((prev) => ({
-        ...prev,
-        completedQuestIds: nextCompletedIds,
-        activeQuestIds: nextActiveIds,
-        completedObjectiveIds: pruneObjectivesForTasks(prev.completedObjectiveIds, nextCompletedIds),
-      }));
+      setUserState((prev) => {
+        const mode: MarketGameMode = prev.gameMode === "pve" ? "pve" : "regular";
+        return updateProfileSlice(prev, mode, (p) => ({
+          ...p,
+          completedQuestIds: nextCompletedIds,
+          activeQuestIds: nextActiveIds,
+          completedObjectiveIds: pruneObjectivesForTasks(p.completedObjectiveIds, nextCompletedIds),
+        }));
+      });
 
       setRecentQuestLogEvents([...summary.knownEvents].reverse().slice(0, 20));
 
@@ -679,43 +864,65 @@ export default function App() {
         const { autoAddStarted, autoCompleteFinished, autoCompletePrereqs } = prev.questLogSync;
         if (!autoAddStarted && !autoCompleteFinished) return prev;
 
-        const compSet = new Set(prev.completedQuestIds);
-        const actSet = new Set(prev.activeQuestIds);
-        let changed = false;
-
+        // Route each event into its own PvE/PvP profile slice
+        let nextState = prev;
+        const byMode: Record<MarketGameMode, QuestLogEvent[]> = { regular: [], pve: [] };
         for (const ev of known) {
-          if (ev.kind === "completed" && autoCompleteFinished) {
-            const idsToComplete = autoCompletePrereqs
-              ? collectPrerequisiteChainIds(ev.taskId, dataset.tasksById)
-              : [ev.taskId];
-            for (const cid of idsToComplete) {
-              if (!compSet.has(cid)) {
-                compSet.add(cid);
-                changed = true;
-              }
-              if (actSet.delete(cid)) {
-                changed = true;
-              }
-            }
-          } else if (ev.kind === "started" && autoAddStarted) {
-            if (!compSet.has(ev.taskId) && !actSet.has(ev.taskId)) {
-              actSet.add(ev.taskId);
-              changed = true;
-            }
-          } else if (ev.kind === "failed") {
-            if (actSet.delete(ev.taskId)) {
-              changed = true;
-            }
-          }
+          const targetMode: MarketGameMode =
+            ev.gameMode === "pve"
+              ? "pve"
+              : ev.gameMode === "pvp" || ev.gameMode === "regular"
+                ? "regular"
+                : prev.gameMode === "pve"
+                  ? "pve"
+                  : "regular";
+          byMode[targetMode].push(ev);
         }
 
-        if (!changed) return prev;
-        return {
-          ...prev,
-          completedQuestIds: Array.from(compSet),
-          activeQuestIds: Array.from(actSet),
-          completedObjectiveIds: pruneObjectivesForTasks(prev.completedObjectiveIds, compSet),
-        };
+        for (const mode of ["regular", "pve"] as MarketGameMode[]) {
+          const list = byMode[mode];
+          if (list.length === 0) continue;
+          nextState = updateProfileSlice(nextState, mode, (p) => {
+            const compSet = new Set(p.completedQuestIds);
+            const actSet = new Set(p.activeQuestIds);
+            let changed = false;
+
+            for (const ev of list) {
+              if (ev.kind === "completed" && autoCompleteFinished) {
+                const idsToComplete = autoCompletePrereqs
+                  ? collectPrerequisiteChainIds(ev.taskId, dataset.tasksById)
+                  : [ev.taskId];
+                for (const cid of idsToComplete) {
+                  if (!compSet.has(cid)) {
+                    compSet.add(cid);
+                    changed = true;
+                  }
+                  if (actSet.delete(cid)) {
+                    changed = true;
+                  }
+                }
+              } else if (ev.kind === "started" && autoAddStarted) {
+                if (!compSet.has(ev.taskId) && !actSet.has(ev.taskId)) {
+                  actSet.add(ev.taskId);
+                  changed = true;
+                }
+              } else if (ev.kind === "failed") {
+                if (actSet.delete(ev.taskId)) {
+                  changed = true;
+                }
+              }
+            }
+
+            if (!changed) return p;
+            return {
+              ...p,
+              completedQuestIds: Array.from(compSet),
+              activeQuestIds: Array.from(actSet),
+              completedObjectiveIds: pruneObjectivesForTasks(p.completedObjectiveIds, compSet),
+            };
+          });
+        }
+        return nextState;
       });
     },
     [dataset, pruneObjectivesForTasks],
@@ -839,6 +1046,9 @@ export default function App() {
     let unlistenMap: UnlistenFn | null = null;
     let unlistenMail: UnlistenFn | null = null;
     let unlistenRating: UnlistenFn | null = null;
+    let unlistenFleaSold: UnlistenFn | null = null;
+    let unlistenRaidLife: UnlistenFn | null = null;
+    let unlistenMode: UnlistenFn | null = null;
     let cancelled = false;
 
     listen<QuestLogEvent[]>("quest-log-events", (event) => {
@@ -873,6 +1083,19 @@ export default function App() {
         saveLogInsightsCache(next);
         return next;
       });
+      if (liveTradeAlertsRef.current) {
+        const btrMails = event.payload.filter((m) => m.category === "btr_delivery");
+        if (btrMails.length > 0) {
+          pushToast(
+            {
+              tone: "accent",
+              title: `BTR 배송 도착 (${btrMails.length}건)`,
+              detail: "만료 알림함에서 배송 품목을 확인하세요",
+            },
+            "btr_delivery",
+          );
+        }
+      }
     })
       .then((fn) => {
         if (cancelled) fn();
@@ -944,18 +1167,123 @@ export default function App() {
         console.warn("Failed to listen raid-map-detected:", err);
       });
 
+    listen<FleaOfferSoldEvent[]>("flea-offer-sold-events", (event) => {
+      if (cancelled || !Array.isArray(event.payload) || event.payload.length === 0) return;
+      if (!liveTradeAlertsRef.current) return;
+      const latest = event.payload[event.payload.length - 1];
+      const itemName =
+        dataset?.itemsLookupById[latest.handbookId]?.nameKo ||
+        dataset?.neededItemsById[latest.handbookId]?.nameKo ||
+        latest.handbookId.slice(-6);
+      pushToast(
+        {
+          tone: "success",
+          title: `플리마켓 판매 완료: ${itemName} ×${latest.count}`,
+          detail: event.payload.length > 1 ? `외 ${event.payload.length - 1}건 동시 판매됨` : "수령 기한은 만료 알림함에서 추적됩니다",
+        },
+        "flea_sold",
+      );
+    })
+      .then((fn) => {
+        if (cancelled) fn();
+        else unlistenFleaSold = fn;
+      })
+      .catch(() => {});
+
+    listen<SessionModeDetectedEvent>("session-mode-detected", (event) => {
+      if (cancelled || !event.payload || !autoSwitchProfileRef.current) return;
+      const nextMode: MarketGameMode = event.payload.gameMode === "pve" ? "pve" : "regular";
+      if (activeModeRef.current === nextMode) return;
+      setUserState((prev) => switchUserProfileMode(prev, nextMode));
+      setFocusedTaskId(null);
+      setHiddenTaskIds(new Set());
+      pushToast({
+        tone: "info",
+        title: `프로필 자동 전환: ${nextMode === "pve" ? "PVE" : "PVP"}`,
+        detail: "EFT 로그에서 세션 모드가 감지되었습니다",
+      });
+    })
+      .then((fn) => {
+        if (cancelled) fn();
+        else unlistenMode = fn;
+      })
+      .catch(() => {});
+
+    listen<RaidLifecycleEvent[]>("raid-lifecycle-events", (event) => {
+      if (cancelled || !Array.isArray(event.payload) || event.payload.length === 0) return;
+      if (!raidTimerEnabledRef.current) return;
+      for (const ev of event.payload) {
+        const mapNameKo = ev.mapKey ? dataset?.mapsConfig[ev.mapKey]?.nameKo : undefined;
+        if (ev.phase === "matching" || ev.phase === "loading") {
+          setLiveRaid((prev) => ({
+            phase: ev.phase === "loading" ? "loading" : "matching",
+            mapNameKo: mapNameKo ?? prev?.mapNameKo,
+            timeVariant: ev.timeVariant ?? prev?.timeVariant ?? null,
+            startedAtMs: prev?.startedAtMs ?? Date.now(),
+            deployedAtMs: null,
+          }));
+        } else if (ev.phase === "matched") {
+          setLiveRaid((prev) => ({
+            phase: "matched",
+            mapNameKo: mapNameKo ?? prev?.mapNameKo,
+            timeVariant: ev.timeVariant ?? prev?.timeVariant ?? null,
+            startedAtMs: prev?.startedAtMs ?? Date.now(),
+            deployedAtMs: null,
+          }));
+          pushToast(
+            {
+              tone: "info",
+              title: `매칭 완료${mapNameKo ? ` · ${mapNameKo}` : ""}`,
+              detail: "로딩 완료 후 곧 출격합니다",
+            },
+            "match_found",
+          );
+        } else if (ev.phase === "deployed") {
+          const now = Date.now();
+          runThroughNotifiedRef.current = null;
+          setLiveRaid((prev) => ({
+            phase: "deployed",
+            mapNameKo: mapNameKo ?? prev?.mapNameKo,
+            timeVariant: ev.timeVariant ?? prev?.timeVariant ?? null,
+            startedAtMs: prev?.startedAtMs ?? now,
+            deployedAtMs: now,
+          }));
+          pushToast(
+            {
+              tone: "success",
+              title: `레이드 출격 (Deploy)${mapNameKo ? ` · ${mapNameKo}` : ""}`,
+              detail: "런스루 해제(7분) 카운트다운 시작",
+            },
+            "raid_deployed",
+          );
+        } else if (ev.phase === "ended" || ev.phase === "cancelled") {
+          runThroughNotifiedRef.current = null;
+          setLiveRaid(null);
+        }
+      }
+    })
+      .then((fn) => {
+        if (cancelled) fn();
+        else unlistenRaidLife = fn;
+      })
+      .catch(() => {});
+
     return () => {
       cancelled = true;
       if (unlistenQuest) unlistenQuest();
       if (unlistenMail) unlistenMail();
       if (unlistenRating) unlistenRating();
       if (unlistenMap) unlistenMap();
+      if (unlistenFleaSold) unlistenFleaSold();
+      if (unlistenRaidLife) unlistenRaidLife();
+      if (unlistenMode) unlistenMode();
     };
   }, [
     dataset,
     handleIncomingQuestLogEvents,
     handleClearPlayerLocation,
     handleRefreshLogInsights,
+    pushToast,
     userState.questLogSync.logsDir,
   ]);
 
@@ -965,10 +1293,19 @@ export default function App() {
       enabled,
       autoSwitchMap,
       expiryAlertsEnabled,
+      autoSwitchProfileByLog,
+      raidTimerEnabled,
+      liveTradeAlertsEnabled,
       logsDir,
       gameModeFilter,
     } = userState.questLogSync;
-    const anyEnabled = enabled || autoSwitchMap || expiryAlertsEnabled;
+    const anyEnabled =
+      enabled ||
+      autoSwitchMap ||
+      expiryAlertsEnabled ||
+      autoSwitchProfileByLog ||
+      raidTimerEnabled ||
+      liveTradeAlertsEnabled;
 
     if (!anyEnabled || !logsDir.trim()) {
       void invoke<QuestLogWatcherStatus>("stop_quest_log_watcher")
@@ -1004,6 +1341,9 @@ export default function App() {
     userState.questLogSync.enabled,
     userState.questLogSync.autoSwitchMap,
     userState.questLogSync.expiryAlertsEnabled,
+    userState.questLogSync.autoSwitchProfileByLog,
+    userState.questLogSync.raidTimerEnabled,
+    userState.questLogSync.liveTradeAlertsEnabled,
     userState.questLogSync.logsDir,
     userState.questLogSync.gameModeFilter,
   ]);
@@ -1016,11 +1356,57 @@ export default function App() {
     void handleRefreshLogInsights();
   }, [stateLoaded, userState.questLogSync.logsDir, handleRefreshLogInsights]);
 
-  // Refresh clock ticker for mail expiration badge counts every 60s
+  // Adaptive clock ticker: 1s when raid deployed or hideout timers active, else 60s
+  const hasFastTick =
+    Boolean(liveRaid && liveRaid.phase === "deployed") ||
+    userState.hideoutTimers.some((t) => t.endsAtMs > clockNowMs);
   useEffect(() => {
-    const timer = window.setInterval(() => setClockNowMs(Date.now()), 60_000);
+    const intervalMs = hasFastTick ? 1_000 : 60_000;
+    const timer = window.setInterval(() => setClockNowMs(Date.now()), intervalMs);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [hasFastTick]);
+
+  // Run-through 7-minute alert
+  useEffect(() => {
+    if (!liveRaid || liveRaid.phase !== "deployed" || !liveRaid.deployedAtMs) return;
+    if (runThroughNotifiedRef.current === liveRaid.deployedAtMs) return;
+    if (clockNowMs - liveRaid.deployedAtMs >= RUN_THROUGH_MS) {
+      runThroughNotifiedRef.current = liveRaid.deployedAtMs;
+      pushToast(
+        {
+          tone: "success",
+          title: "런스루(Run-Through) 해제 — 7분 경과!",
+          detail: "이제 탈출해도 생존(Survived) 처리됩니다",
+        },
+        "run_through_safe",
+      );
+    }
+  }, [liveRaid, clockNowMs, pushToast]);
+
+  // Hideout timer completion alert
+  useEffect(() => {
+    const newlyDone = userState.hideoutTimers.filter(
+      (t) => !t.notified && t.endsAtMs <= clockNowMs,
+    );
+    if (newlyDone.length === 0) return;
+    const doneIds = new Set(newlyDone.map((t) => t.id));
+    setUserState((prev) => ({
+      ...prev,
+      hideoutTimers: prev.hideoutTimers.map((t) =>
+        doneIds.has(t.id) ? { ...t, notified: true } : t,
+      ),
+    }));
+    for (const t of newlyDone) {
+      pushToast(
+        {
+          tone: "accent",
+          title: `타이머 완료: ${t.label}`,
+          detail: t.stationNameKo ?? "하이드아웃 수령 가능",
+        },
+        "timer_done",
+      );
+    }
+  }, [userState.hideoutTimers, clockNowMs, pushToast]);
 
   // Auto-hide auto-map-switch toast
   useEffect(() => {
@@ -1029,16 +1415,33 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [autoSwitchToast]);
 
-  // Flea Market live fetch when viewing market or items tab
+  // Flea Market live fetch when viewing market, items, economy, or map (for key prices)
   useEffect(() => {
     if (!stateLoaded) return;
-    if (activeView !== "market" && activeView !== "items") return;
+    if (
+      activeView !== "market" &&
+      activeView !== "items" &&
+      activeView !== "economy" &&
+      !(activeView === "maps" && selectedMapKey)
+    ) {
+      return;
+    }
     const cached = getCachedMarketSnapshot(marketMode);
     if (cached) {
       setMarketSnapshot(cached);
     }
     void refreshMarket(marketMode, false);
-  }, [stateLoaded, activeView, marketMode, refreshMarket]);
+  }, [stateLoaded, activeView, selectedMapKey, marketMode, refreshMarket]);
+
+  // Economy crafts & barters fetch when viewing economy tab
+  useEffect(() => {
+    if (!stateLoaded || activeView !== "economy") return;
+    const cached = getCachedEconomyCatalog(marketMode);
+    if (cached) {
+      setEconomyCatalog(cached);
+    }
+    void refreshEconomyCatalog(marketMode, false);
+  }, [stateLoaded, activeView, marketMode, refreshEconomyCatalog]);
 
   // Auto-refresh live Flea prices every 5 minutes once loaded
   const hasMarketSnapshot = Boolean(marketSnapshot);
@@ -1387,6 +1790,13 @@ export default function App() {
     );
   }
 
+  const activeTimers = userState.hideoutTimers.filter((t) => t.endsAtMs > clockNowMs);
+  const finishedTimers = userState.hideoutTimers.filter((t) => t.endsAtMs <= clockNowMs);
+  const nextTimerEndsAtMs =
+    activeTimers.length > 0
+      ? Math.min(...activeTimers.map((t) => t.endsAtMs))
+      : null;
+
   return (
     <div className="app-shell">
       <TopNav
@@ -1404,7 +1814,10 @@ export default function App() {
         logWatcherActive={
           (userState.questLogSync.enabled ||
             userState.questLogSync.autoSwitchMap ||
-            userState.questLogSync.expiryAlertsEnabled) &&
+            userState.questLogSync.expiryAlertsEnabled ||
+            userState.questLogSync.autoSwitchProfileByLog ||
+            userState.questLogSync.raidTimerEnabled ||
+            userState.questLogSync.liveTradeAlertsEnabled) &&
           isTauriRuntime() &&
           Boolean(questLogWatcherStatus?.watching)
         }
@@ -1413,6 +1826,11 @@ export default function App() {
         activeMailCount={inboxSummary.activeCount}
         urgentMailCount={inboxSummary.urgentCount}
         raidCount={logInsights?.raids.length ?? 0}
+        liveRaid={liveRaid}
+        clockNowMs={clockNowMs}
+        activeTimerCount={activeTimers.length}
+        finishedTimerCount={finishedTimers.length}
+        nextTimerEndsAtMs={nextTimerEndsAtMs}
         updateState={updateState}
         onSelectView={(v) => setActiveView(v)}
         onBackToSelector={() => {
@@ -1422,6 +1840,9 @@ export default function App() {
           setFocusRequest(null);
           setCutawayModalState({ open: false });
         }}
+        onChangeMarketMode={handleChangeMarketMode}
+        onDismissLiveRaid={() => setLiveRaid(null)}
+        onOpenTimersModal={() => setTimersModalOpen(true)}
         onOpenQuestDrawer={() => setQuestDrawerOpen(true)}
         onOpenExpiryInbox={() => setExpiryInboxOpen(true)}
         onOpenSettings={() => {
@@ -1481,6 +1902,29 @@ export default function App() {
             setActiveView("progress");
           }}
           onOpenQuestDetail={handleOpenQuestDetail}
+        />
+      ) : activeView === "economy" ? (
+        <EconomyToolsView
+          marketMode={marketMode}
+          snapshot={marketSnapshot?.mode === marketMode ? marketSnapshot : null}
+          catalog={economyCatalog?.mode === marketMode ? economyCatalog : null}
+          loading={marketLoading || economyLoading}
+          error={economyError || marketError}
+          hasIntelCenterLv3={hasIntelCenterLv3}
+          hideoutById={dataset.hideoutById}
+          hideoutLevels={userState.hideoutLevels}
+          tradersById={dataset.tradersById}
+          tasksById={dataset.tasksById}
+          neededAggById={neededAggById}
+          activeTimerCount={activeTimers.length + finishedTimers.length}
+          onChangeMarketMode={handleChangeMarketMode}
+          onRefresh={() => {
+            void refreshMarket(marketMode, true);
+            void refreshEconomyCatalog(marketMode, true);
+          }}
+          onOpenQuestDetail={handleOpenQuestDetail}
+          onStartTimer={handleAddHideoutTimer}
+          onOpenTimersModal={() => setTimersModalOpen(true)}
         />
       ) : activeView === "market" ? (
         <FleaMarketView
@@ -1573,6 +2017,9 @@ export default function App() {
               focusedTaskId={focusedTaskId}
               focusedTaskNonce={focusedTaskNonce}
               interiorSpec={selectedMapInterior}
+              marketItemsById={
+                marketSnapshot?.mode === marketMode ? marketSnapshot.itemsById : undefined
+              }
               onToggleQuest={handleToggleQuest}
               onToggleObjective={handleToggleObjective}
               onCompleteQuest={handleCompleteQuest}
@@ -1743,25 +2190,59 @@ export default function App() {
         }}
       />
 
-      {autoSwitchToast && (
-        <div className="auto-switch-toast" role="status" aria-live="polite">
-          <div>
-            <div style={{ fontSize: 12.5, fontWeight: 800, color: "var(--text-0)" }}>
-              {autoSwitchToast.isTransit ? "트랜짓 맵 자동 전환" : "레이드 맵 자동 전환"}:{" "}
-              <span style={{ color: "var(--pmc)" }}>{autoSwitchToast.mapNameKo}</span>
+      <HideoutTimersModal
+        isOpen={timersModalOpen}
+        timers={userState.hideoutTimers}
+        marketMode={marketMode}
+        onClose={() => setTimersModalOpen(false)}
+        onAddTimer={handleAddHideoutTimer}
+        onRemoveTimer={handleRemoveHideoutTimer}
+        onClearFinished={handleClearFinishedTimers}
+      />
+
+      {(autoSwitchToast || toasts.length > 0) && (
+        <div className="toast-stack" role="status" aria-live="polite">
+          {autoSwitchToast && (
+            <div className="auto-switch-toast">
+              <div>
+                <div style={{ fontSize: 12.5, fontWeight: 800, color: "var(--text-0)" }}>
+                  {autoSwitchToast.isTransit ? "트랜짓 맵 자동 전환" : "레이드 맵 자동 전환"}:{" "}
+                  <span style={{ color: "var(--pmc)" }}>{autoSwitchToast.mapNameKo}</span>
+                </div>
+                <div style={{ fontSize: 11, color: "var(--text-1)" }}>
+                  {autoSwitchToast.raidMode === "Online" ? "온라인 매칭" : "로컬 세션"} 감지됨
+                </div>
+              </div>
+              <button
+                type="button"
+                className="icon-btn-sm"
+                onClick={() => setAutoSwitchToast(null)}
+                aria-label="알림 닫기"
+              >
+                <X size={13} />
+              </button>
             </div>
-            <div style={{ fontSize: 11, color: "var(--text-1)" }}>
-              {autoSwitchToast.raidMode === "Online" ? "온라인 매칭" : "로컬 세션"} 감지됨
+          )}
+          {toasts.map((t) => (
+            <div key={t.id} className={`auto-switch-toast toast-${t.tone}`}>
+              <div>
+                <div style={{ fontSize: 12.5, fontWeight: 800, color: "var(--text-0)" }}>
+                  {t.title}
+                </div>
+                {t.detail && (
+                  <div style={{ fontSize: 11, color: "var(--text-1)" }}>{t.detail}</div>
+                )}
+              </div>
+              <button
+                type="button"
+                className="icon-btn-sm"
+                onClick={() => setToasts((prev) => prev.filter((x) => x.id !== t.id))}
+                aria-label="알림 닫기"
+              >
+                <X size={13} />
+              </button>
             </div>
-          </div>
-          <button
-            type="button"
-            className="icon-btn-sm"
-            onClick={() => setAutoSwitchToast(null)}
-            aria-label="알림 닫기"
-          >
-            <X size={13} />
-          </button>
+          ))}
         </div>
       )}
 

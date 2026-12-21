@@ -16,6 +16,7 @@ pub struct OverlaySettings {
     pub scav_extracts: bool,
     pub transits: bool,
     pub btr_stops: bool,
+    pub switches: bool,
     pub locks: bool,
     pub labels: bool,
     pub hazards: bool,
@@ -34,6 +35,7 @@ impl Default for OverlaySettings {
             scav_extracts: false,
             transits: false,
             btr_stops: true,
+            switches: true,
             locks: false,
             labels: true,
             hazards: false,
@@ -79,6 +81,11 @@ pub struct QuestLogSyncSettings {
     pub game_mode_filter: String,
     pub auto_switch_map: bool,
     pub expiry_alerts_enabled: bool,
+    pub auto_switch_profile_by_log: bool,
+    pub raid_timer_enabled: bool,
+    pub live_trade_alerts_enabled: bool,
+    pub audio_alerts_enabled: bool,
+    pub audio_volume: u8,
 }
 
 impl Default for QuestLogSyncSettings {
@@ -92,6 +99,58 @@ impl Default for QuestLogSyncSettings {
             game_mode_filter: "all".to_string(),
             auto_switch_map: true,
             expiry_alerts_enabled: true,
+            auto_switch_profile_by_log: true,
+            raid_timer_enabled: true,
+            live_trade_alerts_enabled: true,
+            audio_alerts_enabled: true,
+            audio_volume: 70,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ModeProfileState {
+    pub active_quest_ids: Vec<String>,
+    pub completed_quest_ids: Vec<String>,
+    pub completed_objective_ids: Vec<String>,
+    pub hideout_levels: HashMap<String, u32>,
+    pub dismissed_mail_ids: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ModeProfiles {
+    pub regular: ModeProfileState,
+    pub pve: ModeProfileState,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct HideoutTimerEntry {
+    pub id: String,
+    pub kind: String,
+    pub label: String,
+    pub station_name_ko: Option<String>,
+    pub icon_link: Option<String>,
+    pub started_at_ms: u64,
+    pub ends_at_ms: u64,
+    pub game_mode: String,
+    pub notified: bool,
+}
+
+impl Default for HideoutTimerEntry {
+    fn default() -> Self {
+        Self {
+            id: String::new(),
+            kind: "custom".to_string(),
+            label: String::new(),
+            station_name_ko: None,
+            icon_link: None,
+            started_at_ms: 0,
+            ends_at_ms: 0,
+            game_mode: "regular".to_string(),
+            notified: false,
         }
     }
 }
@@ -108,6 +167,8 @@ pub struct UserState {
     pub hideout_levels: HashMap<String, u32>,
     pub quest_log_sync: QuestLogSyncSettings,
     pub dismissed_mail_ids: Vec<String>,
+    pub profiles: Option<ModeProfiles>,
+    pub hideout_timers: Vec<HideoutTimerEntry>,
 }
 
 impl Default for UserState {
@@ -122,6 +183,8 @@ impl Default for UserState {
             hideout_levels: HashMap::new(),
             quest_log_sync: QuestLogSyncSettings::default(),
             dismissed_mail_ids: vec![],
+            profiles: None,
+            hideout_timers: vec![],
         }
     }
 }
@@ -206,6 +269,40 @@ pub struct RaidMapDetectedEvent {
     pub raid_mode: String,
     pub game_mode: String,
     pub is_transit: bool,
+    pub log_timestamp: String,
+    pub source_file: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct FleaOfferSoldEvent {
+    pub id: String,
+    pub offer_id: String,
+    pub handbook_id: String,
+    pub count: u64,
+    pub log_timestamp: String,
+    pub game_mode: String,
+    pub source_file: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct RaidLifecycleEvent {
+    pub phase: String,
+    pub map_key: Option<String>,
+    pub raw_location: Option<String>,
+    pub raid_mode: Option<String>,
+    pub game_mode: String,
+    pub is_transit: bool,
+    pub time_variant: Option<String>,
+    pub log_timestamp: String,
+    pub source_file: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct SessionModeDetectedEvent {
+    pub game_mode: String,
     pub log_timestamp: String,
     pub source_file: String,
 }
@@ -1169,7 +1266,19 @@ fn parse_mail_expiry_item(
             }
         }
         10 | 12 => "quest_reward",
-        _ => "system",
+        15 => "btr_delivery",
+        _ => {
+            let sender_id = msg
+                .get("uid")
+                .and_then(|v| v.as_str())
+                .or_else(|| val.get("dialogId").and_then(|v| v.as_str()))
+                .unwrap_or("");
+            if sender_id == "656f0f98d80a697f855d34b1" {
+                "btr_delivery"
+            } else {
+                "system"
+            }
+        }
     };
 
     let task_id = if category == "quest_reward" {
@@ -1298,6 +1407,8 @@ struct ParsedPushNotifications {
     mails: Vec<MailExpiryItem>,
     match_overs: Vec<(String, String)>,
     flea_ratings: Vec<FleaRatingEvent>,
+    flea_sales: Vec<FleaOfferSoldEvent>,
+    raid_events: Vec<RaidLifecycleEvent>,
     consumed_bytes: usize,
 }
 
@@ -1312,6 +1423,8 @@ fn parse_push_notifications_extended_with_consumed(
     let mut mails = Vec::new();
     let mut match_overs = Vec::new();
     let mut flea_ratings = Vec::new();
+    let mut flea_sales = Vec::new();
+    let mut raid_events = Vec::new();
     let mut consumed_bytes = 0usize;
     let mut i = 0usize;
 
@@ -1383,6 +1496,109 @@ fn parse_push_notifications_extended_with_consumed(
                         match_overs.push((sid_trimmed.to_string(), log_timestamp.clone()));
                     }
                 }
+                let raw_loc = val
+                    .get("location")
+                    .and_then(|v| v.as_str())
+                    .map(|s| s.trim().to_string())
+                    .filter(|s| !s.is_empty());
+                let map_key = raw_loc
+                    .as_deref()
+                    .and_then(normalize_eft_map_key)
+                    .map(|s| s.to_string());
+                let raid_mode = val
+                    .get("raidMode")
+                    .and_then(|v| v.as_str())
+                    .map(|s| s.to_string());
+                raid_events.push(RaidLifecycleEvent {
+                    phase: "ended".to_string(),
+                    map_key,
+                    raw_location: raw_loc,
+                    raid_mode,
+                    game_mode: game_mode.to_string(),
+                    is_transit: false,
+                    time_variant: None,
+                    log_timestamp: log_timestamp.clone(),
+                    source_file: source_file.to_string(),
+                });
+            } else if top_type == Some("userConfirmed") {
+                let raw_loc = val
+                    .get("location")
+                    .and_then(|v| v.as_str())
+                    .map(|s| s.trim().to_string())
+                    .filter(|s| !s.is_empty());
+                let map_key = raw_loc
+                    .as_deref()
+                    .and_then(normalize_eft_map_key)
+                    .map(|s| s.to_string());
+                let raid_mode = val
+                    .get("raidMode")
+                    .and_then(|v| v.as_str())
+                    .map(|s| s.to_string());
+                raid_events.push(RaidLifecycleEvent {
+                    phase: "matched".to_string(),
+                    map_key,
+                    raw_location: raw_loc,
+                    raid_mode,
+                    game_mode: game_mode.to_string(),
+                    is_transit: false,
+                    time_variant: None,
+                    log_timestamp: log_timestamp.clone(),
+                    source_file: source_file.to_string(),
+                });
+            } else if top_type == Some("groupMatchRaidSettings") {
+                if let Some(rs) = val.get("raidSettings").and_then(|v| v.as_object()) {
+                    let raw_loc = rs
+                        .get("location")
+                        .and_then(|v| v.as_str())
+                        .map(|s| s.trim().to_string())
+                        .filter(|s| !s.is_empty());
+                    let map_key = raw_loc
+                        .as_deref()
+                        .and_then(normalize_eft_map_key)
+                        .map(|s| s.to_string());
+                    let raid_mode = rs
+                        .get("raidMode")
+                        .and_then(|v| v.as_str())
+                        .map(|s| s.to_string());
+                    let time_variant = rs
+                        .get("timeVariant")
+                        .and_then(|v| v.as_str())
+                        .map(|s| s.to_string());
+                    raid_events.push(RaidLifecycleEvent {
+                        phase: "matching".to_string(),
+                        map_key,
+                        raw_location: raw_loc,
+                        raid_mode,
+                        game_mode: game_mode.to_string(),
+                        is_transit: false,
+                        time_variant,
+                        log_timestamp: log_timestamp.clone(),
+                        source_file: source_file.to_string(),
+                    });
+                }
+            } else if top_type == Some("RagfairOfferSold") {
+                if let Some(handbook_id) = val.get("handbookId").and_then(|v| v.as_str()) {
+                    let count = val.get("count").and_then(|v| v.as_u64()).unwrap_or(1);
+                    let offer_id = val
+                        .get("offerId")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_string();
+                    let id = val
+                        .get("eventId")
+                        .and_then(|v| v.as_str())
+                        .map(|s| s.to_string())
+                        .unwrap_or_else(|| format!("{source_file}:{log_timestamp}:{offer_id}:{handbook_id}"));
+                    flea_sales.push(FleaOfferSoldEvent {
+                        id,
+                        offer_id,
+                        handbook_id: handbook_id.to_string(),
+                        count,
+                        log_timestamp: log_timestamp.clone(),
+                        game_mode: game_mode.to_string(),
+                        source_file: source_file.to_string(),
+                    });
+                }
             } else if top_type == Some("RagfairNewRating") {
                 if let Some(rating) = val.get("rating").and_then(|v| v.as_f64()) {
                     let is_rating_growing = val
@@ -1448,6 +1664,8 @@ fn parse_push_notifications_extended_with_consumed(
         mails,
         match_overs,
         flea_ratings,
+        flea_sales,
+        raid_events,
         consumed_bytes,
     }
 }
@@ -1506,13 +1724,22 @@ fn parse_transit_locations(body: &str) -> Vec<String> {
         .collect()
 }
 
-fn parse_application_map_events_with_consumed(
+struct ParsedApplicationEvents {
+    maps: Vec<RaidMapDetectedEvent>,
+    raid_events: Vec<RaidLifecycleEvent>,
+    session_modes: Vec<SessionModeDetectedEvent>,
+    consumed_bytes: usize,
+}
+
+fn parse_application_events_with_consumed(
     content: &str,
     game_mode: &str,
     source_file: &str,
-) -> (Vec<RaidMapDetectedEvent>, usize) {
+) -> ParsedApplicationEvents {
     let lines = split_lines_with_byte_ranges(content);
-    let mut events = Vec::new();
+    let mut maps = Vec::new();
+    let mut raid_events = Vec::new();
+    let mut session_modes = Vec::new();
     let mut consumed = 0usize;
 
     for (line, _, line_end, has_newline) in lines {
@@ -1523,7 +1750,35 @@ fn parse_application_map_events_with_consumed(
         let (ts_raw, body) = split_log_body(line);
         let log_timestamp = ts_raw.to_string();
 
-        if body.contains("scene preset path:") {
+        if let Some(idx) = body.find("Session mode:") {
+            let mode_val = body[idx + "Session mode:".len()..].trim().to_ascii_lowercase();
+            let normalized = if mode_val == "pve" {
+                Some("pve")
+            } else if mode_val == "regular" || mode_val == "pvp" {
+                Some("regular")
+            } else {
+                None
+            };
+            if let Some(nm) = normalized {
+                session_modes.push(SessionModeDetectedEvent {
+                    game_mode: nm.to_string(),
+                    log_timestamp: log_timestamp.clone(),
+                    source_file: source_file.to_string(),
+                });
+            }
+        } else if body.starts_with("Matching with group id:") {
+            raid_events.push(RaidLifecycleEvent {
+                phase: "matching".to_string(),
+                map_key: None,
+                raw_location: None,
+                raid_mode: None,
+                game_mode: game_mode.to_string(),
+                is_transit: false,
+                time_variant: None,
+                log_timestamp,
+                source_file: source_file.to_string(),
+            });
+        } else if body.contains("scene preset path:") {
             let rcid = extract_after_key(body, "rcid:", &[' ', '\t']);
             let bundle = extract_after_key(body, "scene preset path:", &[' ', '\t']);
             let raw_loc = rcid.or(bundle).unwrap_or("");
@@ -1531,12 +1786,23 @@ fn parse_application_map_events_with_consumed(
                 .and_then(normalize_eft_map_key)
                 .or_else(|| bundle.and_then(normalize_eft_map_key))
             {
-                events.push(RaidMapDetectedEvent {
+                maps.push(RaidMapDetectedEvent {
                     map_key: mk.to_string(),
                     raw_location: raw_loc.to_string(),
                     raid_mode: "Local".to_string(),
                     game_mode: game_mode.to_string(),
                     is_transit: false,
+                    log_timestamp: log_timestamp.clone(),
+                    source_file: source_file.to_string(),
+                });
+                raid_events.push(RaidLifecycleEvent {
+                    phase: "loading".to_string(),
+                    map_key: Some(mk.to_string()),
+                    raw_location: Some(raw_loc.to_string()),
+                    raid_mode: Some("Local".to_string()),
+                    game_mode: game_mode.to_string(),
+                    is_transit: false,
+                    time_variant: None,
                     log_timestamp,
                     source_file: source_file.to_string(),
                 });
@@ -1544,17 +1810,40 @@ fn parse_application_map_events_with_consumed(
         } else if body.contains("TRACE-NetworkGameCreate profileStatus:") {
             if let Some(loc) = extract_after_key(body, "Location:", &[',', '\'']) {
                 if let Some(mk) = normalize_eft_map_key(loc) {
-                    events.push(RaidMapDetectedEvent {
+                    maps.push(RaidMapDetectedEvent {
                         map_key: mk.to_string(),
                         raw_location: loc.to_string(),
                         raid_mode: "Online".to_string(),
                         game_mode: game_mode.to_string(),
                         is_transit: false,
+                        log_timestamp: log_timestamp.clone(),
+                        source_file: source_file.to_string(),
+                    });
+                    raid_events.push(RaidLifecycleEvent {
+                        phase: "matched".to_string(),
+                        map_key: Some(mk.to_string()),
+                        raw_location: Some(loc.to_string()),
+                        raid_mode: Some("Online".to_string()),
+                        game_mode: game_mode.to_string(),
+                        is_transit: false,
+                        time_variant: None,
                         log_timestamp,
                         source_file: source_file.to_string(),
                     });
                 }
             }
+        } else if body.starts_with("MatchingCompleted:") {
+            raid_events.push(RaidLifecycleEvent {
+                phase: "matched".to_string(),
+                map_key: None,
+                raw_location: None,
+                raid_mode: None,
+                game_mode: game_mode.to_string(),
+                is_transit: false,
+                time_variant: None,
+                log_timestamp,
+                source_file: source_file.to_string(),
+            });
         } else if body.contains("[Transit] Flag:") && body.contains("Locations:") {
             let count = extract_after_key(body, "Count:", &[',', ' '])
                 .and_then(|v| v.parse::<u32>().ok())
@@ -1562,21 +1851,87 @@ fn parse_application_map_events_with_consumed(
             let locs = parse_transit_locations(body);
             if let Some(last_loc) = locs.last() {
                 if let Some(mk) = normalize_eft_map_key(last_loc) {
-                    events.push(RaidMapDetectedEvent {
+                    let is_transit = count > 0 || locs.len() > 1;
+                    maps.push(RaidMapDetectedEvent {
                         map_key: mk.to_string(),
                         raw_location: last_loc.clone(),
                         raid_mode: "Local".to_string(),
                         game_mode: game_mode.to_string(),
-                        is_transit: count > 0 || locs.len() > 1,
+                        is_transit,
+                        log_timestamp: log_timestamp.clone(),
+                        source_file: source_file.to_string(),
+                    });
+                    raid_events.push(RaidLifecycleEvent {
+                        phase: "loading".to_string(),
+                        map_key: Some(mk.to_string()),
+                        raw_location: Some(last_loc.clone()),
+                        raid_mode: Some("Local".to_string()),
+                        game_mode: game_mode.to_string(),
+                        is_transit,
+                        time_variant: None,
                         log_timestamp,
                         source_file: source_file.to_string(),
                     });
                 }
             }
+        } else if body.starts_with("GameStarted:") {
+            raid_events.push(RaidLifecycleEvent {
+                phase: "deployed".to_string(),
+                map_key: None,
+                raw_location: None,
+                raid_mode: None,
+                game_mode: game_mode.to_string(),
+                is_transit: false,
+                time_variant: None,
+                log_timestamp,
+                source_file: source_file.to_string(),
+            });
+        } else if body.contains("Network game matching cancelled")
+            || body.contains("Local game matching cancelled")
+            || body.contains("Network game matching aborted")
+        {
+            raid_events.push(RaidLifecycleEvent {
+                phase: "cancelled".to_string(),
+                map_key: None,
+                raw_location: None,
+                raid_mode: None,
+                game_mode: game_mode.to_string(),
+                is_transit: false,
+                time_variant: None,
+                log_timestamp,
+                source_file: source_file.to_string(),
+            });
+        } else if body.starts_with("PrepareSelectedProfileLocally") {
+            raid_events.push(RaidLifecycleEvent {
+                phase: "ended".to_string(),
+                map_key: None,
+                raw_location: None,
+                raid_mode: None,
+                game_mode: game_mode.to_string(),
+                is_transit: false,
+                time_variant: None,
+                log_timestamp,
+                source_file: source_file.to_string(),
+            });
         }
     }
 
-    (events, consumed)
+    ParsedApplicationEvents {
+        maps,
+        raid_events,
+        session_modes,
+        consumed_bytes: consumed,
+    }
+}
+
+#[cfg(test)]
+fn parse_application_map_events_with_consumed(
+    content: &str,
+    game_mode: &str,
+    source_file: &str,
+) -> (Vec<RaidMapDetectedEvent>, usize) {
+    let parsed = parse_application_events_with_consumed(content, game_mode, source_file);
+    (parsed.maps, parsed.consumed_bytes)
 }
 
 fn parse_push_notifications_str(
@@ -2247,6 +2602,7 @@ fn start_quest_log_watcher(
 
     std::thread::spawn(move || {
         let mut last_map_emit: Option<(String, std::time::Instant)> = None;
+        let mut last_session_mode: Option<String> = None;
         while !thread_stop.load(Ordering::SeqCst) {
             std::thread::sleep(Duration::from_millis(1500));
             if thread_stop.load(Ordering::SeqCst) {
@@ -2269,6 +2625,9 @@ fn start_quest_log_watcher(
             let mut new_events: Vec<QuestLogEvent> = Vec::new();
             let mut new_mails: Vec<MailExpiryItem> = Vec::new();
             let mut new_flea_ratings: Vec<FleaRatingEvent> = Vec::new();
+            let mut new_flea_sales: Vec<FleaOfferSoldEvent> = Vec::new();
+            let mut new_raid_events: Vec<RaidLifecycleEvent> = Vec::new();
+            let mut new_session_modes: Vec<SessionModeDetectedEvent> = Vec::new();
             let mut new_map_events: Vec<RaidMapDetectedEvent> = Vec::new();
             let mut mode_cache: HashMap<PathBuf, String> = HashMap::new();
 
@@ -2319,6 +2678,12 @@ fn start_quest_log_watcher(
                     if !parsed_pn.flea_ratings.is_empty() {
                         new_flea_ratings.append(&mut parsed_pn.flea_ratings);
                     }
+                    if !parsed_pn.flea_sales.is_empty() {
+                        new_flea_sales.append(&mut parsed_pn.flea_sales);
+                    }
+                    if !parsed_pn.raid_events.is_empty() {
+                        new_raid_events.append(&mut parsed_pn.raid_events);
+                    }
                 }
             }
 
@@ -2354,13 +2719,21 @@ fn start_quest_log_watcher(
                     .or_insert_with(|| detect_session_game_mode(&parent))
                     .clone();
                 let label = format_source_label(&af);
-                let (mut parsed_maps, consumed) =
-                    parse_application_map_events_with_consumed(&chunk, &game_mode, &label);
+                let mut parsed_app =
+                    parse_application_events_with_consumed(&chunk, &game_mode, &label);
 
-                file_offsets.insert(af, prev_offset + consumed as u64);
+                file_offsets.insert(af, prev_offset + parsed_app.consumed_bytes as u64);
 
-                if mode_matches_filter(&game_mode, &mode_filter) && !parsed_maps.is_empty() {
-                    new_map_events.append(&mut parsed_maps);
+                if !parsed_app.session_modes.is_empty() {
+                    new_session_modes.append(&mut parsed_app.session_modes);
+                }
+                if mode_matches_filter(&game_mode, &mode_filter) {
+                    if !parsed_app.maps.is_empty() {
+                        new_map_events.append(&mut parsed_app.maps);
+                    }
+                    if !parsed_app.raid_events.is_empty() {
+                        new_raid_events.append(&mut parsed_app.raid_events);
+                    }
                 }
             }
 
@@ -2394,6 +2767,22 @@ fn start_quest_log_watcher(
 
             if !new_flea_ratings.is_empty() {
                 let _ = app_clone.emit("flea-rating-events", &new_flea_ratings);
+            }
+
+            if !new_flea_sales.is_empty() {
+                let _ = app_clone.emit("flea-offer-sold-events", &new_flea_sales);
+            }
+
+            if let Some(latest_mode) = new_session_modes.pop() {
+                if last_session_mode.as_deref() != Some(latest_mode.game_mode.as_str()) {
+                    last_session_mode = Some(latest_mode.game_mode.clone());
+                    let _ = app_clone.emit("session-mode-detected", &latest_mode);
+                }
+            }
+
+            if !new_raid_events.is_empty() {
+                new_raid_events.sort_by(|a, b| a.log_timestamp.cmp(&b.log_timestamp));
+                let _ = app_clone.emit("raid-lifecycle-events", &new_raid_events);
             }
 
             if let Some(latest_map) = new_map_events.pop() {
@@ -2475,6 +2864,7 @@ mod tests {
         assert_eq!(parsed.active_quest_ids, vec!["task-1"]);
         assert!(parsed.overlays.pin_labels);
         assert!(parsed.overlays.btr_stops);
+        assert!(parsed.overlays.switches);
         assert!(!parsed.overlays.pmc_spawns);
         assert!(!parsed.overlays.scav_spawns);
         assert!(!parsed.overlays.sniper_scav_spawns);
@@ -2629,7 +3019,97 @@ mod tests {
         assert_eq!(parsed.quest_log_sync.game_mode_filter, "all");
         assert!(parsed.quest_log_sync.auto_switch_map);
         assert!(parsed.quest_log_sync.expiry_alerts_enabled);
+        assert!(parsed.quest_log_sync.auto_switch_profile_by_log);
+        assert!(parsed.quest_log_sync.raid_timer_enabled);
+        assert!(parsed.quest_log_sync.live_trade_alerts_enabled);
+        assert!(parsed.quest_log_sync.audio_alerts_enabled);
+        assert_eq!(parsed.quest_log_sync.audio_volume, 70);
+        assert!(parsed.profiles.is_none());
+        assert!(parsed.hideout_timers.is_empty());
         assert!(parsed.dismissed_mail_ids.is_empty());
+    }
+
+    #[test]
+    fn user_state_profiles_and_hideout_timers_round_trip() {
+        let mut state = UserState::default();
+        let mut pve = ModeProfileState::default();
+        pve.active_quest_ids = vec!["pve-q1".to_string()];
+        pve.completed_quest_ids = vec!["pve-q0".to_string()];
+        pve.hideout_levels.insert("station-cultist".to_string(), 1);
+        let mut regular = ModeProfileState::default();
+        regular.active_quest_ids = vec!["pvp-q1".to_string()];
+        state.profiles = Some(ModeProfiles { regular, pve });
+        state.hideout_timers.push(HideoutTimerEntry {
+            id: "t-1".to_string(),
+            kind: "cultist".to_string(),
+            label: "컬티스트 서클 6시간".to_string(),
+            station_name_ko: Some("컬티스트 서클".to_string()),
+            icon_link: None,
+            started_at_ms: 1000,
+            ends_at_ms: 21_601_000,
+            game_mode: "pve".to_string(),
+            notified: false,
+        });
+
+        let json = serde_json::to_string(&state).expect("serialize");
+        assert!(json.contains("\"profiles\""));
+        assert!(json.contains("\"hideoutTimers\""));
+        let decoded: UserState = serde_json::from_str(&json).expect("deserialize");
+        let profs = decoded.profiles.expect("profiles present");
+        assert_eq!(profs.pve.active_quest_ids, vec!["pve-q1"]);
+        assert_eq!(profs.regular.active_quest_ids, vec!["pvp-q1"]);
+        assert_eq!(decoded.hideout_timers.len(), 1);
+        assert_eq!(decoded.hideout_timers[0].kind, "cultist");
+    }
+
+    #[test]
+    fn parses_btr_delivery_flea_sales_and_raid_lifecycle_push_events() {
+        let sample = concat!(
+            "2026-12-09 21:00:00.000|1.3.5.1|Info|push-notifications|Got notification | Msg\n",
+            "{\"type\":\"new_message\",\"eventId\":\"ev15\",\"dialogId\":\"656f0f98d80a697f855d34b1\",\"message\":{\"_id\":\"m15\",\"uid\":\"656f0f98d80a697f855d34b1\",\"type\":15,\"dt\":1797474486,\"templateId\":\"657399489b19e826a721d75c 2\",\"items\":{\"data\":[{\"_id\":\"b1\",\"_tpl\":\"5733279d245977289b77ec24\",\"upd\":{\"SpawnedInSession\":true}}]},\"maxStorageTime\":864000,\"hasRewards\":true}}\n",
+            "2026-12-09 21:01:00.000|1.3.5.1|Info|push-notifications|Got notification | Msg\n",
+            "{\"type\":\"RagfairOfferSold\",\"eventId\":\"evs1\",\"offerId\":\"off1\",\"handbookId\":\"59e7708286f7742cbd762753\",\"count\":3}\n",
+            "2026-12-09 21:02:00.000|1.3.5.1|Info|push-notifications|Got notification | Msg\n",
+            "{\"type\":\"groupMatchRaidSettings\",\"eventId\":\"evg1\",\"raidSettings\":{\"location\":\"Woods\",\"timeVariant\":\"PAST\",\"raidMode\":\"Online\"}}\n",
+            "2026-12-09 21:03:00.000|1.3.5.1|Info|push-notifications|Got notification | Msg\n",
+            "{\"type\":\"userConfirmed\",\"eventId\":\"evc1\",\"location\":\"Woods\",\"raidMode\":\"Online\"}\n",
+            "2026-12-09 21:20:00.000|1.3.5.1|Info|push-notifications|Got notification | Msg\n",
+            "{\"type\":\"userMatchOver\",\"eventId\":\"evo1\",\"sid\":\"jp-tk03_s1\",\"location\":\"Woods\",\"raidMode\":\"Online\"}\n"
+        );
+
+        let parsed = parse_push_notifications_extended_with_consumed(sample, "pve", "pn.log");
+        assert_eq!(parsed.mails.len(), 1);
+        assert_eq!(parsed.mails[0].category, "btr_delivery");
+        assert_eq!(parsed.flea_sales.len(), 1);
+        assert_eq!(parsed.flea_sales[0].handbook_id, "59e7708286f7742cbd762753");
+        assert_eq!(parsed.flea_sales[0].count, 3);
+        assert_eq!(parsed.raid_events.len(), 3);
+        assert_eq!(parsed.raid_events[0].phase, "matching");
+        assert_eq!(parsed.raid_events[0].time_variant.as_deref(), Some("PAST"));
+        assert_eq!(parsed.raid_events[0].map_key.as_deref(), Some("woods"));
+        assert_eq!(parsed.raid_events[1].phase, "matched");
+        assert_eq!(parsed.raid_events[2].phase, "ended");
+    }
+
+    #[test]
+    fn parses_application_session_mode_and_raid_lifecycle() {
+        let sample = concat!(
+            "2026-12-01 17:00:05.000|1.3.5.1|Info|application|Session mode: Pve\n",
+            "2026-12-01 17:01:00.000|1.3.5.1|Info|application|Matching with group id: 1112506\n",
+            "2026-12-01 17:01:05.000|1.3.5.1|Info|application|scene preset path:maps/woods_preset.bundle rcid:woods.scenespreset.asset\n",
+            "2026-12-01 17:01:20.000|1.3.5.1|Info|application|MatchingCompleted:0 real:0 diff:0\n",
+            "2026-12-01 17:02:00.000|1.3.5.1|Info|application|GameStarted:56.6(0) real:84.29(0) diff:27.69\n",
+            "2026-12-01 17:15:00.000|1.3.5.1|Info|application|PrepareSelectedProfileLocally ProfileId:p1 AccountId:1\n",
+            "2026-12-01 17:16:00.000|1.3.5.1|Info|application|Network game matching cancelled.\n"
+        );
+        let parsed = parse_application_events_with_consumed(sample, "pve", "app.log");
+        assert_eq!(parsed.session_modes.len(), 1);
+        assert_eq!(parsed.session_modes[0].game_mode, "pve");
+        let phases: Vec<&str> = parsed.raid_events.iter().map(|e| e.phase.as_str()).collect();
+        assert_eq!(
+            phases,
+            vec!["matching", "loading", "matched", "deployed", "ended", "cancelled"]
+        );
     }
 
     #[test]

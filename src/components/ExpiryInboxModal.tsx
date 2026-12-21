@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Bell,
+  BusFront,
   Check,
   CheckCheck,
   Clock,
@@ -53,7 +54,7 @@ interface ExpiryInboxModalProps {
   onOpenLogSettings: () => void;
 }
 
-type CategoryFilter = "all" | "insurance" | "flea" | "quest_reward" | "system";
+type CategoryFilter = "all" | "insurance" | "flea" | "quest_reward" | "btr_delivery" | "system";
 type StatusFilter = "pending" | "all_undismissed" | "dismissed";
 
 function categoryLabel(cat: MailExpiryCategory): string {
@@ -66,6 +67,8 @@ function categoryLabel(cat: MailExpiryCategory): string {
       return "플리 미판매 반환";
     case "quest_reward":
       return "퀘스트 보상";
+    case "btr_delivery":
+      return "BTR 배송";
     default:
       return "시스템 우편";
   }
@@ -167,6 +170,7 @@ export function ExpiryInboxModal({
           return false;
         }
         if (categoryFilter === "quest_reward" && m.category !== "quest_reward") return false;
+        if (categoryFilter === "btr_delivery" && m.category !== "btr_delivery") return false;
         if (categoryFilter === "system" && m.category !== "system") return false;
         return true;
       })
@@ -226,7 +230,7 @@ export function ExpiryInboxModal({
                 )}
               </div>
               <div style={{ fontSize: 11.5, color: "var(--text-1)" }}>
-                보험 회수 · 플리마켓 판매금/반환 · 퀘스트 보상 수령 기한 추적 (게임 내 수령 시 로그가 남지 않으므로 수령 후 완료 표시하세요)
+                보험 회수 · BTR 배송 · 플리마켓 판매금/반환 · 퀘스트 보상 수령 기한 추적 (게임 내 수령 시 로그가 남지 않으므로 수령 후 완료 표시하세요)
               </div>
             </div>
           </div>
@@ -280,6 +284,7 @@ export function ExpiryInboxModal({
                 [
                   ["all", "전체"],
                   ["insurance", "보험 회수"],
+                  ["btr_delivery", "BTR 배송"],
                   ["flea", "플리마켓"],
                   ["quest_reward", "퀘스트 보상"],
                   ["system", "기타"],
@@ -420,6 +425,7 @@ export function ExpiryInboxModal({
                             <TrendingUp size={11} />
                           )}
                           {m.category === "quest_reward" && <Package size={11} />}
+                          {m.category === "btr_delivery" && <BusFront size={11} />}
                           <span>{categoryLabel(m.category)}</span>
                         </span>
                         <span className="expiry-trader-name">{traderName}</span>

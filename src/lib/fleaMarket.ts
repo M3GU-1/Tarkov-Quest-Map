@@ -2,6 +2,7 @@ import type {
   FleaMarketItem,
   FleaMarketSnapshot,
   MarketGameMode,
+  TraderBuyOffer,
   TraderSellOffer,
 } from "../types/tarkov";
 
@@ -10,6 +11,16 @@ interface RawSellToTrader {
   price?: number;
   priceRUB?: number;
   currency?: string;
+}
+
+interface RawBuyFromTrader {
+  trader?: string;
+  price?: number;
+  priceRUB?: number;
+  currency?: string;
+  minTraderLevel?: number;
+  taskUnlock?: string | null;
+  buyLimit?: number | null;
 }
 
 interface RawMarketItem {
@@ -34,6 +45,7 @@ interface RawMarketItem {
   updated?: string | null;
   lastScan?: string | null;
   sellToTrader?: RawSellToTrader[];
+  buyFromTrader?: RawBuyFromTrader[];
 }
 
 interface RawItemsResponse {
@@ -156,6 +168,20 @@ export async function fetchFleaMarketSnapshot(
       }))
       .sort((a, b) => b.priceRUB - a.priceRUB);
 
+    const buyFromTrader: TraderBuyOffer[] = (raw.buyFromTrader ?? [])
+      .filter((b) => Boolean(b.trader) && typeof b.priceRUB === "number" && b.priceRUB > 0)
+      .map((b) => ({
+        traderId: b.trader!,
+        price: typeof b.price === "number" ? b.price : b.priceRUB ?? 0,
+        priceRUB: b.priceRUB ?? 0,
+        currency: b.currency || "RUB",
+        minTraderLevel:
+          typeof b.minTraderLevel === "number" && b.minTraderLevel >= 1 ? b.minTraderLevel : 1,
+        taskUnlock: typeof b.taskUnlock === "string" && b.taskUnlock ? b.taskUnlock : null,
+        buyLimit: typeof b.buyLimit === "number" && b.buyLimit > 0 ? b.buyLimit : null,
+      }))
+      .sort((a, b) => a.priceRUB - b.priceRUB);
+
     const lastLowPrice =
       typeof raw.lastLowPrice === "number" && raw.lastLowPrice > 0 ? raw.lastLowPrice : null;
     const avg24hPrice =
@@ -210,6 +236,8 @@ export async function fetchFleaMarketSnapshot(
       lastScan: raw.lastScan ?? null,
       sellToTrader,
       bestTraderOffer: sellToTrader[0] ?? null,
+      buyFromTrader,
+      bestTraderBuyOffer: buyFromTrader[0] ?? null,
     };
 
     items.push(entry);
