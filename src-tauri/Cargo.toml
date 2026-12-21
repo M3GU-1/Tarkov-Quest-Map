@@ -1,6 +1,6 @@
 [package]
 name = "tarkov-quest-map"
-version = "0.2.2"
+version = "0.3.0"
 description = "Escape From Tarkov Interactive Multi-Floor Quest & Extract Map"
 authors = ["tarkovQuestMap"]
 edition = "2021"
