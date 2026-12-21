@@ -7437,3 +7437,568 @@ a:hover {
   background: rgba(163, 230, 53, 0.14);
   color: #d9f99d;
 }
+
+/* --- Responsive TopNav adjustment for 6 primary tabs at 1280px --- */
+@media (max-width: 1460px) {
+  .top-nav {
+    padding: 0 8px;
+    gap: 6px;
+  }
+  .brand-title,
+  .brand-badge,
+  .nav-btn-label-opt,
+  .nav-breadcrumb small,
+  .nav-divider {
+    display: none;
+  }
+  .nav-pill-btn,
+  .active-quest-trigger {
+    padding: 0 7px;
+    font-size: 11.5px;
+    gap: 4px;
+  }
+  .nav-sub-pill,
+  .count-pill {
+    font-size: 10px;
+    padding: 0 4px;
+  }
+  .top-nav-left,
+  .top-nav-right,
+  .primary-nav-tabs {
+    gap: 4px;
+  }
+}
+
+/* --- Arsenal (Ammo / BiS Parts / Weapon Modding Simulator) --- */
+.arsenal-caliber-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 12px;
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.arsenal-table-wrap {
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow-x: auto;
+}
+
+.arsenal-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.arsenal-table th {
+  text-align: left;
+  padding: 9px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-2);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-2);
+  white-space: nowrap;
+}
+
+.arsenal-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  color: var(--text-0);
+  vertical-align: middle;
+}
+
+.arsenal-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.arsenal-table .mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.arsenal-table .bold {
+  font-weight: 800;
+}
+
+.arsenal-table .col-cls {
+  text-align: center;
+  width: 40px;
+  padding: 5px 4px;
+}
+
+.arsenal-table .pen-val {
+  color: #fde047;
+}
+
+.arsenal-table .rec-col {
+  color: #7dd3fc;
+}
+
+.arsenal-table .ergo-pos-text {
+  color: #86efac;
+}
+
+.arsenal-table .ergo-neg-text {
+  color: #fca5a5;
+}
+
+.arsenal-table .sub-col {
+  color: var(--text-1);
+  font-size: 11px;
+}
+
+.arsenal-table .price-col {
+  font-size: 11px;
+  color: var(--text-1);
+}
+
+.arsenal-item-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.arsenal-item-cell img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  background: var(--bg-0);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.arsenal-item-name {
+  font-weight: 700;
+  color: var(--text-0);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.arsenal-item-sub {
+  font-size: 10.5px;
+  color: var(--text-2);
+}
+
+.ammo-tag {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 1px 4px;
+  border-radius: 2px;
+}
+
+.ammo-tag.tracer {
+  background: rgba(250, 204, 21, 0.16);
+  color: #fef08a;
+  border: 1px solid rgba(250, 204, 21, 0.4);
+}
+
+.ammo-tag.bleed {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+/* Armor penetration rating cells (0..6) */
+.pen-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 22px;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.pen-cell.pen-6 { background: rgba(34, 197, 94, 0.3); color: #dcfce7; border: 1px solid rgba(34, 197, 94, 0.65); }
+.pen-cell.pen-5 { background: rgba(74, 222, 128, 0.2); color: #bbf7d0; border: 1px solid rgba(74, 222, 128, 0.45); }
+.pen-cell.pen-4 { background: rgba(163, 230, 53, 0.2); color: #ecfccb; border: 1px solid rgba(163, 230, 53, 0.4); }
+.pen-cell.pen-3 { background: rgba(250, 204, 21, 0.2); color: #fef08a; border: 1px solid rgba(250, 204, 21, 0.4); }
+.pen-cell.pen-2 { background: rgba(251, 146, 60, 0.2); color: #fed7aa; border: 1px solid rgba(251, 146, 60, 0.4); }
+.pen-cell.pen-1 { background: rgba(248, 113, 113, 0.2); color: #fecaca; border: 1px solid rgba(248, 113, 113, 0.4); }
+.pen-cell.pen-0 { background: rgba(255, 255, 255, 0.05); color: var(--text-2); border: 1px solid rgba(255, 255, 255, 0.08); }
+
+.bis-rank {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 2px;
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.bis-rank.rank-1 { border-color: #facc15; background: rgba(250, 204, 21, 0.18); color: #fef08a; }
+.bis-rank.rank-2 { border-color: #cbd5e1; background: rgba(203, 213, 225, 0.15); color: #f1f5f9; }
+.bis-rank.rank-3 { border-color: #d97706; background: rgba(217, 119, 6, 0.18); color: #fed7aa; }
+
+/* Weapon Modding Simulator */
+.sim-layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+@media (max-width: 980px) {
+  .sim-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.sim-gun-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  max-height: 760px;
+}
+
+.sim-class-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.sim-gun-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+  max-height: 600px;
+}
+
+.sim-gun-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  background: var(--bg-0);
+  color: var(--text-0);
+  cursor: pointer;
+  text-align: left;
+}
+
+.sim-gun-item:hover {
+  border-color: var(--border-strong);
+}
+
+.sim-gun-item.active {
+  border-color: var(--accent);
+  background: rgba(217, 164, 65, 0.12);
+}
+
+.sim-gun-item img {
+  width: 44px;
+  height: 26px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.sim-gun-item-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sim-gun-item-text strong {
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sim-gun-item-text small {
+  font-size: 10.5px;
+  color: var(--text-2);
+}
+
+.sim-main-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sim-gun-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.sim-gun-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sim-gun-hero-img {
+  width: 84px;
+  height: 46px;
+  object-fit: contain;
+  background: var(--bg-0);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 2px;
+}
+
+.sim-status-badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.sim-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid var(--border);
+}
+
+.sim-badge.ok { border-color: rgba(82, 183, 136, 0.5); background: rgba(82, 183, 136, 0.14); color: #86efac; }
+.sim-badge.warn { border-color: rgba(250, 204, 21, 0.5); background: rgba(250, 204, 21, 0.14); color: #fef08a; }
+.sim-badge.muted { color: var(--text-2); }
+
+.sim-controls-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.sim-controls-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.sim-weight-slider {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--text-1);
+}
+
+.sim-toggles-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.sim-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sim-compare-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 12px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--bg-1);
+  color: var(--text-0);
+  cursor: pointer;
+  text-align: left;
+}
+
+.sim-compare-card.active {
+  border-color: var(--accent);
+  background: rgba(217, 164, 65, 0.14);
+}
+
+.sim-compare-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--accent-bright);
+}
+
+.sim-compare-nums {
+  display: flex;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text-1);
+  font-family: var(--font-mono);
+}
+
+.sim-compare-nums strong {
+  color: var(--text-0);
+}
+
+.sim-compare-cost {
+  font-size: 11px;
+  color: var(--text-2);
+}
+
+.sim-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 1100px) {
+  .sim-kpi-strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.sim-kpi-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.sim-kpi-val {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  color: var(--text-0);
+}
+
+.sim-kpi-box small {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.sim-kpi-box small.pos { color: #6ee7b7; }
+.sim-kpi-box small.neg { color: #fca5a5; }
+
+.sim-tree-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.sim-tree-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sim-slot-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  background: var(--bg-0);
+}
+
+.sim-slot-row.is-pinned {
+  border-color: var(--accent);
+}
+
+.sim-slot-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.sim-slot-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-1);
+  min-width: 116px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sim-req-dot {
+  font-size: 9px;
+  padding: 0 3px;
+  border-radius: 2px;
+  background: rgba(250, 204, 21, 0.16);
+  color: #fde047;
+}
+
+.sim-mod-icon {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.sim-mod-select {
+  flex: 1;
+  min-width: 180px;
+  height: 30px;
+  font-size: 12px;
+}
+
+.sim-slot-stats {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.sim-stat-chip {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-1);
+}
+
+.sim-stat-chip.rec { color: #7dd3fc; background: rgba(56, 189, 248, 0.12); }
+.sim-stat-chip.ergo-pos { color: #86efac; background: rgba(82, 183, 136, 0.14); }
+.sim-stat-chip.ergo-neg { color: #fca5a5; background: rgba(239, 68, 68, 0.14); }
+
+.sim-slot-price {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-2);
+  min-width: 96px;
+  text-align: right;
+}

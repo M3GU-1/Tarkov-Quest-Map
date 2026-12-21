@@ -23,7 +23,22 @@ interface RawBuyFromTrader {
   buyLimit?: number | null;
 }
 
-interface RawMarketItem {
+export interface RawSlotFilter {
+  allowedItems?: string[];
+  allowedCategories?: string[];
+  excludedItems?: string[];
+  excludedCategories?: string[];
+}
+
+export interface RawModSlot {
+  id: string;
+  name?: string;
+  nameId?: string;
+  required?: boolean;
+  filters?: RawSlotFilter;
+}
+
+export interface RawMarketItem {
   id: string;
   normalizedName?: string;
   name?: string;
@@ -33,7 +48,9 @@ interface RawMarketItem {
   wikiLink?: string | null;
   width?: number;
   height?: number;
+  weight?: number;
   types?: string[];
+  categories?: string[];
   basePrice?: number;
   lastLowPrice?: number | null;
   avg24hPrice?: number | null;
@@ -44,8 +61,23 @@ interface RawMarketItem {
   minLevelForFlea?: number | null;
   updated?: string | null;
   lastScan?: string | null;
+  conflictingItems?: string[];
+  conflictingSlotIds?: string[];
+  containsItems?: { item: string; count?: number }[];
+  properties?: Record<string, unknown>;
   sellToTrader?: RawSellToTrader[];
   buyFromTrader?: RawBuyFromTrader[];
+}
+
+export interface RawMarketBundle {
+  mode: MarketGameMode;
+  rawItems: Record<string, RawMarketItem>;
+  ko: Record<string, string>;
+  en: Record<string, string>;
+  sellOfferFeeRate: number;
+  sellRequirementFeeRate: number;
+  serverLastModified: string | null;
+  fetchedAtMs: number;
 }
 
 interface RawItemsResponse {
@@ -67,6 +99,15 @@ const CACHE_TTL_MS = 60_000;
 
 let translationsCache: TranslationBundle | null = null;
 let translationsPending: Promise<TranslationBundle> | null = null;
+
+const rawBundleCache: Record<MarketGameMode, RawMarketBundle | null> = {
+  regular: null,
+  pve: null,
+};
+const rawBundlePending: Record<MarketGameMode, Promise<RawMarketBundle> | null> = {
+  regular: null,
+  pve: null,
+};
 
 const snapshotCache: Record<MarketGameMode, FleaMarketSnapshot | null> = {
   regular: null,
@@ -103,6 +144,62 @@ async function loadTranslations(): Promise<TranslationBundle> {
   return translationsPending;
 }
 
+export function getCachedRawMarketBundle(
+  mode: MarketGameMode,
+): RawMarketBundle | null {
+  return rawBundleCache[mode];
+}
+
+export async function fetchRawMarketBundle(
+  mode: MarketGameMode,
+  options?: { force?: boolean },
+): Promise<RawMarketBundle> {
+  const existing = rawBundleCache[mode];
+  if (!options?.force && existing && Date.now() - existing.fetchedAtMs < CACHE_TTL_MS) {
+    return existing;
+  }
+  if (!options?.force && rawBundlePending[mode]) {
+    return rawBundlePending[mode]!;
+  }
+
+  const endpoint =
+    mode === "pve"
+      ? "https://json.tarkov.dev/pve/items"
+      : "https://json.tarkov.dev/regular/items";
+
+  const promise = Promise.all([
+    loadTranslations(),
+    fetch(endpoint, { cache: "no-cache" }),
+  ])
+    .then(async ([translations, res]) => {
+      if (!res.ok) {
+        throw new Error(`아이템 데이터 조회 실패 (${mode}: HTTP ${res.status})`);
+      }
+      const serverLastModified = res.headers.get("last-modified");
+      const json = (await res.json()) as RawItemsResponse;
+      const bundle: RawMarketBundle = {
+        mode,
+        rawItems: json.data?.items ?? {},
+        ko: translations.ko,
+        en: translations.en,
+        sellOfferFeeRate: json.data?.fleaMarket?.sellOfferFeeRate ?? 0.05,
+        sellRequirementFeeRate: json.data?.fleaMarket?.sellRequirementFeeRate ?? 0.05,
+        serverLastModified,
+        fetchedAtMs: Date.now(),
+      };
+      rawBundleCache[mode] = bundle;
+      rawBundlePending[mode] = null;
+      return bundle;
+    })
+    .catch((err) => {
+      rawBundlePending[mode] = null;
+      throw err;
+    });
+
+  rawBundlePending[mode] = promise;
+  return promise;
+}
+
 export function getCachedMarketSnapshot(
   mode: MarketGameMode,
 ): FleaMarketSnapshot | null {
@@ -118,27 +215,15 @@ export async function fetchFleaMarketSnapshot(
     return existing;
   }
 
-  const endpoint =
-    mode === "pve"
-      ? "https://json.tarkov.dev/pve/items"
-      : "https://json.tarkov.dev/regular/items";
-
-  const [translations, res] = await Promise.all([
-    loadTranslations(),
-    fetch(endpoint, { cache: "no-cache" }),
-  ]);
-
-  if (!res.ok) {
-    throw new Error(`플리마켓 시세 조회 실패 (${mode}: HTTP ${res.status})`);
-  }
-
-  const serverLastModified = res.headers.get("last-modified");
-  const json = (await res.json()) as RawItemsResponse;
-  const rawItems = json.data?.items ?? {};
-  const sellOfferFeeRate = json.data?.fleaMarket?.sellOfferFeeRate ?? 0.05;
-  const sellRequirementFeeRate = json.data?.fleaMarket?.sellRequirementFeeRate ?? 0.05;
-
-  const { ko, en } = translations;
+  const bundle = await fetchRawMarketBundle(mode, options);
+  const {
+    rawItems,
+    ko,
+    en,
+    sellOfferFeeRate,
+    sellRequirementFeeRate,
+    serverLastModified,
+  } = bundle;
   const items: FleaMarketItem[] = [];
   const itemsById: Record<string, FleaMarketItem> = {};
   let latestItemScanIso: string | null = null;

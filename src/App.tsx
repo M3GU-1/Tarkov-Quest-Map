@@ -42,6 +42,11 @@ import {
   getCachedEconomyCatalog,
   type EconomyCatalog,
 } from "./lib/economyData";
+import {
+  fetchArsenalDataset,
+  getCachedArsenalDataset,
+  type ArsenalDataset,
+} from "./lib/arsenalData";
 import { parseTarkovScreenshotFilename } from "./lib/screenshotParser";
 import {
   parseUploadedLogFiles,
@@ -81,6 +86,7 @@ import { NeededItemsView } from "./components/NeededItemsView";
 import { ProgressView } from "./components/ProgressView";
 import { FleaMarketView } from "./components/FleaMarketView";
 import { EconomyToolsView } from "./components/EconomyToolsView";
+import { ArsenalView } from "./components/ArsenalView";
 import { HideoutTimersModal } from "./components/HideoutTimersModal";
 import { HistoryView } from "./components/HistoryView";
 import { ExpiryInboxModal } from "./components/ExpiryInboxModal";
@@ -168,6 +174,9 @@ export default function App() {
   const [economyCatalog, setEconomyCatalog] = useState<EconomyCatalog | null>(null);
   const [economyLoading, setEconomyLoading] = useState(false);
   const [economyError, setEconomyError] = useState<string | null>(null);
+  const [arsenalDataset, setArsenalDataset] = useState<ArsenalDataset | null>(null);
+  const [arsenalLoading, setArsenalLoading] = useState(false);
+  const [arsenalError, setArsenalError] = useState<string | null>(null);
   const [timersModalOpen, setTimersModalOpen] = useState(false);
   const [liveRaid, setLiveRaid] = useState<LiveRaidBadgeState | null>(null);
   const [toasts, setToasts] = useState<InAppToastItem[]>([]);
@@ -175,6 +184,7 @@ export default function App() {
   const focusNonceRef = useRef(0);
   const marketReqSeqRef = useRef(0);
   const economyReqSeqRef = useRef(0);
+  const arsenalReqSeqRef = useRef(0);
   const runThroughNotifiedRef = useRef<number | null>(null);
   const browserDirHandleRef = useRef<BrowserDirectoryHandle | null>(null);
   const browserSeenFilesRef = useRef<Set<string>>(new Set());
@@ -544,6 +554,33 @@ export default function App() {
       } finally {
         if (economyReqSeqRef.current === seq) {
           setEconomyLoading(false);
+        }
+      }
+    },
+    [],
+  );
+
+  const refreshArsenal = useCallback(
+    async (mode: MarketGameMode, force = false) => {
+      const seq = ++arsenalReqSeqRef.current;
+      const cached = getCachedArsenalDataset(mode);
+      if (cached) {
+        setArsenalDataset(cached);
+      }
+      setArsenalLoading(true);
+      setArsenalError(null);
+      try {
+        const ds = await fetchArsenalDataset(mode, { force });
+        if (arsenalReqSeqRef.current === seq) {
+          setArsenalDataset(ds);
+        }
+      } catch (err) {
+        if (arsenalReqSeqRef.current === seq) {
+          setArsenalError(err instanceof Error ? err.message : String(err));
+        }
+      } finally {
+        if (arsenalReqSeqRef.current === seq) {
+          setArsenalLoading(false);
         }
       }
     },
@@ -1443,6 +1480,16 @@ export default function App() {
     void refreshEconomyCatalog(marketMode, false);
   }, [stateLoaded, activeView, marketMode, refreshEconomyCatalog]);
 
+  // Arsenal ammo/weapons/mods fetch when viewing arsenal tab
+  useEffect(() => {
+    if (!stateLoaded || activeView !== "arsenal") return;
+    const cached = getCachedArsenalDataset(marketMode);
+    if (cached) {
+      setArsenalDataset(cached);
+    }
+    void refreshArsenal(marketMode, false);
+  }, [stateLoaded, activeView, marketMode, refreshArsenal]);
+
   // Auto-refresh live Flea prices every 5 minutes once loaded
   const hasMarketSnapshot = Boolean(marketSnapshot);
   useEffect(() => {
@@ -1902,6 +1949,16 @@ export default function App() {
             setActiveView("progress");
           }}
           onOpenQuestDetail={handleOpenQuestDetail}
+        />
+      ) : activeView === "arsenal" ? (
+        <ArsenalView
+          marketMode={marketMode}
+          arsenal={arsenalDataset?.mode === marketMode ? arsenalDataset : null}
+          loading={arsenalLoading}
+          error={arsenalError}
+          tradersById={dataset.tradersById}
+          onChangeMarketMode={handleChangeMarketMode}
+          onRefresh={() => void refreshArsenal(marketMode, true)}
         />
       ) : activeView === "economy" ? (
         <EconomyToolsView

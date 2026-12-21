@@ -11,6 +11,7 @@ import {
   Package,
   Radio,
   Settings,
+  Shield,
   Timer,
   TrendingUp,
   X,
@@ -19,7 +20,7 @@ import type { MapConfigEntry, MarketGameMode } from "../types/tarkov";
 import type { AppUpdateState } from "../lib/updater";
 import { formatTimerCountdown } from "./HideoutTimersModal";
 
-export type AppView = "maps" | "items" | "market" | "economy" | "progress" | "history";
+export type AppView = "maps" | "items" | "market" | "economy" | "arsenal" | "progress" | "history";
 
 export interface LiveRaidBadgeState {
   phase: "matching" | "loading" | "matched" | "deployed";
@@ -205,6 +206,15 @@ export function TopNav({
           >
             <Hammer size={14} />
             <span>제작·바터</span>
+          </button>
+
+          <button
+            type="button"
+            className={`nav-pill-btn ${activeView === "arsenal" ? "active" : ""}`}
+            onClick={() => onSelectView("arsenal")}
+          >
+            <Shield size={14} />
+            <span>탄약·파츠</span>
           </button>
         </nav>
 
