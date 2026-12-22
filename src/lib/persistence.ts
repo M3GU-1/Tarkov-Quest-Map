@@ -62,6 +62,7 @@ export function createEmptyProfileState(): ModeProfileState {
     completedObjectiveIds: [],
     hideoutLevels: {},
     dismissedMailIds: [],
+    usedCultistRecipeIds: [],
   };
 }
 
@@ -75,6 +76,7 @@ export const DEFAULT_USER_STATE: UserState = {
   hideoutLevels: {},
   questLogSync: { ...DEFAULT_QUEST_LOG_SYNC },
   dismissedMailIds: [],
+  usedCultistRecipeIds: [],
   profiles: {
     regular: createEmptyProfileState(),
     pve: createEmptyProfileState(),
@@ -131,7 +133,8 @@ function isProfileEmpty(p: ModeProfileState): boolean {
     p.completedQuestIds.length === 0 &&
     p.completedObjectiveIds.length === 0 &&
     Object.keys(p.hideoutLevels).length === 0 &&
-    p.dismissedMailIds.length === 0
+    p.dismissedMailIds.length === 0 &&
+    p.usedCultistRecipeIds.length === 0
   );
 }
 
@@ -145,6 +148,7 @@ function normalizeProfileState(raw: Partial<ModeProfileState> | null | undefined
     completedObjectiveIds: normalizeStringArray(raw.completedObjectiveIds),
     hideoutLevels: normalizeHideoutLevels(raw.hideoutLevels),
     dismissedMailIds: normalizeDismissedMailIds(raw.dismissedMailIds),
+    usedCultistRecipeIds: normalizeStringArray(raw.usedCultistRecipeIds),
   };
 }
 
@@ -186,6 +190,7 @@ function applyProfileToRoot(
     | "completedObjectiveIds"
     | "hideoutLevels"
     | "dismissedMailIds"
+    | "usedCultistRecipeIds"
     | "gameMode"
     | "profiles"
   >,
@@ -202,6 +207,7 @@ function applyProfileToRoot(
     completedObjectiveIds: [...active.completedObjectiveIds],
     hideoutLevels: { ...active.hideoutLevels },
     dismissedMailIds: [...active.dismissedMailIds],
+    usedCultistRecipeIds: [...active.usedCultistRecipeIds],
   };
 }
 
@@ -217,6 +223,7 @@ export function switchUserProfileMode(state: UserState, nextMode: MarketGameMode
       completedObjectiveIds: [...state.completedObjectiveIds],
       hideoutLevels: { ...state.hideoutLevels },
       dismissedMailIds: [...state.dismissedMailIds],
+      usedCultistRecipeIds: [...state.usedCultistRecipeIds],
     },
   };
   return applyProfileToRoot(
@@ -245,6 +252,7 @@ export function updateProfileSlice(
           completedObjectiveIds: state.completedObjectiveIds,
           hideoutLevels: state.hideoutLevels,
           dismissedMailIds: state.dismissedMailIds,
+          usedCultistRecipeIds: state.usedCultistRecipeIds,
         }
       : state.profiles[targetMode];
   const updatedTarget = updater(currentTarget);
@@ -275,6 +283,7 @@ function normalizeUserState(raw: Partial<UserState> | null | undefined): UserSta
       hideoutLevels: {},
       questLogSync: { ...DEFAULT_QUEST_LOG_SYNC },
       dismissedMailIds: [],
+      usedCultistRecipeIds: [],
       profiles: {
         regular: createEmptyProfileState(),
         pve: createEmptyProfileState(),
@@ -289,6 +298,7 @@ function normalizeUserState(raw: Partial<UserState> | null | undefined): UserSta
     completedObjectiveIds: normalizeStringArray(raw.completedObjectiveIds),
     hideoutLevels: normalizeHideoutLevels(raw.hideoutLevels),
     dismissedMailIds: normalizeDismissedMailIds(raw.dismissedMailIds),
+    usedCultistRecipeIds: normalizeStringArray(raw.usedCultistRecipeIds),
   };
 
   let profiles: ModeProfiles;

@@ -146,6 +146,113 @@ export function getBestBuyOption(
   return bestTrader ?? bestFlea ?? { priceRUB: 0, source: "none" };
 }
 
+export type MarketActivityTier = "hot" | "active" | "normal" | "thin";
+
+export interface MarketActivityInfo {
+  score: number;
+  tier: MarketActivityTier;
+  labelKo: string;
+  offerCount: number;
+  scanAgeMin: number | null;
+  spikeRatio: number;
+  isPriceSpikeWarning: boolean;
+  has24hRange: boolean;
+}
+
+export function activityTierRank(tier: MarketActivityTier): number {
+  switch (tier) {
+    case "hot":
+      return 3;
+    case "active":
+      return 2;
+    case "normal":
+      return 1;
+    default:
+      return 0;
+  }
+}
+
+export function evaluateMarketActivity(
+  item: FleaMarketItem | null | undefined,
+  nowMs = Date.now(),
+): MarketActivityInfo {
+  const offerCount = Math.max(0, item?.lastOfferCount ?? 0);
+  const offerPts = offerCount > 0 ? Math.min(60, Math.round(Math.log2(offerCount + 1) * 11)) : 0;
+
+  const scanMs = item?.lastScan ? Date.parse(item.lastScan) : NaN;
+  const scanAgeMin = Number.isFinite(scanMs)
+    ? Math.max(0, Math.round((nowMs - scanMs) / 60000))
+    : null;
+  const recencyPts =
+    scanAgeMin === null
+      ? 0
+      : scanAgeMin <= 60
+        ? 20
+        : scanAgeMin <= 180
+          ? 15
+          : scanAgeMin <= 360
+            ? 10
+            : scanAgeMin <= 720
+              ? 5
+              : 0;
+
+  const has24hRange = Boolean(
+    item &&
+      item.low24hPrice &&
+      item.low24hPrice > 0 &&
+      item.high24hPrice &&
+      item.high24hPrice > 0 &&
+      item.avg24hPrice &&
+      item.avg24hPrice > 0,
+  );
+  const spikeRatio =
+    item?.lastLowPrice && item?.avg24hPrice && item.avg24hPrice > 0
+      ? Math.round((item.lastLowPrice / item.avg24hPrice) * 100) / 100
+      : 1;
+  const isPriceSpikeWarning = Boolean(
+    item &&
+      !item.isNoFlea &&
+      ((offerCount <= 2 && spikeRatio >= 1.4) ||
+        spikeRatio >= 1.6 ||
+        (offerCount <= 1 && !has24hRange && (scanAgeMin === null || scanAgeMin > 360))),
+  );
+
+  const stabilityPts =
+    (has24hRange ? 10 : 0) +
+    (spikeRatio <= 1.25 ? 10 : spikeRatio <= 1.5 ? 5 : 0) -
+    (isPriceSpikeWarning ? 15 : 0);
+  const score = Math.max(0, Math.min(100, offerPts + recencyPts + stabilityPts));
+
+  let tier: MarketActivityTier = "thin";
+  if (offerCount >= 20 && !isPriceSpikeWarning && score >= 75) {
+    tier = "hot";
+  } else if (offerCount >= 10 && !isPriceSpikeWarning && score >= 60) {
+    tier = "active";
+  } else if (offerCount >= 4 && !isPriceSpikeWarning && score >= 40) {
+    tier = "normal";
+  }
+
+  const labelKo =
+    tier === "hot"
+      ? "매우 활발"
+      : tier === "active"
+        ? "활발"
+        : tier === "normal"
+          ? "보통"
+          : "희소·주의";
+
+  return {
+    score,
+    tier,
+    labelKo,
+    offerCount,
+    scanAgeMin,
+    spikeRatio,
+    isPriceSpikeWarning,
+    has24hRange,
+  };
+}
+
 export interface EvaluatedRecipeItem {
   itemId: string;
   item: FleaMarketItem | null;
@@ -181,6 +288,7 @@ export interface EvaluatedCraft {
   canCraftNow: boolean;
   isNeededForProgress: boolean;
   neededRemainingCount: number;
+  activity: MarketActivityInfo;
 }
 
 export function evaluateCrafts(params: {
@@ -328,6 +436,7 @@ export function evaluateCrafts(params: {
       canCraftNow: currentLv >= Math.max(1, craft.level ?? 1),
       isNeededForProgress: Boolean(needed && needed.totalFirCount > 0),
       neededRemainingCount: needed?.totalFirCount ?? 0,
+      activity: evaluateMarketActivity(productItem),
     });
   }
 
@@ -355,6 +464,7 @@ export interface EvaluatedBarter {
   bestSellTarget: "flea" | "trader" | "none";
   isNeededForProgress: boolean;
   neededRemainingCount: number;
+  activity: MarketActivityInfo;
 }
 
 export function evaluateBarters(params: {
@@ -474,6 +584,156 @@ export function evaluateBarters(params: {
       bestSellTarget,
       isNeededForProgress: Boolean(needed && needed.totalCount > 0),
       neededRemainingCount: needed?.totalCount ?? 0,
+      activity: evaluateMarketActivity(offeredItem),
+    });
+  }
+
+  return out;
+}
+
+export interface EvaluatedTraderFlip {
+  id: string;
+  item: FleaMarketItem;
+  traderId: string;
+  minTraderLevel: number;
+  buyCurrency: string;
+  buyPriceOriginal: number;
+  buyPriceRUB: number;
+  buyLimit: number | null;
+  taskUnlockId: string | null;
+  isUnlocked: boolean;
+  sellPriceGross: number;
+  fleaFee: number;
+  feeRatePercent: number;
+  sellPriceNet: number;
+  unitProfit: number;
+  roiPercent: number;
+  restockTotalCost: number | null;
+  restockTotalFee: number | null;
+  restockTotalProfit: number | null;
+  profitPerSlot: number;
+  isGunOrPreset: boolean;
+  activity: MarketActivityInfo;
+  compositeRankScore: number;
+}
+
+export function evaluateTraderFlips(params: {
+  snapshot: FleaMarketSnapshot;
+  hasIntelCenterLv3: boolean;
+  maxTraderLevel: number;
+  basis: "lastLow" | "avg24h";
+  conservativeSellPrice?: boolean;
+  completedQuestIds?: ReadonlySet<string>;
+  onlyUnlocked?: boolean;
+}): EvaluatedTraderFlip[] {
+  const {
+    snapshot,
+    hasIntelCenterLv3,
+    maxTraderLevel,
+    basis,
+    conservativeSellPrice = false,
+    completedQuestIds,
+    onlyUnlocked = false,
+  } = params;
+
+  const nowMs = Date.now();
+  const out: EvaluatedTraderFlip[] = [];
+
+  for (const item of snapshot.items) {
+    if (item.isNoFlea || item.buyFromTrader.length === 0) continue;
+
+    let sellPriceGross = 0;
+    if (
+      conservativeSellPrice &&
+      item.lastLowPrice &&
+      item.lastLowPrice > 0 &&
+      item.avg24hPrice &&
+      item.avg24hPrice > 0
+    ) {
+      sellPriceGross = Math.min(item.lastLowPrice, item.avg24hPrice);
+    } else if (basis === "avg24h") {
+      sellPriceGross = item.avg24hPrice || item.lastLowPrice || 0;
+    } else {
+      sellPriceGross = item.lastLowPrice || item.avg24hPrice || 0;
+    }
+    if (sellPriceGross <= 0) continue;
+
+    // buyFromTrader is already sorted ascending by priceRUB
+    const bestOffer = item.buyFromTrader.find((offer) => {
+      if (offer.priceRUB <= 0 || offer.minTraderLevel > maxTraderLevel) return false;
+      if (onlyUnlocked && offer.taskUnlock && !completedQuestIds?.has(offer.taskUnlock)) {
+        return false;
+      }
+      return true;
+    });
+    if (!bestOffer) continue;
+
+    const fleaFee = calculateFleaFee(
+      item.basePrice,
+      sellPriceGross,
+      snapshot.sellOfferFeeRate,
+      snapshot.sellRequirementFeeRate,
+      hasIntelCenterLv3,
+    );
+    const sellPriceNet = Math.max(0, sellPriceGross - fleaFee);
+    const unitProfit = sellPriceNet - bestOffer.priceRUB;
+    const feeRatePercent = Math.round((fleaFee / sellPriceGross) * 1000) / 10;
+    const roiPercent = Math.round((unitProfit / bestOffer.priceRUB) * 1000) / 10;
+
+    const buyLimit =
+      bestOffer.buyLimit && bestOffer.buyLimit > 0 ? bestOffer.buyLimit : null;
+    const restockTotalCost = buyLimit ? bestOffer.priceRUB * buyLimit : null;
+    const restockTotalFee = buyLimit ? fleaFee * buyLimit : null;
+    const restockTotalProfit = buyLimit ? unitProfit * buyLimit : null;
+    const profitPerSlot = Math.round(unitProfit / Math.max(1, item.slots));
+    const isGunOrPreset = item.types.includes("gun") || item.types.includes("preset");
+    const isUnlocked = !bestOffer.taskUnlock || Boolean(completedQuestIds?.has(bestOffer.taskUnlock));
+
+    const activity = evaluateMarketActivity(item, nowMs);
+    const tierMult =
+      activity.tier === "hot"
+        ? 1.3
+        : activity.tier === "active"
+          ? 1.15
+          : activity.tier === "normal"
+            ? 0.85
+            : 0.3;
+    const spikeMult = activity.isPriceSpikeWarning ? 0.15 : 1;
+    const baseProfitMetric = restockTotalProfit !== null ? restockTotalProfit : unitProfit;
+    const compositeRankScore =
+      unitProfit > 0
+        ? Math.round(
+            baseProfitMetric *
+              Math.pow(Math.max(5, activity.score) / 100, 1.5) *
+              tierMult *
+              spikeMult,
+          )
+        : unitProfit;
+
+    out.push({
+      id: `${item.id}:${bestOffer.traderId}:${bestOffer.minTraderLevel}`,
+      item,
+      traderId: bestOffer.traderId,
+      minTraderLevel: bestOffer.minTraderLevel,
+      buyCurrency: bestOffer.currency,
+      buyPriceOriginal: bestOffer.price,
+      buyPriceRUB: bestOffer.priceRUB,
+      buyLimit,
+      taskUnlockId: bestOffer.taskUnlock ?? null,
+      isUnlocked,
+      sellPriceGross,
+      fleaFee,
+      feeRatePercent,
+      sellPriceNet,
+      unitProfit,
+      roiPercent,
+      restockTotalCost,
+      restockTotalFee,
+      restockTotalProfit,
+      profitPerSlot,
+      isGunOrPreset,
+      activity,
+      compositeRankScore,
     });
   }
 

@@ -48,6 +48,7 @@ interface FleaMarketViewProps {
   onCompleteQuest: (taskId: string) => void;
   onSetHideoutLevel: (stationId: string, level: number) => void;
   onOpenQuestDetail: (taskId: string) => void;
+  onOpenItemDetail?: (itemId: string) => void;
 }
 
 type CategoryFilter =
@@ -184,6 +185,7 @@ export function FleaMarketView({
   onCompleteQuest,
   onSetHideoutLevel,
   onOpenQuestDetail,
+  onOpenItemDetail,
 }: FleaMarketViewProps) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<CategoryFilter>("all");
@@ -586,7 +588,9 @@ export function FleaMarketView({
                   key={item.id}
                   type="button"
                   className="market-item-row"
-                  onClick={() => setSelectedItemId(item.id)}
+                  onClick={() =>
+                    onOpenItemDetail ? onOpenItemDetail(item.id) : setSelectedItemId(item.id)
+                  }
                 >
                   <div className="market-item-left">
                     <div className="market-thumb-wrap">

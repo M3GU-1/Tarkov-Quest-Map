@@ -51,6 +51,9 @@ export interface AmmoEntry {
   shortNameKo: string;
   shortNameEn: string;
   iconLink: string;
+  inspectImageLink: string;
+  image512pxLink: string;
+  descriptionKo: string;
   wikiLink: string | null;
   caliber: string;
   caliberLabel: string;
@@ -66,6 +69,9 @@ export interface AmmoEntry {
   accuracyModifier: number;
   heavyBleedModifier: number;
   lightBleedModifier: number;
+  durabilityBurnFactor: number;
+  heatFactor: number;
+  weight: number;
   tracer: boolean;
   tracerColor: string | null;
   isNoFlea: boolean;
@@ -83,6 +89,9 @@ export interface WeaponModEntry {
   shortNameKo: string;
   shortNameEn: string;
   iconLink: string;
+  inspectImageLink: string;
+  image512pxLink: string;
+  descriptionKo: string;
   wikiLink: string | null;
   categoryKey: ModCategoryKey;
   primaryCategoryId: string;
@@ -123,6 +132,9 @@ export interface GunEntry {
   shortNameKo: string;
   shortNameEn: string;
   iconLink: string;
+  inspectImageLink: string;
+  image512pxLink: string;
+  descriptionKo: string;
   wikiLink: string | null;
   gunClass: GunClassKey;
   gunClassLabelKo: string;
@@ -130,6 +142,7 @@ export interface GunEntry {
   caliberLabel: string;
   fireRate: number;
   effectiveDistance: number;
+  fireModes: string[];
   baseErgonomics: number;
   baseRecoilVertical: number;
   baseRecoilHorizontal: number;
@@ -385,6 +398,12 @@ function buildArsenalFromBundle(bundle: RawMarketBundle): ArsenalDataset {
     const shortNameEn = en[shortKey] || nameEn;
     const iconLink =
       raw.iconLink || raw.gridImageLink || `https://assets.tarkov.dev/${id}-icon.webp`;
+    const inspectImageLink =
+      raw.inspectImageLink || `https://assets.tarkov.dev/${id}-image.webp`;
+    const image512pxLink =
+      raw.image512pxLink || `https://assets.tarkov.dev/${id}-512.webp`;
+    const descriptionKo =
+      typeof raw.description === "string" ? ko[raw.description] || en[raw.description] || "" : "";
     const isNoFlea = types.includes("noFlea");
     const lastLowPrice =
       typeof raw.lastLowPrice === "number" && raw.lastLowPrice > 0 ? raw.lastLowPrice : null;
@@ -411,6 +430,9 @@ function buildArsenalFromBundle(bundle: RawMarketBundle): ArsenalDataset {
         shortNameKo,
         shortNameEn,
         iconLink,
+        inspectImageLink,
+        image512pxLink,
+        descriptionKo,
         wikiLink: raw.wikiLink ?? null,
         caliber,
         caliberLabel,
@@ -426,6 +448,9 @@ function buildArsenalFromBundle(bundle: RawMarketBundle): ArsenalDataset {
         accuracyModifier: asNum(props.accuracyModifier),
         heavyBleedModifier: asNum(props.heavyBleedModifier),
         lightBleedModifier: asNum(props.lightBleedModifier),
+        durabilityBurnFactor: asNum(props.durabilityBurnFactor, 1),
+        heatFactor: asNum(props.heatFactor, 1),
+        weight: asNum(raw.weight),
         tracer: Boolean(props.tracer),
         tracerColor: typeof props.tracerColor === "string" ? props.tracerColor : null,
         isNoFlea,
@@ -464,6 +489,9 @@ function buildArsenalFromBundle(bundle: RawMarketBundle): ArsenalDataset {
         shortNameKo,
         shortNameEn,
         iconLink,
+        inspectImageLink,
+        image512pxLink,
+        descriptionKo,
         wikiLink: raw.wikiLink ?? null,
         categoryKey,
         primaryCategoryId,
@@ -530,6 +558,9 @@ function buildArsenalFromBundle(bundle: RawMarketBundle): ArsenalDataset {
         shortNameKo,
         shortNameEn,
         iconLink,
+        inspectImageLink,
+        image512pxLink,
+        descriptionKo,
         wikiLink: raw.wikiLink ?? null,
         gunClass: cls.key,
         gunClassLabelKo: cls.labelKo,
@@ -537,6 +568,9 @@ function buildArsenalFromBundle(bundle: RawMarketBundle): ArsenalDataset {
         caliberLabel: formatCaliberLabel(caliber),
         fireRate: asNum(props.fireRate),
         effectiveDistance: asNum(props.effectiveDistance),
+        fireModes: Array.isArray(props.fireModes)
+          ? props.fireModes.filter((x): x is string => typeof x === "string")
+          : [],
         baseErgonomics,
         baseRecoilVertical,
         baseRecoilHorizontal,

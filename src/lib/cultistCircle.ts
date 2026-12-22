@@ -1,11 +1,15 @@
 import type { FleaMarketItem, FleaMarketSnapshot } from "../types/tarkov";
 import { getBestBuyOption, type BuySourceKind } from "./economyData";
+import { matchFixedCultistRecipe } from "./cultistRecipes";
 
 export const CULTIST_THRESHOLD_HIGH_VALUE = 350_000;
 export const CULTIST_THRESHOLD_QUEST = 400_000;
+export const SACRED_AMULET_BONUS = 0.15;
 
 export interface CultistTierEvaluation {
   totalBasePrice: number;
+  rawBasePrice: number;
+  amuletBonusValue: number;
   timerLabelKo: string;
   rewardSummaryKo: string;
   tier: "quest_possible" | "high_value" | "mid" | "low" | "empty";
@@ -14,14 +18,21 @@ export interface CultistTierEvaluation {
   recommendedTimerHours: 6 | 14 | null;
 }
 
-export function evaluateCultistTier(totalBasePrice: number): CultistTierEvaluation {
-  const base = Math.max(0, Math.round(totalBasePrice));
+export function evaluateCultistTier(
+  rawBasePrice: number,
+  useSacredAmulet = false,
+): CultistTierEvaluation {
+  const raw = Math.max(0, Math.round(rawBasePrice));
+  const base = useSacredAmulet ? Math.round(raw * (1 + SACRED_AMULET_BONUS)) : raw;
+  const amuletBonusValue = base - raw;
   const highValueProgressPct = Math.min(100, Math.round((base / CULTIST_THRESHOLD_HIGH_VALUE) * 100));
   const questProgressPct = Math.min(100, Math.round((base / CULTIST_THRESHOLD_QUEST) * 100));
 
-  if (base <= 0) {
+  if (raw <= 0) {
     return {
       totalBasePrice: 0,
+      rawBasePrice: 0,
+      amuletBonusValue: 0,
       timerLabelKo: "아이템 추가 필요",
       rewardSummaryKo: "최대 5개 아이템의 기준가(Base Price) 합계를 계산합니다",
       tier: "empty",
@@ -33,6 +44,8 @@ export function evaluateCultistTier(totalBasePrice: number): CultistTierEvaluati
   if (base >= CULTIST_THRESHOLD_QUEST) {
     return {
       totalBasePrice: base,
+      rawBasePrice: raw,
+      amuletBonusValue,
       timerLabelKo: "14시간 (75%) / 6시간 (25%)",
       rewardSummaryKo: "활성 퀘스트 · 미완 하이드아웃 FIR 아이템 보상 확률 25% 구간 달성!",
       tier: "quest_possible",
@@ -44,6 +57,8 @@ export function evaluateCultistTier(totalBasePrice: number): CultistTierEvaluati
   if (base >= CULTIST_THRESHOLD_HIGH_VALUE) {
     return {
       totalBasePrice: base,
+      rawBasePrice: raw,
+      amuletBonusValue,
       timerLabelKo: "14시간 (고가치 확정)",
       rewardSummaryKo: "희귀 열쇠 · 키카드 · 고가 아이템 구간 (400,000₽ 도달 시 6시간 확률 해금)",
       tier: "high_value",
@@ -55,6 +70,8 @@ export function evaluateCultistTier(totalBasePrice: number): CultistTierEvaluati
   if (base >= 200_001) {
     return {
       totalBasePrice: base,
+      rawBasePrice: raw,
+      amuletBonusValue,
       timerLabelKo: "8 ~ 12시간",
       rewardSummaryKo: "중상위 전리품 구간",
       tier: "mid",
@@ -66,6 +83,8 @@ export function evaluateCultistTier(totalBasePrice: number): CultistTierEvaluati
   if (base >= 100_001) {
     return {
       totalBasePrice: base,
+      rawBasePrice: raw,
+      amuletBonusValue,
       timerLabelKo: "5시간",
       rewardSummaryKo: "중급 전리품 구간",
       tier: "mid",
@@ -77,6 +96,8 @@ export function evaluateCultistTier(totalBasePrice: number): CultistTierEvaluati
   if (base >= 10_000) {
     return {
       totalBasePrice: base,
+      rawBasePrice: raw,
+      amuletBonusValue,
       timerLabelKo: "3 ~ 4시간",
       rewardSummaryKo: "일반 전리품 구간",
       tier: "low",
@@ -87,6 +108,8 @@ export function evaluateCultistTier(totalBasePrice: number): CultistTierEvaluati
   }
   return {
     totalBasePrice: base,
+    rawBasePrice: raw,
+    amuletBonusValue,
     timerLabelKo: "2시간",
     rewardSummaryKo: "최하위 전리품 구간",
     tier: "low",
@@ -138,10 +161,14 @@ export function recommendCultistRecipes(
     maxTraderLevel: number;
     includeFlea: boolean;
     basis: "lastLow" | "avg24h";
+    useSacredAmulet?: boolean;
     limit?: number;
   },
 ): CultistRecipeRecommendation[] {
-  const target = options.targetThreshold;
+  const amuletMult = options.useSacredAmulet ? 1 + SACRED_AMULET_BONUS : 1;
+  const target = options.useSacredAmulet
+    ? Math.ceil(options.targetThreshold / amuletMult)
+    : options.targetThreshold;
   const minSingleBase = Math.max(20_000, Math.floor(target / 10));
 
   const candidates: CultistCandidateItem[] = [];
@@ -187,14 +214,16 @@ export function recommendCultistRecipes(
   const results = new Map<string, CultistRecipeRecommendation>();
 
   const registerRecipe = (counts: Map<string, number>, totalSlots: number) => {
-    let totalBase = 0;
+    let rawTotalBase = 0;
     let totalCost = 0;
     const slots: CultistRecipeSlot[] = [];
+    const flatIds: string[] = [];
     for (const [id, cnt] of counts.entries()) {
       const c = poolMap.get(id);
       if (!c) return;
-      totalBase += c.item.basePrice * cnt;
+      rawTotalBase += c.item.basePrice * cnt;
       totalCost += c.buyPriceRUB * cnt;
+      for (let k = 0; k < cnt; k++) flatIds.push(id);
       slots.push({
         item: c.item,
         count: cnt,
@@ -204,7 +233,12 @@ export function recommendCultistRecipes(
         buyTraderLevel: c.buyTraderLevel,
       });
     }
-    if (totalBase < target || totalCost <= 0 || totalSlots > 5) return;
+    if (rawTotalBase < target || totalCost <= 0 || totalSlots > 5) return;
+    // Avoid accidentally triggering fixed unique/repeatable recipes in random-value recommendations
+    if (matchFixedCultistRecipe(flatIds) !== null) return;
+    const totalBase = options.useSacredAmulet
+      ? Math.round(rawTotalBase * amuletMult)
+      : rawTotalBase;
     slots.sort((a, b) => b.item.basePrice - a.item.basePrice);
     const key = slots.map((s) => `${s.item.id}x${s.count}`).join("+");
     if (results.has(key)) return;

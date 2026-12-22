@@ -45,6 +45,11 @@ export interface RawMarketItem {
   shortName?: string;
   iconLink?: string;
   gridImageLink?: string;
+  baseImageLink?: string;
+  inspectImageLink?: string;
+  image512pxLink?: string;
+  image8xLink?: string;
+  description?: string;
   wikiLink?: string | null;
   width?: number;
   height?: number;
@@ -292,6 +297,15 @@ export async function fetchFleaMarketSnapshot(
         raw.iconLink ||
         raw.gridImageLink ||
         `https://assets.tarkov.dev/${id}-icon.webp`,
+      baseImageLink:
+        raw.baseImageLink || `https://assets.tarkov.dev/${id}-base-image.webp`,
+      inspectImageLink:
+        raw.inspectImageLink || `https://assets.tarkov.dev/${id}-image.webp`,
+      image512pxLink:
+        raw.image512pxLink || `https://assets.tarkov.dev/${id}-512.webp`,
+      weight: typeof raw.weight === "number" && Number.isFinite(raw.weight) ? raw.weight : 0,
+      descriptionKo:
+        typeof raw.description === "string" ? ko[raw.description] || en[raw.description] || "" : "",
       wikiLink: raw.wikiLink ?? null,
       width,
       height,
@@ -456,4 +470,70 @@ export function formatClockTimeKo(ms: number): string {
   const mm = String(d.getMinutes()).padStart(2, "0");
   const ss = String(d.getSeconds()).padStart(2, "0");
   return `${hh}:${mm}:${ss}`;
+}
+
+export interface ItemPriceHistoryPoint {
+  priceMin: number;
+  price: number;
+  offerCount: number;
+  timestamp: number;
+}
+
+const HISTORY_CACHE_TTL_MS = 5 * 60 * 1000;
+const itemPriceHistoryCache = new Map<
+  string,
+  { fetchedAtMs: number; points: ItemPriceHistoryPoint[] }
+>();
+
+export async function fetchItemPriceHistory(
+  mode: MarketGameMode,
+  itemId: string,
+): Promise<ItemPriceHistoryPoint[]> {
+  const cacheKey = `${mode}:${itemId}`;
+  const cached = itemPriceHistoryCache.get(cacheKey);
+  if (cached && Date.now() - cached.fetchedAtMs < HISTORY_CACHE_TTL_MS) {
+    return cached.points;
+  }
+
+  const base = mode === "pve" ? "https://json.tarkov.dev/pve" : "https://json.tarkov.dev/regular";
+  const res = await fetch(`${base}/prices/${encodeURIComponent(itemId)}`, {
+    cache: "no-cache",
+  });
+  if (!res.ok) {
+    throw new Error(`시세 추이 조회 실패 (${mode}: HTTP ${res.status})`);
+  }
+
+  const json = (await res.json()) as { data?: unknown } | unknown[];
+  const rawList = Array.isArray(json)
+    ? json
+    : Array.isArray(json?.data)
+      ? json.data
+      : [];
+
+  const points: ItemPriceHistoryPoint[] = [];
+  for (const row of rawList) {
+    if (!row || typeof row !== "object") continue;
+    const rec = row as Record<string, unknown>;
+    const timestamp = Number(rec.timestamp);
+    const priceMin = Number(rec.priceMin ?? rec.price ?? 0);
+    const price = Number(rec.price ?? rec.priceMin ?? 0);
+    const offerCount = Number(rec.offerCount ?? 0);
+    if (
+      !Number.isFinite(timestamp) ||
+      timestamp <= 0 ||
+      !Number.isFinite(priceMin) ||
+      priceMin < 0 ||
+      !Number.isFinite(price) ||
+      price < 0 ||
+      !Number.isFinite(offerCount) ||
+      offerCount < 0
+    ) {
+      continue;
+    }
+    points.push({ priceMin, price, offerCount, timestamp });
+  }
+
+  points.sort((a, b) => a.timestamp - b.timestamp);
+  itemPriceHistoryCache.set(cacheKey, { fetchedAtMs: Date.now(), points });
+  return points;
 }

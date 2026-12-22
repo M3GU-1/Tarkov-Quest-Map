@@ -44,6 +44,7 @@ interface ArsenalViewProps {
   tradersById: Record<string, TraderInfo>;
   onChangeMarketMode: (mode: MarketGameMode) => void;
   onRefresh: () => void;
+  onOpenItemDetail?: (itemId: string) => void;
 }
 
 type ArsenalSubTab = "ammo" | "parts" | "simulator";
@@ -105,6 +106,7 @@ export function ArsenalView({
   tradersById,
   onChangeMarketMode,
   onRefresh,
+  onOpenItemDetail,
 }: ArsenalViewProps) {
   const [subTab, setSubTab] = useState<ArsenalSubTab>("ammo");
   const [basis, setBasis] = useState<"lastLow" | "avg24h">("lastLow");
@@ -368,7 +370,14 @@ export function ArsenalView({
                 {node.slot.required && <small className="sim-req-dot">필수</small>}
               </span>
               {node.mod.iconLink && (
-                <img src={node.mod.iconLink} alt="" className="sim-mod-icon" />
+                <button
+                  type="button"
+                  className="sim-mod-icon-btn"
+                  title="파츠 상세 및 큰 이미지 보기"
+                  onClick={() => onOpenItemDetail?.(node.mod.id)}
+                >
+                  <img src={node.mod.iconLink} alt={node.mod.shortNameKo || node.mod.nameKo} className="sim-mod-icon" />
+                </button>
               )}
               <select
                 className="economy-select sim-mod-select"
@@ -648,7 +657,12 @@ export function ArsenalView({
                   {filteredAmmos.map((a: AmmoEntry) => {
                     const price = getPartBuyPrice(a, priceOpts);
                     return (
-                      <tr key={a.id}>
+                      <tr
+                        key={a.id}
+                        className="arsenal-clickable-row"
+                        title="클릭하여 탄약 상세 및 큰 이미지 보기"
+                        onClick={() => onOpenItemDetail?.(a.id)}
+                      >
                         <td>
                           <div className="arsenal-item-cell">
                             <img src={a.iconLink} alt="" loading="lazy" />
@@ -777,7 +791,12 @@ export function ArsenalView({
                   </thead>
                   <tbody>
                     {rankedCombos.slice(0, 80).map((c, idx) => (
-                      <tr key={c.id}>
+                      <tr
+                        key={c.id}
+                        className="arsenal-clickable-row"
+                        title="클릭하여 콤보 파츠 상세 및 큰 이미지 보기"
+                        onClick={() => onOpenItemDetail?.(c.silencer.id)}
+                      >
                         <td>
                           <span className={`bis-rank rank-${idx < 3 ? idx + 1 : "n"}`}>
                             {idx < 3 ? `BiS #${idx + 1}` : `#${idx + 1}`}
@@ -785,17 +804,31 @@ export function ArsenalView({
                         </td>
                         <td>
                           <div className="arsenal-item-cell">
-                            <img src={c.baseMuzzle.iconLink} alt="" loading="lazy" />
+                            <button
+                              type="button"
+                              className="item-inline-trigger"
+                              title={`${c.baseMuzzle.nameKo} 상세 보기`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenItemDetail?.(c.baseMuzzle.id);
+                              }}
+                            >
+                              <img src={c.baseMuzzle.iconLink} alt="" loading="lazy" />
+                              <span className="arsenal-item-name">{c.baseMuzzle.shortNameKo}</span>
+                            </button>
                             <span style={{ color: "var(--text-2)" }}>+</span>
-                            <img src={c.silencer.iconLink} alt="" loading="lazy" />
-                            <div>
-                              <div className="arsenal-item-name">
-                                {c.baseMuzzle.shortNameKo} + {c.silencer.shortNameKo}
-                              </div>
-                              <div className="arsenal-item-sub">
-                                {c.baseMuzzle.nameKo} / {c.silencer.nameKo}
-                              </div>
-                            </div>
+                            <button
+                              type="button"
+                              className="item-inline-trigger"
+                              title={`${c.silencer.nameKo} 상세 보기`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenItemDetail?.(c.silencer.id);
+                              }}
+                            >
+                              <img src={c.silencer.iconLink} alt="" loading="lazy" />
+                              <span className="arsenal-item-name">{c.silencer.shortNameKo}</span>
+                            </button>
                           </div>
                         </td>
                         <td className="mono bold rec-col">
@@ -827,7 +860,12 @@ export function ArsenalView({
                   </thead>
                   <tbody>
                     {rankedParts.slice(0, 100).map((m, idx) => (
-                      <tr key={m.id}>
+                      <tr
+                        key={m.id}
+                        className="arsenal-clickable-row"
+                        title="클릭하여 파츠 상세 및 큰 이미지 보기"
+                        onClick={() => onOpenItemDetail?.(m.id)}
+                      >
                         <td>
                           <span className={`bis-rank rank-${idx < 3 ? idx + 1 : "n"}`}>
                             {idx < 3 ? `BiS #${idx + 1}` : `#${idx + 1}`}
@@ -926,7 +964,19 @@ export function ArsenalView({
               {selectedGun && activeBuild && presetComparison ? (
                 <>
                   <div className="sim-gun-header">
-                    <div className="sim-gun-title-row">
+                    <div
+                      className="sim-gun-title-row clickable"
+                      role="button"
+                      tabIndex={0}
+                      title="총기 상세 및 큰 이미지 보기"
+                      onClick={() => onOpenItemDetail?.(selectedGun.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          onOpenItemDetail?.(selectedGun.id);
+                        }
+                      }}
+                    >
                       <img src={selectedGun.iconLink} alt="" className="sim-gun-hero-img" />
                       <div>
                         <h2 style={{ margin: 0, fontSize: 17 }}>{selectedGun.nameKo}</h2>

@@ -58,6 +58,7 @@ interface NeededItemsViewProps {
   onSetHideoutLevel: (stationId: string, level: number) => void;
   onOpenProgressView: (tab: "quests" | "hideout") => void;
   onOpenQuestDetail: (taskId: string) => void;
+  onOpenItemDetail?: (itemId: string) => void;
 }
 
 type SourceFilter =
@@ -138,6 +139,7 @@ export function NeededItemsView({
   onSetHideoutLevel,
   onOpenProgressView,
   onOpenQuestDetail,
+  onOpenItemDetail,
 }: NeededItemsViewProps) {
   const [query, setQuery] = useState("");
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>("questGiveAndHideout");
@@ -1226,7 +1228,12 @@ export function NeededItemsView({
           >
             <div className="breakdown-header">
               <div className="breakdown-title-wrap">
-                <div className="item-thumb-box" style={{ width: 62, height: 62 }}>
+                <div
+                  className="item-thumb-box clickable"
+                  style={{ width: 62, height: 62 }}
+                  title="큰 이미지 및 상세 스펙 보기"
+                  onClick={() => onOpenItemDetail?.(selectedEntry.item.id)}
+                >
                   <ItemImage
                     localPath={selectedEntry.item.localIconPath}
                     remoteUrl={selectedEntry.item.iconLink}
@@ -1250,6 +1257,15 @@ export function NeededItemsView({
                     </span>
                     {selectedEntry.totalFirCount > 0 && (
                       <span className="fir-tag-sm">FIR ×{selectedEntry.totalFirCount}</span>
+                    )}
+                    {onOpenItemDetail && (
+                      <button
+                        type="button"
+                        className="economy-badge task-link"
+                        onClick={() => onOpenItemDetail(selectedEntry.item.id)}
+                      >
+                        큰 이미지 · 스펙
+                      </button>
                     )}
                     {selectedEntry.item.wikiLink && (
                       <a

@@ -8002,3 +8002,593 @@ a:hover {
   min-width: 96px;
   text-align: right;
 }
+
+/* --- Economy Engine: Trader -> Flea Arbitrage & Market Activity --- */
+.flip-summary-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 12px;
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent-bright);
+  border-radius: 3px;
+  font-size: 12px;
+  color: var(--text-1);
+  line-height: 1.45;
+}
+
+.activity-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 2px;
+  font-size: 10.5px;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.activity-pill.hot {
+  border-color: rgba(34, 197, 94, 0.55);
+  background: rgba(34, 197, 94, 0.16);
+  color: #bbf7d0;
+}
+
+.activity-pill.active {
+  border-color: rgba(56, 189, 248, 0.5);
+  background: rgba(56, 189, 248, 0.14);
+  color: #bae6fd;
+}
+
+.activity-pill.normal {
+  border-color: rgba(250, 204, 21, 0.42);
+  background: rgba(250, 204, 21, 0.12);
+  color: #fef08a;
+}
+
+.activity-pill.thin {
+  border-color: rgba(248, 113, 113, 0.42);
+  background: rgba(248, 113, 113, 0.12);
+  color: #fecaca;
+}
+
+.economy-badge.warn {
+  border-color: rgba(251, 146, 60, 0.55);
+  background: rgba(251, 146, 60, 0.16);
+  color: #fed7aa;
+}
+
+.flip-rank-badge {
+  min-width: 30px;
+  text-align: center;
+  font-family: var(--font-mono);
+}
+
+.flip-metrics {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.economy-metric .metric-sub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-2);
+  margin-top: 1px;
+}
+
+.flip-history-drawer {
+  margin-top: 8px;
+  padding: 10px 12px;
+  background: var(--bg-0);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.flip-history-loading {
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.flip-history-error {
+  font-size: 12px;
+  color: #fca5a5;
+}
+
+.flip-history-stats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 11.5px;
+  color: var(--text-1);
+}
+
+.flip-history-stats strong {
+  color: var(--text-0);
+  font-family: var(--font-mono);
+}
+
+.flip-sparkline-svg {
+  width: 100%;
+  height: 64px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 2px;
+}
+
+.flip-history-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 10.5px;
+  color: var(--text-2);
+}
+
+/* --- Cultist Circle: Sacred Amulet, Fixed Recipe Match Banner & 66-Recipe Catalog --- */
+.cultist-amulet-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.cultist-amulet-breakdown {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-1);
+}
+
+.cultist-amulet-breakdown strong {
+  color: var(--accent-bright);
+}
+
+.cultist-fixed-match-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 4px;
+  border: 1px solid rgba(82, 183, 136, 0.55);
+  background: rgba(82, 183, 136, 0.12);
+  color: #d1fae5;
+  font-size: 12px;
+}
+
+.cultist-fixed-match-banner.is-used-warn {
+  border-color: rgba(251, 146, 60, 0.6);
+  background: rgba(251, 146, 60, 0.12);
+  color: #fed7aa;
+}
+
+.cultist-fixed-match-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cultist-fixed-match-warn {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #fdba74;
+}
+
+.cultist-fixed-match-out {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.cultist-recipes-section {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cultist-recipes-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.cultist-recipe-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cultist-recipe-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  transition: opacity 0.14s, border-color 0.14s;
+}
+
+.cultist-recipe-row:hover {
+  border-color: var(--border-bright);
+}
+
+.cultist-recipe-row.is-used {
+  opacity: 0.56;
+  background: rgba(20, 20, 21, 0.5);
+}
+
+@media (max-width: 1080px) {
+  .cultist-recipe-row {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+  .cultist-recipe-metrics,
+  .cultist-recipe-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+}
+
+.cultist-recipe-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cultist-recipe-check {
+  width: 22px;
+  height: 22px;
+  border-radius: 3px;
+  border: 1.5px solid var(--border-bright);
+  background: var(--bg-0);
+  color: #141415;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.cultist-recipe-check.checked {
+  background: var(--pmc);
+  border-color: var(--pmc);
+}
+
+.cultist-repeat-badge {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 5px;
+  border-radius: 2px;
+  border: 1px solid rgba(82, 183, 136, 0.45);
+  background: rgba(82, 183, 136, 0.14);
+  color: #a7f3d0;
+  white-space: nowrap;
+}
+
+.cultist-recipe-flow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cultist-recipe-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.cultist-recipe-arrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 2px;
+  background: var(--bg-0);
+  border: 1px solid var(--border);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--accent-bright);
+  white-space: nowrap;
+}
+
+.cultist-recipe-metrics {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cultist-recipe-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* --- Universal Item Detail Modal & Fullscreen Image Lightbox --- */
+.modal-backdrop.item-detail-backdrop {
+  z-index: 130;
+}
+
+.modal-panel.item-detail-modal {
+  width: 780px;
+  max-width: 95vw;
+  max-height: 90vh;
+}
+
+.item-detail-hero {
+  position: relative;
+  min-height: 180px;
+  max-height: 280px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  border-radius: 4px;
+  background: radial-gradient(circle at center, rgba(50, 56, 66, 0.45), rgba(14, 16, 20, 0.96));
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.item-detail-hero-img {
+  max-width: 100%;
+  max-height: 250px;
+  object-fit: contain;
+  cursor: zoom-in;
+  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.55));
+}
+
+.item-detail-zoom-btn {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 3px;
+  border: 1px solid var(--border-bright);
+  background: rgba(14, 16, 20, 0.85);
+  color: var(--text-0);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.item-detail-zoom-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent-bright);
+}
+
+.item-detail-desc {
+  padding: 10px 12px;
+  border-radius: 3px;
+  background: var(--bg-0);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-1);
+}
+
+.item-spec-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 7px;
+}
+
+.item-spec-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 10px;
+  border-radius: 3px;
+  background: var(--bg-0);
+  border: 1px solid var(--border);
+}
+
+.item-spec-cell span {
+  font-size: 10.5px;
+  color: var(--text-2);
+}
+
+.item-spec-cell strong {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--text-0);
+}
+
+.item-armor-pen-row {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.item-armor-pen-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 7px 4px;
+  border-radius: 3px;
+  background: var(--bg-0);
+  border: 1px solid var(--border);
+}
+
+.item-armor-pen-box small {
+  font-size: 10px;
+  color: var(--text-2);
+}
+
+.item-sub-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.item-sub-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.item-link-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.item-link-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 3px;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  background: rgba(56, 189, 248, 0.1);
+  color: #bae6fd;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.item-link-chip:hover {
+  border-color: var(--accent-bright);
+  color: var(--accent-bright);
+}
+
+.item-link-chip.warn {
+  border-color: rgba(251, 146, 60, 0.45);
+  background: rgba(251, 146, 60, 0.1);
+  color: #fed7aa;
+}
+
+/* Fullscreen Image Lightbox */
+.item-image-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+  background: rgba(6, 7, 9, 0.92);
+  backdrop-filter: blur(6px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+}
+
+.item-lightbox-img {
+  max-width: 92vw;
+  max-height: 82vh;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 32px rgba(0, 0, 0, 0.7));
+}
+
+.item-lightbox-close {
+  position: fixed;
+  top: 18px;
+  right: 22px;
+  width: 36px;
+  height: 36px;
+  border-radius: 4px;
+  border: 1px solid var(--border-bright);
+  background: rgba(20, 22, 26, 0.9);
+  color: var(--text-0);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.item-lightbox-close:hover {
+  border-color: var(--accent);
+}
+
+.item-lightbox-caption {
+  font-size: 13px;
+  color: var(--text-1);
+}
+
+.item-lightbox-caption strong {
+  color: var(--text-0);
+}
+
+/* Clickable Affordances */
+.arsenal-clickable-row {
+  cursor: pointer;
+}
+
+.arsenal-clickable-row:hover {
+  background: rgba(212, 154, 66, 0.08) !important;
+}
+
+.item-inline-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 5px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.item-inline-trigger:hover {
+  border-color: var(--accent);
+  background: rgba(212, 154, 66, 0.12);
+}
+
+.sim-mod-icon-btn {
+  padding: 2px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.sim-mod-icon-btn:hover {
+  border-color: var(--accent);
+  background: rgba(212, 154, 66, 0.14);
+}
+
+.sim-gun-title-row.clickable,
+.economy-item-head.clickable,
+.item-thumb-box.clickable {
+  cursor: pointer;
+}
+
+.sim-gun-title-row.clickable:hover h2,
+.economy-item-head.clickable:hover strong {
+  color: var(--accent-bright);
+  text-decoration: underline;
+}
+
+.economy-req-chip.clickable,
+.cultist-slot.filled.clickable {
+  cursor: pointer;
+}
+
+.economy-req-chip.clickable:hover,
+.cultist-slot.filled.clickable:hover {
+  border-color: var(--accent-bright);
+}

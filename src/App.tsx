@@ -91,6 +91,7 @@ import { HideoutTimersModal } from "./components/HideoutTimersModal";
 import { HistoryView } from "./components/HistoryView";
 import { ExpiryInboxModal } from "./components/ExpiryInboxModal";
 import { QuestDetailModal } from "./components/QuestDetailModal";
+import { ItemDetailModal } from "./components/ItemDetailModal";
 
 interface InAppToastItem {
   id: string;
@@ -137,6 +138,7 @@ export default function App() {
     refId?: string;
   }>({ open: false });
   const [questDetailHistory, setQuestDetailHistory] = useState<string[]>([]);
+  const [itemDetailHistory, setItemDetailHistory] = useState<string[]>([]);
 
   const [playerLocation, setPlayerLocation] = useState<PlayerLocation | null>(null);
   const [playerTrail, setPlayerTrail] = useState<PlayerLocation[]>([]);
@@ -797,6 +799,21 @@ export default function App() {
     setUserState((prev) => {
       const mode: MarketGameMode = prev.gameMode === "pve" ? "pve" : "regular";
       return updateProfileSlice(prev, mode, (p) => ({ ...p, dismissedMailIds: [] }));
+    });
+  }, []);
+
+  const handleToggleCultistRecipeUsed = useCallback((recipeId: string) => {
+    setUserState((prev) => {
+      const mode: MarketGameMode = prev.gameMode === "pve" ? "pve" : "regular";
+      return updateProfileSlice(prev, mode, (p) => {
+        const exists = p.usedCultistRecipeIds.includes(recipeId);
+        return {
+          ...p,
+          usedCultistRecipeIds: exists
+            ? p.usedCultistRecipeIds.filter((id) => id !== recipeId)
+            : [...p.usedCultistRecipeIds, recipeId],
+        };
+      });
     });
   }, []);
 
@@ -1687,6 +1704,35 @@ export default function App() {
     setQuestDetailHistory([]);
   }, []);
 
+  const handleOpenItemDetail = useCallback(
+    (itemId: string) => {
+      if (!itemId) return;
+      setItemDetailHistory((prev) =>
+        prev[prev.length - 1] === itemId ? prev : [...prev, itemId],
+      );
+      if (!marketSnapshot || marketSnapshot.mode !== marketMode) {
+        void refreshMarket(marketMode);
+      }
+      if (!arsenalDataset || arsenalDataset.mode !== marketMode) {
+        void refreshArsenal(marketMode);
+      }
+    },
+    [marketSnapshot, arsenalDataset, marketMode, refreshMarket, refreshArsenal],
+  );
+
+  const handleBackItemDetail = useCallback(() => {
+    setItemDetailHistory((prev) => prev.slice(0, -1));
+  }, []);
+
+  const handleCloseItemDetail = useCallback(() => {
+    setItemDetailHistory([]);
+  }, []);
+
+  const activeItemDetailId =
+    itemDetailHistory.length > 0
+      ? itemDetailHistory[itemDetailHistory.length - 1]
+      : null;
+
   const handleOpenMapForQuest = useCallback(
     (mapKey: string, taskId: string) => {
       setUserState((prev) => {
@@ -1949,6 +1995,7 @@ export default function App() {
             setActiveView("progress");
           }}
           onOpenQuestDetail={handleOpenQuestDetail}
+          onOpenItemDetail={handleOpenItemDetail}
         />
       ) : activeView === "arsenal" ? (
         <ArsenalView
@@ -1959,6 +2006,7 @@ export default function App() {
           tradersById={dataset.tradersById}
           onChangeMarketMode={handleChangeMarketMode}
           onRefresh={() => void refreshArsenal(marketMode, true)}
+          onOpenItemDetail={handleOpenItemDetail}
         />
       ) : activeView === "economy" ? (
         <EconomyToolsView
@@ -1973,6 +2021,8 @@ export default function App() {
           tradersById={dataset.tradersById}
           tasksById={dataset.tasksById}
           neededAggById={neededAggById}
+          completedQuestIds={userState.completedQuestIds}
+          usedCultistRecipeIds={userState.usedCultistRecipeIds}
           activeTimerCount={activeTimers.length + finishedTimers.length}
           onChangeMarketMode={handleChangeMarketMode}
           onRefresh={() => {
@@ -1980,8 +2030,10 @@ export default function App() {
             void refreshEconomyCatalog(marketMode, true);
           }}
           onOpenQuestDetail={handleOpenQuestDetail}
+          onOpenItemDetail={handleOpenItemDetail}
           onStartTimer={handleAddHideoutTimer}
           onOpenTimersModal={() => setTimersModalOpen(true)}
+          onToggleCultistRecipeUsed={handleToggleCultistRecipeUsed}
         />
       ) : activeView === "market" ? (
         <FleaMarketView
@@ -2000,6 +2052,7 @@ export default function App() {
           onCompleteQuest={handleCompleteQuest}
           onSetHideoutLevel={handleSetHideoutLevel}
           onOpenQuestDetail={handleOpenQuestDetail}
+          onOpenItemDetail={handleOpenItemDetail}
         />
       ) : activeView === "progress" ? (
         <ProgressView
@@ -2083,6 +2136,7 @@ export default function App() {
               onToggleTaskVisibility={handleToggleTaskVisibility}
               onFocusLocation={handleFocusLocation}
               onOpenQuestDetail={handleOpenQuestDetail}
+              onOpenItemDetail={handleOpenItemDetail}
             />
           )}
 
@@ -2324,6 +2378,29 @@ export default function App() {
         onSetObjectivesCompleted={handleSetObjectivesCompleted}
         onCompleteQuestWithPrereqs={handleCompleteQuestWithPrereqs}
         onOpenMap={handleOpenMapForQuest}
+      />
+
+      <ItemDetailModal
+        itemId={activeItemDetailId}
+        marketMode={marketMode}
+        snapshot={marketSnapshot?.mode === marketMode ? marketSnapshot : null}
+        arsenal={arsenalDataset?.mode === marketMode ? arsenalDataset : null}
+        hasIntelCenterLv3={hasIntelCenterLv3}
+        tradersById={dataset.tradersById}
+        tasksById={dataset.tasksById}
+        neededItemsById={dataset.neededItemsById}
+        itemsLookupById={dataset.itemsLookupById}
+        neededAggById={neededAggById}
+        canGoBack={itemDetailHistory.length > 1}
+        onGoBack={handleBackItemDetail}
+        onClose={handleCloseItemDetail}
+        onOpenItemDetail={handleOpenItemDetail}
+        onOpenQuestDetail={(taskId) => {
+          setItemDetailHistory([]);
+          handleOpenQuestDetail(taskId);
+        }}
+        onCompleteQuest={handleCompleteQuest}
+        onSetHideoutLevel={handleSetHideoutLevel}
       />
     </div>
   );

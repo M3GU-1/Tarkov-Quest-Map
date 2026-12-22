@@ -640,6 +640,7 @@ export interface ModeProfileState {
   completedObjectiveIds: string[];
   hideoutLevels: Record<string, number>;
   dismissedMailIds: string[];
+  usedCultistRecipeIds: string[];
 }
 
 export interface ModeProfiles {
@@ -801,6 +802,11 @@ export interface FleaMarketItem {
   width: number;
   height: number;
   slots: number;
+  weight?: number;
+  descriptionKo?: string;
+  baseImageLink?: string;
+  inspectImageLink?: string;
+  image512pxLink?: string;
   types: string[];
   isNoFlea: boolean;
   basePrice: number;
@@ -842,6 +848,7 @@ export interface UserState {
   hideoutLevels: Record<string, number>;
   questLogSync: QuestLogSyncSettings;
   dismissedMailIds: string[];
+  usedCultistRecipeIds: string[];
   profiles: ModeProfiles;
   hideoutTimers: HideoutTimerEntry[];
 }

@@ -61,6 +61,7 @@ interface MapSidebarProps {
   onToggleTaskVisibility: (taskId: string) => void;
   onFocusLocation: (req: Omit<FocusRequest, "nonce">) => void;
   onOpenQuestDetail?: (taskId: string) => void;
+  onOpenItemDetail?: (itemId: string) => void;
 }
 
 export function MapSidebar({
@@ -82,6 +83,7 @@ export function MapSidebar({
   onToggleTaskVisibility,
   onFocusLocation,
   onOpenQuestDetail,
+  onOpenItemDetail,
 }: MapSidebarProps) {
   const [tab, setTab] = useState<"active" | "prep" | "add">("active");
   const [addQuery, setAddQuery] = useState("");
@@ -582,6 +584,19 @@ export function MapSidebar({
                               <span>문 위치 보기</span>
                             </button>
                           )}
+                          {onOpenItemDetail && (
+                            <button
+                              type="button"
+                              className="text-btn"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenItemDetail(k.keyId);
+                              }}
+                            >
+                              <ExternalLink size={11} />
+                              <span>상세</span>
+                            </button>
+                          )}
                         </div>
                       </div>
                     );
@@ -621,6 +636,21 @@ export function MapSidebar({
                             <div className="prep-item-sub">{it.questNames.join(", ")}</div>
                           </div>
                         </label>
+                        {onOpenItemDetail && (
+                          <div className="prep-item-actions">
+                            <button
+                              type="button"
+                              className="text-btn"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenItemDetail(it.itemId);
+                              }}
+                            >
+                              <ExternalLink size={11} />
+                              <span>상세</span>
+                            </button>
+                          </div>
+                        )}
                       </div>
                     );
                   })}

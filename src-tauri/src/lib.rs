@@ -116,6 +116,7 @@ pub struct ModeProfileState {
     pub completed_objective_ids: Vec<String>,
     pub hideout_levels: HashMap<String, u32>,
     pub dismissed_mail_ids: Vec<String>,
+    pub used_cultist_recipe_ids: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -167,6 +168,7 @@ pub struct UserState {
     pub hideout_levels: HashMap<String, u32>,
     pub quest_log_sync: QuestLogSyncSettings,
     pub dismissed_mail_ids: Vec<String>,
+    pub used_cultist_recipe_ids: Vec<String>,
     pub profiles: Option<ModeProfiles>,
     pub hideout_timers: Vec<HideoutTimerEntry>,
 }
@@ -183,6 +185,7 @@ impl Default for UserState {
             hideout_levels: HashMap::new(),
             quest_log_sync: QuestLogSyncSettings::default(),
             dismissed_mail_ids: vec![],
+            used_cultist_recipe_ids: vec![],
             profiles: None,
             hideout_timers: vec![],
         }
@@ -3036,8 +3039,10 @@ mod tests {
         pve.active_quest_ids = vec!["pve-q1".to_string()];
         pve.completed_quest_ids = vec!["pve-q0".to_string()];
         pve.hideout_levels.insert("station-cultist".to_string(), 1);
+        pve.used_cultist_recipe_ids = vec!["u_pointy_guy".to_string()];
         let mut regular = ModeProfileState::default();
         regular.active_quest_ids = vec!["pvp-q1".to_string()];
+        regular.used_cultist_recipe_ids = vec!["u_killa".to_string()];
         state.profiles = Some(ModeProfiles { regular, pve });
         state.hideout_timers.push(HideoutTimerEntry {
             id: "t-1".to_string(),
@@ -3054,12 +3059,19 @@ mod tests {
         let json = serde_json::to_string(&state).expect("serialize");
         assert!(json.contains("\"profiles\""));
         assert!(json.contains("\"hideoutTimers\""));
+        assert!(json.contains("\"usedCultistRecipeIds\""));
         let decoded: UserState = serde_json::from_str(&json).expect("deserialize");
         let profs = decoded.profiles.expect("profiles present");
         assert_eq!(profs.pve.active_quest_ids, vec!["pve-q1"]);
+        assert_eq!(profs.pve.used_cultist_recipe_ids, vec!["u_pointy_guy"]);
         assert_eq!(profs.regular.active_quest_ids, vec!["pvp-q1"]);
+        assert_eq!(profs.regular.used_cultist_recipe_ids, vec!["u_killa"]);
         assert_eq!(decoded.hideout_timers.len(), 1);
         assert_eq!(decoded.hideout_timers[0].kind, "cultist");
+
+        // Legacy JSON without usedCultistRecipeIds must deserialize cleanly
+        let legacy: UserState = serde_json::from_str("{\"gameMode\":\"pve\"}").expect("legacy deserialize");
+        assert!(legacy.used_cultist_recipe_ids.is_empty());
     }
 
     #[test]
