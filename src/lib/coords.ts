@@ -114,6 +114,77 @@ export function projectWorldXZToCanvas(
   };
 }
 
+export function canvasToWorldXZ(
+  cx: number,
+  cy: number,
+  mode: RenderMode,
+  cal: MapCalibration | null,
+  rasterMeta: RasterLayerMeta | null,
+): { x: number; z: number } | null {
+  if (!cal || !cal.transform || cal.transform.length < 4) return null;
+  if (!Number.isFinite(cx) || !Number.isFinite(cy)) return null;
+
+  let px: number;
+  let py: number;
+  if (mode === "svg") {
+    const box = cal.svgBoundsBoxZ0 || cal.boundsBoxZ0;
+    if (
+      !box ||
+      !box.width ||
+      !box.height ||
+      !cal.svgViewBox ||
+      !cal.svgViewBox.width ||
+      !cal.svgViewBox.height
+    ) {
+      return null;
+    }
+    px = box.minX + (cx / cal.svgViewBox.width) * box.width;
+    py = box.minY + (cy / cal.svgViewBox.height) * box.height;
+  } else {
+    if (!rasterMeta || !rasterMeta.widthPx || !rasterMeta.heightPx) return null;
+    const spanX = rasterMeta.z0MaxX - rasterMeta.z0MinX;
+    const spanY = rasterMeta.z0MaxY - rasterMeta.z0MinY;
+    if (!spanX || !spanY) return null;
+    px = rasterMeta.z0MinX + (cx / rasterMeta.widthPx) * spanX;
+    py = rasterMeta.z0MinY + (cy / rasterMeta.heightPx) * spanY;
+  }
+
+  const [sx, mx, syMag, my] = cal.transform;
+  const sy = -syMag;
+  if (!sx || !sy) return null;
+
+  const rx = (px - mx) / sx;
+  const rz = (py - my) / sy;
+  const [x, z] = applyRotation(rx, rz, -(cal.coordinateRotation || 0));
+  return Number.isFinite(x) && Number.isFinite(z) ? { x, z } : null;
+}
+
+export function computeWorldDistance2D(
+  x1: number,
+  z1: number,
+  x2: number,
+  z2: number,
+): number {
+  return Math.hypot(x2 - x1, z2 - z1);
+}
+
+export function computeMapBearingDeg(
+  fromX: number,
+  fromZ: number,
+  toX: number,
+  toZ: number,
+  cal: MapCalibration | null,
+): number {
+  const worldDeg = (Math.atan2(toX - fromX, toZ - fromZ) * 180) / Math.PI;
+  return computeMapHeadingDeg(worldDeg, cal);
+}
+
+export function formatDistanceMeters(meters: number, detailed = false): string {
+  if (!Number.isFinite(meters)) return "-";
+  if (detailed) return `${meters.toFixed(1)}m`;
+  return meters < 100 ? `${meters.toFixed(1)}m` : `${Math.round(meters)}m`;
+}
+
 function pointInWorldBounds(x: number, z: number, wb: [number, number][]): boolean {
   if (!wb || wb.length < 2) return false;
   const minX = Math.min(wb[0][0], wb[1][0]);

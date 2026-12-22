@@ -15,6 +15,7 @@ import {
   Package,
   PanelLeftClose,
   PanelLeftOpen,
+  Ruler,
   Skull,
   SlidersHorizontal,
   Tag,
@@ -51,7 +52,11 @@ import type {
 } from "../types/tarkov";
 import { extractSvgInner, loadSvgText } from "../lib/dataLoader";
 import {
+  canvasToWorldXZ,
+  computeMapBearingDeg,
   computeMapHeadingDeg,
+  computeWorldDistance2D,
+  formatDistanceMeters,
   getBuildingCanvasBox,
   getCompassLabel,
   getShortFloorBadge,
@@ -163,6 +168,15 @@ interface PlottedQuestMarker {
   cy: number;
   polygonPoints: string;
   onCurrentFloor: boolean;
+}
+
+interface CustomMeasurePin {
+  id: string;
+  slot: 1 | 2;
+  x: number;
+  z: number;
+  floorName: string;
+  createdAt: number;
 }
 
 interface VisibleTile {
@@ -416,6 +430,45 @@ function LockPinSvg({
   );
 }
 
+function CustomMeasurePinSvg({ stroke, bg }: { stroke: string; bg: string }) {
+  return (
+    <svg
+      width={28}
+      height={28}
+      viewBox="0 0 28 28"
+      fill="none"
+      aria-hidden="true"
+      style={{ display: "block" }}
+    >
+      {/* Dark halo for contrast on bright/dark map tiles */}
+      <circle cx="14" cy="14" r="9" stroke="#0b0e12" strokeWidth="4" />
+      <path
+        d="M14 1.5 V6 M14 22 V26.5 M1.5 14 H6 M22 14 H26.5"
+        stroke="#0b0e12"
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
+      {/* Tactical rangefinder reticle */}
+      <circle cx="14" cy="14" r="9" fill={bg} stroke={stroke} strokeWidth="2" />
+      <path
+        d="M14 2 V6.2 M14 21.8 V26 M2 14 H6.2 M21.8 14 H26"
+        stroke={stroke}
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      <circle
+        cx="14"
+        cy="14"
+        r="6.2"
+        stroke={stroke}
+        strokeOpacity="0.35"
+        strokeWidth="1"
+        strokeDasharray="2 2"
+      />
+    </svg>
+  );
+}
+
 function PmcSpawnPinSvg({ stroke = "#38bdf8", bg = "#071e30" }: { stroke?: string; bg?: string }) {
   return (
     <svg
@@ -626,6 +679,38 @@ export function MapViewer({
   const [hoveredSpawnZoneId, setHoveredSpawnZoneId] = useState<string | null>(null);
   const [selectedDetail, setSelectedDetail] = useState<SelectedDetail | null>(null);
   const [pinnedLabelIds, setPinnedLabelIds] = useState<Set<string>>(() => new Set());
+  const [customPins, setCustomPins] = useState<CustomMeasurePin[]>([]);
+  const [pinLimitFlash, setPinLimitFlash] = useState(false);
+  const pinLimitTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (pinLimitTimerRef.current != null) {
+        window.clearTimeout(pinLimitTimerRef.current);
+      }
+    };
+  }, []);
+
+  const triggerPinLimitFlash = useCallback(() => {
+    setPinLimitFlash(true);
+    if (pinLimitTimerRef.current != null) {
+      window.clearTimeout(pinLimitTimerRef.current);
+    }
+    pinLimitTimerRef.current = window.setTimeout(() => {
+      setPinLimitFlash(false);
+      pinLimitTimerRef.current = null;
+    }, 2000);
+  }, []);
+
+  const removeCustomPin = useCallback((id: string) => {
+    setCustomPins((prev) => prev.filter((p) => p.id !== id));
+    setPinLimitFlash(false);
+  }, []);
+
+  const clearCustomPins = useCallback(() => {
+    setCustomPins([]);
+    setPinLimitFlash(false);
+  }, []);
 
   const openPinLabel = useCallback(
     (markerId: string) => {
@@ -818,6 +903,8 @@ export function MapViewer({
 
     setSelectedDetail(null);
     setPinnedLabelIds(new Set());
+    setCustomPins([]);
+    setPinLimitFlash(false);
 
     let bestFloor = baseFloorSpec?.nameEn ?? "Ground Level";
     let bestCount = 0;
@@ -1492,6 +1579,79 @@ export function MapViewer({
     return pts;
   }, [cal, locationTracker.showTrail, playerTrail, renderMode, activeRasterMeta]);
 
+  const plottedCustomPins = useMemo(() => {
+    if (!cal || customPins.length === 0) return [];
+    const out: { pin: CustomMeasurePin; cx: number; cy: number }[] = [];
+    for (const pin of customPins) {
+      const pt = projectWorldXZToCanvas(pin.x, pin.z, renderMode, cal, activeRasterMeta);
+      if (!pt) continue;
+      out.push({ pin, cx: pt.x, cy: pt.y });
+    }
+    return out;
+  }, [cal, customPins, renderMode, activeRasterMeta]);
+
+  const pinPairMeasure = useMemo(() => {
+    if (plottedCustomPins.length !== 2) return null;
+    const [p1, p2] = plottedCustomPins;
+    return {
+      p1,
+      p2,
+      distanceM: computeWorldDistance2D(p1.pin.x, p1.pin.z, p2.pin.x, p2.pin.z),
+      bearingDeg: computeMapBearingDeg(p1.pin.x, p1.pin.z, p2.pin.x, p2.pin.z, cal),
+    };
+  }, [plottedCustomPins, cal]);
+
+  const playerPinMeasures = useMemo(() => {
+    if (!playerLocation || !plottedPlayer || !plottedPlayer.inBounds || plottedCustomPins.length === 0) {
+      return [];
+    }
+    return plottedCustomPins.map(({ pin, cx, cy }) => ({
+      pin,
+      cx,
+      cy,
+      distanceM: computeWorldDistance2D(playerLocation.x, playerLocation.z, pin.x, pin.z),
+      bearingDeg: computeMapBearingDeg(playerLocation.x, playerLocation.z, pin.x, pin.z, cal),
+    }));
+  }, [playerLocation, plottedPlayer, plottedCustomPins, cal]);
+
+  const placeCustomPinAtClientPoint = useCallback(
+    (clientX: number, clientY: number) => {
+      const vp = viewportRef.current;
+      if (!vp || !cal) return;
+      const rect = vp.getBoundingClientRect();
+      const cx = (clientX - rect.left - pan.x) / zoom;
+      const cy = (clientY - rect.top - pan.y) / zoom;
+      if (
+        cx < -stageSize.width * 0.2 ||
+        cx > stageSize.width * 1.2 ||
+        cy < -stageSize.height * 0.2 ||
+        cy > stageSize.height * 1.2
+      ) {
+        return;
+      }
+      const worldPt = canvasToWorldXZ(cx, cy, renderMode, cal, activeRasterMeta);
+      if (!worldPt) return;
+
+      setCustomPins((prev) => {
+        if (prev.length >= 2) {
+          triggerPinLimitFlash();
+          return prev;
+        }
+        const slot: 1 | 2 = prev.some((p) => p.slot === 1) ? 2 : 1;
+        const next: CustomMeasurePin = {
+          id: `cp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          slot,
+          x: worldPt.x,
+          z: worldPt.z,
+          floorName: activeFloorName,
+          createdAt: Date.now(),
+        };
+        return [...prev, next].sort((a, b) => a.slot - b.slot);
+      });
+    },
+    [cal, pan.x, pan.y, zoom, stageSize.width, stageSize.height, renderMode, activeRasterMeta, activeFloorName, triggerPinLimitFlash],
+  );
+
   // Auto floor switch & auto pan when a new player screenshot arrives
   useEffect(() => {
     if (
@@ -1618,10 +1778,22 @@ export function MapViewer({
   };
 
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (e.button === 1) {
+      e.preventDefault();
+      if (
+        (e.target as HTMLElement).closest(
+          ".custom-pin-anchor, .hud-panel, .hud-pill-btn, .marker-detail-card, .floor-btn, .provisional-banner, .map-statusbar, .measure-hud-card, .player-oob-banner",
+        )
+      ) {
+        return;
+      }
+      placeCustomPinAtClientPoint(e.clientX, e.clientY);
+      return;
+    }
     if (e.button !== 0) return;
     if (
       (e.target as HTMLElement).closest(
-        ".map-pin-anchor, .player-pin-anchor, .player-oob-banner, .hud-panel, .hud-pill-btn, .marker-detail-card, .floor-btn, .provisional-banner, .map-statusbar",
+        ".map-pin-anchor, .custom-pin-anchor, .player-pin-anchor, .player-oob-banner, .hud-panel, .hud-pill-btn, .marker-detail-card, .floor-btn, .provisional-banner, .map-statusbar, .measure-hud-card",
       )
     ) {
       return;
@@ -1696,6 +1868,9 @@ export function MapViewer({
       className={`map-viewport ${dragging ? "dragging" : ""}`}
       onWheel={handleWheel}
       onMouseDown={handleMouseDown}
+      onAuxClick={(e) => {
+        if (e.button === 1) e.preventDefault();
+      }}
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
       onMouseLeave={handleMouseUp}
@@ -1936,6 +2111,64 @@ export function MapViewer({
                     vectorEffect="non-scaling-stroke"
                   />
                 ))}
+              </g>
+            )}
+
+            {plottedPlayer &&
+              plottedPlayer.inBounds &&
+              playerPinMeasures.map((m) => (
+                <g key={`p-link:${m.pin.id}`} className="measure-line-player">
+                  <line
+                    x1={plottedPlayer.cx}
+                    y1={plottedPlayer.cy}
+                    x2={m.cx}
+                    y2={m.cy}
+                    stroke="#0b0e12"
+                    strokeOpacity={0.75}
+                    strokeWidth={3.6}
+                    strokeLinecap="round"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                  <line
+                    x1={plottedPlayer.cx}
+                    y1={plottedPlayer.cy}
+                    x2={m.cx}
+                    y2={m.cy}
+                    stroke="#38bdf8"
+                    strokeOpacity={0.95}
+                    strokeWidth={1.8}
+                    strokeDasharray="4 4"
+                    strokeLinecap="round"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </g>
+              ))}
+
+            {pinPairMeasure && (
+              <g className="measure-line-pin-pair">
+                <line
+                  x1={pinPairMeasure.p1.cx}
+                  y1={pinPairMeasure.p1.cy}
+                  x2={pinPairMeasure.p2.cx}
+                  y2={pinPairMeasure.p2.cy}
+                  stroke="#0b0e12"
+                  strokeOpacity={0.85}
+                  strokeWidth={4.2}
+                  strokeLinecap="round"
+                  vectorEffect="non-scaling-stroke"
+                />
+                <line
+                  x1={pinPairMeasure.p1.cx}
+                  y1={pinPairMeasure.p1.cy}
+                  x2={pinPairMeasure.p2.cx}
+                  y2={pinPairMeasure.p2.cy}
+                  stroke="#22d3ee"
+                  strokeOpacity={0.98}
+                  strokeWidth={2.2}
+                  strokeDasharray="7 4"
+                  strokeLinecap="round"
+                  vectorEffect="non-scaling-stroke"
+                />
               </g>
             )}
           </svg>
@@ -2826,6 +3059,104 @@ export function MapViewer({
                   </div>
                 );
               })()}
+
+            {plottedPlayer &&
+              plottedPlayer.inBounds &&
+              playerPinMeasures.map((m) => {
+                const s1x = plottedPlayer.cx * zoom + pan.x;
+                const s1y = plottedPlayer.cy * zoom + pan.y;
+                const s2x = m.cx * zoom + pan.x;
+                const s2y = m.cy * zoom + pan.y;
+                const segPx = Math.hypot(s2x - s1x, s2y - s1y);
+                const mx = (s1x + s2x) / 2;
+                const my = (s1y + s2y) / 2;
+                if (segPx < 36 || !isOnScreen(mx, my)) return null;
+                return (
+                  <div
+                    key={`p-mid:${m.pin.id}`}
+                    className="measure-mid-badge player-link"
+                    style={{ left: mx, top: my, zIndex: 47 }}
+                  >
+                    내 위치↔P{m.pin.slot} · {formatDistanceMeters(m.distanceM)}
+                  </div>
+                );
+              })}
+
+            {pinPairMeasure &&
+              (() => {
+                const s1x = pinPairMeasure.p1.cx * zoom + pan.x;
+                const s1y = pinPairMeasure.p1.cy * zoom + pan.y;
+                const s2x = pinPairMeasure.p2.cx * zoom + pan.x;
+                const s2y = pinPairMeasure.p2.cy * zoom + pan.y;
+                const segPx = Math.hypot(s2x - s1x, s2y - s1y);
+                const mx = (s1x + s2x) / 2;
+                const my = (s1y + s2y) / 2;
+                if (segPx < 28 || !isOnScreen(mx, my)) return null;
+                return (
+                  <div
+                    className="measure-mid-badge pin-pair"
+                    style={{ left: mx, top: my, zIndex: 47 }}
+                  >
+                    P1↔P2 · {formatDistanceMeters(pinPairMeasure.distanceM)}
+                  </div>
+                );
+              })()}
+
+            {plottedCustomPins.map(({ pin, cx, cy }) => {
+              const sx = cx * zoom + pan.x;
+              const sy = cy * zoom + pan.y;
+              if (!isOnScreen(sx, sy)) return null;
+              const color = pin.slot === 1 ? "#22d3ee" : "#f472b6";
+              const bg = pin.slot === 1 ? "#07222c" : "#2b0b1d";
+              const handlePinMiddleDown = (e: React.MouseEvent) => {
+                if (e.button === 1) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  removeCustomPin(pin.id);
+                }
+              };
+              const handlePinAuxClick = (e: React.MouseEvent) => {
+                if (e.button === 1) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                }
+              };
+              return (
+                <div
+                  key={pin.id}
+                  className="custom-pin-anchor"
+                  data-pin-slot={pin.slot}
+                  style={{ left: sx, top: sy, zIndex: 52 }}
+                  onMouseDown={handlePinMiddleDown}
+                  onAuxClick={handlePinAuxClick}
+                >
+                  <button
+                    type="button"
+                    className="custom-pin-btn"
+                    onClick={() => focusCanvasPoint(cx, cy, 2.2)}
+                    onMouseDown={handlePinMiddleDown}
+                    onAuxClick={handlePinAuxClick}
+                    title={`핀 ${pin.slot} · 휠클릭으로 제거`}
+                    aria-label={`측정 핀 ${pin.slot}`}
+                  >
+                    <CustomMeasurePinSvg stroke={color} bg={bg} />
+                    <span className="custom-pin-num" style={{ color }}>
+                      {pin.slot}
+                    </span>
+                  </button>
+                  <div
+                    className="custom-pin-tag"
+                    style={{ borderColor: color, color }}
+                    onMouseDown={handlePinMiddleDown}
+                    onAuxClick={handlePinAuxClick}
+                    onClick={() => focusCanvasPoint(cx, cy, 2.2)}
+                    title={`핀 ${pin.slot} · 휠클릭으로 제거`}
+                  >
+                    P{pin.slot}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </>
       )}
@@ -3188,6 +3519,95 @@ export function MapViewer({
           >
             지우기
           </button>
+        </div>
+      )}
+
+      {/* Floating Rangefinder Measurement HUD */}
+      {customPins.length > 0 && (
+        <div className="hud-panel measure-hud-card" role="region" aria-label="거리 측정">
+          <div className="measure-hud-head">
+            <span className="measure-hud-title">
+              <Ruler size={13} />
+              <span>거리 측정 ({customPins.length}/2)</span>
+            </span>
+            <button type="button" className="measure-clear-btn" onClick={clearCustomPins}>
+              모두 제거
+            </button>
+          </div>
+
+          {pinPairMeasure && (
+            <div className="measure-hud-row pin-pair">
+              <span className="measure-row-label">P1 ↔ P2</span>
+              <span className="measure-row-val">
+                {formatDistanceMeters(pinPairMeasure.distanceM, true)}
+              </span>
+              <span className="measure-row-bearing">
+                {getCompassLabel(pinPairMeasure.bearingDeg)} {Math.round(pinPairMeasure.bearingDeg)}°
+              </span>
+            </div>
+          )}
+
+          <div className="measure-hud-section">
+            {playerPinMeasures.length > 0 ? (
+              playerPinMeasures.map((m) => (
+                <div key={`hud-p:${m.pin.id}`} className="measure-hud-row player-link">
+                  <span className="measure-row-label">내 위치 ↔ P{m.pin.slot}</span>
+                  <span className="measure-row-val">
+                    {formatDistanceMeters(m.distanceM, true)}
+                  </span>
+                  <span className="measure-row-bearing">
+                    {getCompassLabel(m.bearingDeg)} {Math.round(m.bearingDeg)}°
+                  </span>
+                </div>
+              ))
+            ) : playerLocation && plottedPlayer && !plottedPlayer.inBounds ? (
+              <div className="measure-hud-note">내 위치가 현재 맵 범위 밖입니다</div>
+            ) : (
+              <div className="measure-hud-note-row">
+                <span className="measure-hud-note">
+                  스크린샷 위치 감지 시 내 위치 거리 자동 표시
+                </span>
+                <button type="button" className="measure-settings-btn" onClick={onOpenSettings}>
+                  위치 설정
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="measure-chip-row">
+            {plottedCustomPins.map(({ pin, cx, cy }) => {
+              const color = pin.slot === 1 ? "#22d3ee" : "#f472b6";
+              return (
+                <div key={`chip:${pin.id}`} className="measure-pin-chip" style={{ borderColor: color }}>
+                  <button
+                    type="button"
+                    className="measure-chip-focus"
+                    style={{ color }}
+                    onClick={() => focusCanvasPoint(cx, cy, 2.2)}
+                    title={`핀 ${pin.slot}로 이동`}
+                  >
+                    <span className="measure-chip-dot" style={{ background: color }} />
+                    <span>P{pin.slot}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="measure-chip-remove"
+                    onClick={() => removeCustomPin(pin.id)}
+                    title={`핀 ${pin.slot} 제거`}
+                    aria-label={`핀 ${pin.slot} 제거`}
+                  >
+                    <X size={11} />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className={`measure-hud-hint ${pinLimitFlash ? "is-limit" : ""}`}>
+            {pinLimitFlash
+              ? "최대 2개까지 생성 가능 · 기존 핀을 휠클릭해 제거하세요"
+              : "맵 휠클릭: 핀 생성 · 핀 휠클릭: 제거"}
+          </div>
         </div>
       )}
 
@@ -3704,6 +4124,10 @@ export function MapViewer({
               <span className="statusbar-sep">·</span>
             </>
           )}
+          <span>
+            PINS: {customPins.length}/2{customPins.length === 0 ? " (휠클릭)" : ""}
+          </span>
+          <span className="statusbar-sep">·</span>
           <span>QUESTS: {mapActiveTasks.length} ACTIVE</span>
           <span className="statusbar-sep">·</span>
           <span>ZOOM: {Math.round(zoom * 100)}%</span>
